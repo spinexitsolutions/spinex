@@ -39,7 +39,11 @@ function Visual({ p, big }: { p: Product; big?: boolean }) {
   return (
     <div className="relative h-full overflow-hidden text-white" style={{ background: `radial-gradient(110% 110% at 0% 0%, ${tone}, #0e0b17 70%)` }}>
       {p.cardImage ? (
+        <>
+        {/* Big card: the picture's own colours fill the space above and below it, so no dark bands show. */}
+        {big && <img src={sized(p.cardImage, 1600)} alt="" aria-hidden loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-125 object-cover blur-2xl" />}
         <img src={sized(p.cardImage, 1600)} alt={`${p.name} preview`} loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full transition duration-700 group-hover:scale-[1.02] ${big ? "object-contain" : "object-cover"}`} />
+        </>
       ) : (
         <>
           <span aria-hidden className="pointer-events-none absolute inset-0 [background-image:radial-gradient(rgba(255,255,255,.07)_1px,transparent_1px)] [background-size:18px_18px]" />
