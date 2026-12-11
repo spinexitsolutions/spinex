@@ -1,0 +1,4 @@
+commit=dbed43441df6e19c6d4018e3310f4a024046b49e
+branch=caddy-check
+result=success
+Fri Dec 11 17:48:02 UTC 2026

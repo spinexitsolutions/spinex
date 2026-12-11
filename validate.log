@@ -1,0 +1,29 @@
+Unable to find image 'caddy:2' locally
+2: Pulling from library/caddy
+c4d6974dbf71: Pulling fs layer
+881fc932939e: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+5000c332a1cc: Pulling fs layer
+e3a802d3a0a9: Pulling fs layer
+4f4fb700ef54: Already exists
+5000c332a1cc: Download complete
+e3a802d3a0a9: Download complete
+c4d6974dbf71: Download complete
+881fc932939e: Download complete
+ed4aeb1ef3c3: Download complete
+f4183d0ed1bf: Download complete
+e3a802d3a0a9: Pull complete
+c4d6974dbf71: Pull complete
+881fc932939e: Pull complete
+4f4fb700ef54: Pull complete
+5000c332a1cc: Pull complete
+Digest: sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+Status: Downloaded newer image for caddy:2
+{"level":"info","ts":1797011282.6614308,"msg":"using config from file","file":"/etc/caddy/Caddyfile"}
+{"level":"info","ts":1797011282.6626887,"msg":"adapted config to JSON","adapter":"caddyfile"}
+{"level":"info","ts":1797011282.6631873,"logger":"tls.cache.maintenance","msg":"started background certificate maintenance","cache":"0x187f223d3800"}
+{"level":"info","ts":1797011282.6632311,"logger":"http.auto_https","msg":"enabling automatic HTTP->HTTPS redirects","server_name":"srv0"}
+{"level":"info","ts":1797011282.6638575,"logger":"http","msg":"servers shutting down with eternal grace period"}
+Valid configuration
+{"level":"info","ts":1797011282.6639125,"logger":"tls.cache.maintenance","msg":"stopped background certificate maintenance","cache":"0x187f223d3800"}
+fmt: ok
