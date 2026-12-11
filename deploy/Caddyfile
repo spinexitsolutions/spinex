@@ -1,3 +1,5 @@
+# This file is the whole Caddy config for every site on the VPS. Never remove another project's block; add new sites here.
+
 # Agency custom domains of Seller Kit (/opt/seller): Caddy asks the app before making a certificate.
 {
 	on_demand_tls {
@@ -42,6 +44,49 @@ seller.spinexitsolutions.com {
 		lb_try_duration 30s
 		lb_try_interval 250ms
 	}
+}
+
+# Aangan Herbals (/opt/aangan): its own Docker Compose stack, published on the spinex_default gateway.
+aanganherbals.spinexitsolutions.com {
+	encode zstd gzip
+	request_body {
+		max_size 10MB
+	}
+	reverse_proxy 172.18.0.1:4200 {
+		lb_try_duration 30s
+		lb_try_interval 250ms
+	}
+}
+
+# Visalane (/opt/visalane): its own Docker Compose stack, published on the spinex_default gateway.
+visa.spinexitsolutions.com {
+	encode zstd gzip
+	request_body {
+		max_size 15MB
+	}
+	reverse_proxy 172.18.0.1:4300 {
+		lb_try_duration 30s
+		lb_try_interval 250ms
+	}
+}
+
+# Pathik field tracking (/opt/pathik): its own Docker Compose stack.
+pathik.spinexitsolutions.com, pathik.187-127-132-83.sslip.io {
+	encode zstd gzip
+	request_body {
+		max_size 10MB
+	}
+	reverse_proxy 172.18.0.1:4400
+}
+
+# Gayatri Packagings (/opt/gayatri): static site in its own nginx container, published on the spinex_default gateway.
+www.gayatripackagings.com {
+	redir https://gayatripackagings.com{uri} permanent
+}
+
+gayatripackagings.com, gayatri.187-127-132-83.sslip.io {
+	encode zstd gzip
+	reverse_proxy 172.18.0.1:4500
 }
 
 # Seller Kit agency white-label domains (only domains the app has verified get HTTPS).

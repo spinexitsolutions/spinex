@@ -1,0 +1,41 @@
+# Checks deploy/Caddyfile with the real Caddy (caddy validate) whenever it changes, on any branch,
+# and saves the result to the "caddy-results" branch (status.txt + validate.log).
+# The server reloads Caddy with this file on every deploy, so a broken file would take every site down.
+name: Caddyfile check
+
+on:
+  push:
+    paths:
+      - deploy/Caddyfile
+      - .github/workflows/caddy-check.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: caddy validate
+        id: v
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          docker run --rm -e DOMAIN=spinexitsolutions.com \
+            -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile 2>&1 | tee validate.log
+          docker run --rm -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 \
+            caddy fmt /etc/caddy/Caddyfile > formatted.txt
+          if diff -u deploy/Caddyfile formatted.txt > fmt.diff; then echo "fmt: ok" >> validate.log; else echo "fmt: differs (see fmt.diff)" >> validate.log; fi
+      - name: Save result
+        run: |
+          result=${{ steps.v.outcome }}
+          mkdir -p /tmp/out && cp validate.log /tmp/out/ && cp fmt.diff /tmp/out/ 2>/dev/null || true
+          printf 'commit=%s\nbranch=%s\nresult=%s\n%s\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" "$result" "$(date -u)" > /tmp/out/status.txt
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git fetch origin caddy-results 2>/dev/null && git checkout caddy-results 2>/dev/null || git checkout --orphan caddy-results
+          git rm -rf --quiet . 2>/dev/null || true
+          cp /tmp/out/* . && git add -A && git commit -q -m "Caddyfile check $GITHUB_SHA: $result" && git push -q origin caddy-results
+          [ "$result" = success ]
