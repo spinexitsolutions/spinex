@@ -8,6 +8,7 @@ import { productBuyLink, productSlug, type Product } from "@/lib/content";
 import { renderMarkdown } from "@/lib/posts";
 import { SITE_URL } from "@/lib/site";
 import ContactForm from "@/components/ContactForm";
+import DemoLogin from "@/components/DemoLogin";
 
 type Props = { params: { slug: string } };
 
@@ -125,6 +126,7 @@ export default async function ProductPage({ params }: Props) {
               <a href="#demo" className={buyLink ? "btn-ghost-dark" : "btn-light"}>Book a free demo <ArrowUpRight size={17} /></a>
               {p.demoUrl && <a href={p.demoUrl} target="_blank" rel="noreferrer" className="btn-ghost-dark">Try live demo <ExternalLink size={16} /></a>}
             </div>
+            <DemoLogin user={p.demoUser} pass={p.demoPass} note={p.demoNote} />
             <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4 text-sm">
               <div><dt className="text-white/50">Price</dt><dd className="mt-1 font-semibold">{p.price || "Price on request"}</dd></div>
               {p.audience && <div><dt className="text-white/50">Made for</dt><dd className="mt-1 flex items-center gap-1.5 font-semibold"><Users size={15} className="text-lav-300" /> {p.audience}</dd></div>}

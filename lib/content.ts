@@ -365,6 +365,9 @@ export type Product = {
   features: string[];
   price: string; // e.g. "₹2,999/month" or "Price on request"
   demoUrl: string; // live demo link (optional)
+  demoUser?: string; // demo account login ID, shown on the product page (demo accounts only: it is public)
+  demoPass?: string; // demo account password, shown on the product page
+  demoNote?: string; // short line under the demo login, e.g. "Demo data resets every night"
   buy?: string; // "whatsapp" shows a "Buy now" button that opens WhatsApp with a ready message
   home?: string; // home page "Our products": "featured" = big card, "" = small card, "hide" = not shown
   homePoints?: string[]; // short points for the home page cards (falls back to the first features)
