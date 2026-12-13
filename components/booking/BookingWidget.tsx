@@ -62,6 +62,8 @@ export default function BookingWidget({ topics, duration, moveToken, onMoved }: 
       }
       setDone({ when: d.when, meetLink: d.meetLink, token: d.token });
       setStep("done");
+      // Meta Pixel: count a Lead only after the server has accepted the booking. No form details are sent.
+      (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq?.("track", "Lead", { content_name: "Book a Free Call" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't book.");
     } finally {

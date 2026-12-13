@@ -1,7 +1,8 @@
 "use client";
 
 import Script from "next/script";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useContent } from "./ContentProvider";
 import { CONSENT_EVENT, readConsent } from "@/lib/consent";
 
@@ -24,6 +25,19 @@ export default function Analytics() {
   const pixel = (content.integrations?.metaPixelId || "").trim();
   const gtm = (content.integrations?.gtmId || "").trim();
   const safe = (v: string) => /^[A-Za-z0-9-]+$/.test(v);
+  const pixelOn = !!pixel && /^\d{6,20}$/.test(pixel) && (!needsConsent || accepted);
+
+  // Moving between pages doesn't reload the site, so send a Meta Pixel PageView on each route change.
+  // The first PageView comes from the pixel's own init script below.
+  const pathname = usePathname();
+  const lastPath = useRef<string | null>(null);
+  useEffect(() => {
+    if (!pixelOn) return;
+    if (lastPath.current === null) { lastPath.current = pathname; return; }
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq?.("track", "PageView");
+  }, [pathname, pixelOn]);
 
   if (needsConsent && !accepted) return null;
   return (
