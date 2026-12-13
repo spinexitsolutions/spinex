@@ -5,7 +5,7 @@ export type LegalSection = { id: string; title: string; body: Block[] };
 export type LegalDoc = { slug: "privacy" | "terms" | "refund"; title: string; summary: string; updated: string; sections: LegalSection[] };
 
 // Update this date whenever the text below changes.
-export const LEGAL_UPDATED = "20 October 2026";
+export const LEGAL_UPDATED = "13 December 2026";
 
 const who = (c: SiteContent) => `${c.brand.name} ("Spinex", "we", "us"), ${c.contact.location}`;
 // Tracking tools switched on in Admin → Integrations (Google Analytics and Clarity can also come from
@@ -54,6 +54,7 @@ export function privacyPolicy(c: SiteContent): LegalDoc {
               "Interns who join us: start and end dates, the work done and the certificate issued to you.",
             ],
           },
+          "WhatsApp messaging: When you message us on WhatsApp or we send you updates through the WhatsApp Business Platform, we receive your WhatsApp phone number, profile name and the messages you exchange with us. We use this only to reply to you, provide our services and send updates you have agreed to receive. This data is processed through Meta's WhatsApp Business Platform and is never sold. You can ask us to delete your WhatsApp data at any time by contacting us.",
           "We do not ask for financial details, government ID numbers or sensitive personal data through this website.",
           "Like any website, our hosting provider automatically records basic technical data such as IP address, browser type and the pages requested. This is used for security and to keep the site running.",
         ],
