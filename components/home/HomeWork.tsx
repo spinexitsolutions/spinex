@@ -295,7 +295,7 @@ export function Small({ p, i }: { p: Project; i: number }) {
 
 /* ---------- Work page: every project in the same style ---------- */
 
-// Client projects as big cards (alternating sides), demos as small cards, then a "your turn" card.
+// Small cards for every project (client work first), then a "your turn" card. Projects set as big come first as wide cards.
 export function WorkProjects() {
   const { content } = useContent();
   const all = useMemo(() => content.projects.filter((p) => p.title), [content.projects]);
@@ -314,8 +314,10 @@ export function WorkProjects() {
     );
 
   const list = kind ? all.filter((p) => projectDisplay(p) === kind) : all;
-  const bigs = list.filter((p) => p.type !== "demo");
-  const smalls = list.filter((p) => p.type === "demo");
+  // Every project is a small card (client work first, then demos) unless set as big in Admin → Projects.
+  const bigs = list.filter((p) => p.page === "featured");
+  const rest = list.filter((p) => p.page !== "featured");
+  const smalls = [...rest.filter((p) => p.type !== "demo"), ...rest.filter((p) => p.type === "demo")];
 
   return (
     <section className="overflow-hidden bg-white py-16 sm:py-24" data-work-page>
@@ -342,7 +344,7 @@ export function WorkProjects() {
           </div>
         )}
 
-        {smalls.length > 0 && <p className="mb-4 mt-12 text-[13px] font-semibold uppercase tracking-[0.12em] text-lav-700">{bigs.length ? "More work" : "Demos we built"}</p>}
+        {smalls.length > 0 && bigs.length > 0 && <p className="mb-4 mt-12 text-[13px] font-semibold uppercase tracking-[0.12em] text-lav-700">More work</p>}
         <div className={`grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 lg:gap-[18px] ${smalls.length ? "" : "mt-4 sm:mt-[18px]"}`}>
           {smalls.map((p, i) => <Small key={p.id} p={p} i={i} />)}
           <YourTurn wide={smalls.length % 3 === 0} />

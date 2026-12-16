@@ -12,13 +12,22 @@ const TONES: Record<string, string> = {
   green: "#0f3d2a",
 };
 
-// Products page: one big card at the top, the rest in pairs. A product left on its own
+// Products page: cards in pairs; a product set as big in Admin goes on top as a wide card. A product left on its own
 // becomes a wide card too, so the grid never has an empty gap however many products there are.
 // The home page uses the same cards; there "featured" comes from the product's "On the home page" setting.
 export default function ProductsGrid({ products, whatsapp, home = false }: { products: Product[]; whatsapp: string; home?: boolean }) {
-  const fi = Math.max(0, products.findIndex((p) => (home ? p.home : p.page) === "featured"));
-  const first = products[fi];
+  const set = products.findIndex((p) => (home ? p.home : p.page) === "featured");
+  // Products page: all normal cards unless one is set as big in Admin. Home page: the first product is big if none is set.
+  const fi = home ? Math.max(0, set) : set;
+  const first = fi >= 0 ? products[fi] : undefined;
   const rest = products.filter((_, i) => i !== fi);
+  if (!home && !first) {
+    return (
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {products.map((p) => <Card key={p.id} p={p} whatsapp={whatsapp} small />)}
+      </div>
+    );
+  }
   const pairs = rest.length - (rest.length % 2);
   return (
     <div className="space-y-6 sm:space-y-7">
@@ -33,7 +42,7 @@ export default function ProductsGrid({ products, whatsapp, home = false }: { pro
   );
 }
 
-function Visual({ p, big }: { p: Product; big?: boolean }) {
+function Visual({ p, big, small }: { p: Product; big?: boolean; small?: boolean }) {
   // The big card can be taller than its picture, so the picture is shown whole (no cropped edges).
   const tone = TONES[p.cardTone ?? ""] ?? TONES[""];
   return (
@@ -55,55 +64,56 @@ function Visual({ p, big }: { p: Product; big?: boolean }) {
           )}
         </>
       )}
-      <div className="absolute left-6 top-6 flex items-center gap-2.5 sm:left-8 sm:top-8">
-        <span className="flex items-center gap-1.5 font-display text-[17px] font-semibold tracking-tight">
-          <img src="/brand/icon.svg" alt="" className="h-5 w-5" /> Spinex
+      {/* Small cards with their own card picture skip this label: it would sit on top of the picture's own text. */}
+      {!(small && p.cardImage) && <div className={`absolute flex items-center gap-2.5 ${small ? "left-4 top-4" : "left-6 top-6 sm:left-8 sm:top-8"}`}>
+        <span className={`flex items-center gap-1.5 font-display font-semibold tracking-tight ${small ? "text-[14px]" : "text-[17px]"}`}>
+          <img src="/brand/icon.svg" alt="" className={small ? "h-4 w-4" : "h-5 w-5"} /> Spinex
         </span>
         {p.status && (
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.06em] ${p.status === "Live" ? "bg-emerald-400/15 text-emerald-300" : "bg-white/10 text-white/80"}`}>
             {p.status === "Live" && <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />}{p.status}
           </span>
         )}
-      </div>
+      </div>}
     </div>
   );
 }
 
-function Info({ p, whatsapp, big }: { p: Product; whatsapp: string; big?: boolean }) {
+function Info({ p, whatsapp, big, small }: { p: Product; whatsapp: string; big?: boolean; small?: boolean }) {
   const href = `/products/${productSlug(p)}`;
   const [main, ...more] = (p.price || "Price on request").split(/,\s+(?=[A-Za-z])/);
   // The product's own live demo link, or else its YouTube video (both set in Admin → Products).
   const demo = p.demoUrl?.trim() ? { href: p.demoUrl.trim(), label: "Live demo", Icon: MonitorPlay } : p.videoUrl?.trim() ? { href: p.videoUrl.trim(), label: "Watch video", Icon: PlayCircle } : null;
   return (
-    <div className={`flex flex-1 flex-col ${big ? "p-7 sm:p-10" : "p-7 sm:p-8"}`}>
-      {(p.category || p.audience) && <p className="text-[12.5px] font-bold uppercase tracking-[0.12em] text-lav-700">{p.category || p.audience}</p>}
-      <h2 className={`mt-2 font-display font-semibold tracking-[-0.035em] ${big ? "text-4xl sm:text-5xl" : "text-3xl sm:text-4xl"}`}>
+    <div className={`flex flex-1 flex-col ${big ? "p-7 sm:p-10" : small ? "p-5 sm:p-6" : "p-7 sm:p-8"}`}>
+      {(p.category || p.audience) && <p className="text-[12.5px] font-bold uppercase tracking-[0.12em] text-lav-700`}>{p.category || p.audience}</p>}
+      <h2 className={`mt-2 font-display font-semibold tracking-[-0.035em] ${big ? "text-4xl sm:text-5xl" : small ? "text-2xl" : "text-3xl sm:text-4xl"}`}>
         <Link href={href} className="hover:text-lav-700">{p.name}</Link>
       </h2>
-      <p className="mt-3 text-[16.5px] leading-relaxed text-muted">{p.tagline || p.description}</p>
+      <p className={`mt-2 leading-relaxed text-muted ${small ? "line-clamp-2 text-[14.5px]" : "text-[16.5px]"}`}>{p.tagline || p.description}</p>
       {p.features.length > 0 && (
-        <ul className="mb-7 mt-6 grid gap-3">
-          {p.features.slice(0, big ? 4 : 3).map((f) => (
-            <li key={f} className="flex gap-3 text-[15px] leading-snug">
+        <ul className={`grid ${small ? "mb-5 mt-4 gap-2" : "mb-7 mt-6 gap-3"}`}>
+          {p.features.slice(0, big ? 4 : small ? 2 : 3).map((f) => (
+            <li key={f} className={`flex gap-3 leading-snug ${small ? "text-[13.5px]" : "text-[15px]"}`}>
               <span className="mt-px grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-lav-100 text-lav-600"><Check size={13} strokeWidth={3} /></span>
               {f}
             </li>
           ))}
         </ul>
       )}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+      <div className={`mt-auto flex flex-wrap items-center justify-between border-t border-line ${small ? "gap-3 pt-4" : "gap-4 pt-6"}`}>
         <div>
-          <p className="font-display text-[22px] font-semibold tracking-tight">{main}</p>
+          <p className={`font-display font-semibold tracking-tight ${small ? "text-lg" : "text-[22px]"}`}>{main}</p>
           {more.length > 0 && <p className="text-[13px] text-muted">{more.join(" · ")}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           {demo && (
-            <a href={demo.href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold transition hover:border-ink">
+            <a href={demo.href} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-2 rounded-full border border-line font-semibold transition hover:border-ink ${small ? "min-h-10 px-3.5 text-[13px]" : "min-h-11 px-4 text-sm"}`}>
               <demo.Icon size={16} /> {demo.label}
             </a>
           )}
-          <Link href={href} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-white transition hover:bg-lav-700">
-            View product <ArrowUpRight size={15} />
+          <Link href={href} className={`inline-flex items-center gap-1.5 rounded-full bg-ink font-semibold text-white transition hover:bg-lav-700 ${small ? "min-h-10 px-3.5 text-[13px]" : "min-h-11 px-4 text-sm"}`}>
+            {small ? "View" : "View product"} <ArrowUpRight size={15} />
           </Link>
         </div>
       </div>
@@ -120,11 +130,11 @@ function Wide({ p, whatsapp, flip = false }: { p: Product; whatsapp: string; fli
   );
 }
 
-function Card({ p, whatsapp }: { p: Product; whatsapp: string }) {
+function Card({ p, whatsapp, small = false }: { p: Product; whatsapp: string; small?: boolean }) {
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[32px] border border-line bg-white">
-      <div className="aspect-[16/9]"><Visual p={p} /></div>
-      <Info p={p} whatsapp={whatsapp} />
+    <article className={`group flex flex-col overflow-hidden border border-line bg-white ${small ? "rounded-[24px]" : "rounded-[32px]"}`}>
+      <div className="aspect-[16/9]"><Visual p={p} small={small} /></div>
+      <Info p={p} whatsapp={whatsapp} small={small} />
     </article>
   );
 }
