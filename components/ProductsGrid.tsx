@@ -86,7 +86,7 @@ function Info({ p, whatsapp, big, small }: { p: Product; whatsapp: string; big?:
   const demo = p.demoUrl?.trim() ? { href: p.demoUrl.trim(), label: "Live demo", Icon: MonitorPlay } : p.videoUrl?.trim() ? { href: p.videoUrl.trim(), label: "Watch video", Icon: PlayCircle } : null;
   return (
     <div className={`flex flex-1 flex-col ${big ? "p-7 sm:p-10" : small ? "p-5 sm:p-6" : "p-7 sm:p-8"}`}>
-      {(p.category || p.audience) && <p className="text-[12.5px] font-bold uppercase tracking-[0.12em] text-lav-700`}>{p.category || p.audience}</p>}
+      {(p.category || p.audience) && <p className={`${small ? "text-[11px]" : "text-[12.5px]"} font-bold uppercase tracking-[0.12em] text-lav-700`}>{p.category || p.audience}</p>}
       <h2 className={`mt-2 font-display font-semibold tracking-[-0.035em] ${big ? "text-4xl sm:text-5xl" : small ? "text-2xl" : "text-3xl sm:text-4xl"}`}>
         <Link href={href} className="hover:text-lav-700">{p.name}</Link>
       </h2>
