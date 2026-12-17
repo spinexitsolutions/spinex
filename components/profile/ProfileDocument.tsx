@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { liveStats } from "@/lib/content";
 import type { SiteContent } from "@/lib/content";
 import { LETTER_FONT, letterFontVars } from "../letters/fonts";
 
@@ -13,7 +14,7 @@ export default function ProfileDocument({ content, qr }: { content: SiteContent;
   const address = p.address.trim() || c.location;
   const website = p.website.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
   const about = (p.about.trim() || [content.about.body, content.about.philosophy].filter(Boolean).join("\n\n")).split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
-  const stats = content.stats.filter((s) => s.value.trim()).slice(0, 4);
+  const stats = liveStats(content).filter((s) => s.value.trim()).slice(0, 4);
   const services = content.services.slice(0, 8);
   const industries = content.industries.filter((i) => i.title.trim()).slice(0, 8);
   const process = content.process.slice(0, 5);

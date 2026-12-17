@@ -9,6 +9,8 @@ import { renderMarkdown } from "@/lib/posts";
 import { SITE_URL } from "@/lib/site";
 import ContactForm from "@/components/ContactForm";
 import DemoLogin from "@/components/DemoLogin";
+import PostCard from "@/components/blog/PostCard";
+import { getPublishedPosts } from "@/lib/post-db";
 
 type Props = { params: { slug: string } };
 
@@ -57,6 +59,8 @@ export default async function ProductPage({ params }: Props) {
   const shots = p.gallery.filter(Boolean);
   const others = content.products.filter((x) => x.id !== p.id);
   const wa = `https://wa.me/${content.contact.whatsapp}?text=${encodeURIComponent(`Hi Spinex, I want a demo of ${p.name}.`)}`;
+  // Blog posts that link to this product (newest first): helps readers and search engines move between guides and the product.
+  const guides = (await getPublishedPosts()).filter((x) => (x.body || "").includes(`/products/${slug}`)).slice(0, 3);
 
   // The price from Admin → Products, as Google's "offer" (only when it has a real amount like "₹999", or says "Free").
   const amount = (p.price || "").match(/₹\s*([\d,]+(?:\.\d+)?)/);
@@ -214,6 +218,21 @@ export default async function ProductPage({ params }: Props) {
                   <p className="pb-5 leading-relaxed text-muted">{f.a}</p>
                 </details>
               ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Guides from the blog about this product */}
+      {guides.length > 0 && (
+        <section className={`bg-white ${faqs.length ? "pb-16 sm:pb-20" : "py-16 sm:py-20"}`}>
+          <div className="container-x">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 className="h-display text-3xl sm:text-4xl">Helpful guides</h2>
+              <Link href="/blog" className="inline-flex items-center gap-1.5 text-sm font-semibold text-lav-700 hover:underline">All articles <ArrowUpRight size={15} /></Link>
+            </div>
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {guides.map((g) => <PostCard key={g.id} post={g} fallback={content.banners?.blogCover || ""} />)}
             </div>
           </div>
         </section>

@@ -11,7 +11,7 @@ import AnimText from "../AnimText";
 import { speedFactor, typeSettings } from "@/lib/typography";
 import { ease } from "../Reveal";
 import { useIntroDone } from "../Intro";
-import { HERO_BGS, HERO_DESIGNS, HERO_PATTERNS, HERO_SCENES, HERO_SCENES_DEFAULT, heroDefaults, type HeroSettings, type SiteContent } from "@/lib/content";
+import { HERO_BGS, HERO_DESIGNS, HERO_PATTERNS, HERO_SCENES, HERO_SCENES_DEFAULT, heroDefaults, type HeroSettings, type SiteContent, liveStats } from "@/lib/content";
 import { sized } from "@/lib/img";
 import CountUp from "../CountUp";
 
@@ -126,7 +126,7 @@ function Facts({ h, c, ready, light, center, accent }: Ctx & { light?: boolean; 
   return (
     <motion.div initial={{ opacity: 0 }} animate={ready ? { opacity: 1 } : undefined} transition={{ delay: 1.1, duration: 0.8 }}
       className={`mt-8 flex flex-wrap items-center gap-x-8 gap-y-4 text-sm lg:[@media(max-height:760px)]:mt-5 ${light ? "text-white/70" : "text-muted"} ${center ? "justify-center" : ""}`}>
-      {h.showStats && c.stats.slice(0, 2).map((s) => (
+      {h.showStats && liveStats(c).slice(0, 2).map((s) => (
         <div key={s.id}>
           <p className={`font-display text-2xl font-semibold ${light ? "text-white" : "text-ink"}`}><CountUp value={s.value} /></p>
           <p>{s.label}</p>
@@ -197,7 +197,7 @@ function Centered(x: Ctx) {
 
 // 3. Text on the left, a large photo on the right with small floating cards.
 function Split(x: Ctx) {
-  const stat = x.c.stats[0];
+  const stat = liveStats(x.c)[0];
   return (
     <section className={`relative flex items-center overflow-hidden bg-mist pb-16 pt-28 sm:pt-32 lg:pb-10 ${tall(x.preview)}`}>
       <div className="container-x relative grid items-center gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
@@ -255,7 +255,7 @@ function Bento(x: Ctx) {
   const shots = x.c.projects.filter((p) => p.image).slice(0, 3).map((p) => ({ img: p.image, label: p.title, sub: p.category }));
   const stock = ["/images/stock/photo-1460925895917-afdab827c52f.jpg", "/images/stock/photo-1561070791-2526d30994b5.jpg", "/images/stock/photo-1556742049-0cfed4f6a45d.jpg"];
   const tiles = [0, 1, 2].map((i) => shots[i] ?? { img: stock[i], label: x.c.services[i]?.title ?? "", sub: "Service" });
-  const stat = x.c.stats[0];
+  const stat = liveStats(x.c)[0];
   return (
     <section className={`relative overflow-hidden bg-white pb-14 pt-28 sm:pt-32 ${tall(x.preview)}`}>
       <div className="container-x relative">
@@ -280,7 +280,7 @@ function Bento(x: Ctx) {
         </div>
         {(x.h.showStats || x.h.showLocation) && (
           <motion.div {...fade(x.ready, 1)} className="mt-3 grid gap-3 sm:grid-cols-3">
-            {x.h.showStats && x.c.stats.slice(0, 2).map((s) => (
+            {x.h.showStats && liveStats(x.c).slice(0, 2).map((s) => (
               <div key={s.id} className="rounded-3xl border border-line px-5 py-4"><p className="font-display text-2xl font-semibold"><CountUp value={s.value} /></p><p className="text-sm text-muted">{s.label}</p></div>
             ))}
             {x.h.showLocation && <div className="flex items-center gap-2 rounded-3xl px-5 py-4 text-white" style={{ background: x.accent }}><MapPin size={18} /> <span className="font-semibold">{x.c.contact.location || stat?.label}</span></div>}

@@ -390,6 +390,16 @@ export function productBuyLink(p: Pick<Product, "name" | "price" | "buy">, whats
   return `https://wa.me/${to}?text=${encodeURIComponent(`Hi, I want to buy ${p.name}${p.price ? ` (${p.price})` : ""}. Please share the payment details.`)}`;
 }
 
+// Home page numbers can count things for you: write {products}, {projects} or {services} as the value in Admin → Numbers.
+export function liveStats(c: Pick<SiteContent, "stats" | "products" | "projects" | "services">): SiteContent["stats"] {
+  const n = {
+    products: (c.products ?? []).filter((x) => x.name).length,
+    projects: (c.projects ?? []).filter((x) => x.title).length,
+    services: (c.services ?? []).length,
+  } as Record<string, number>;
+  return (c.stats ?? []).map((s) => ({ ...s, value: String(s.value ?? "").replace(/\{(products|projects|services)\}/g, (_, k: string) => String(n[k])) }));
+}
+
 export const productSlug = (p: Pick<Product, "slug" | "name" | "id">) =>
   String(p.slug || p.name || p.id || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || p.id;
 

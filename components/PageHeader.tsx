@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { liveStats } from "@/lib/content";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
@@ -36,12 +37,12 @@ export default function PageHeader({ page: pageProp, title: titleProp, intro: in
   const textOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
 
   const badge = {
-    about: { value: content.stats?.[0]?.value ?? "", label: content.stats?.[0]?.label ?? "" },
+    about: { value: liveStats(content)[0]?.value ?? "", label: content.stats?.[0]?.label ?? "" },
     services: { value: String(content.services.length), label: "Services, one team" },
     products: { value: content.products.length ? String(content.products.length) : "", label: "Products" },
     work: content.projects.length
       ? { value: String(content.projects.length), label: "Projects shown" }
-      : { value: content.stats?.[0]?.value ?? "", label: content.stats?.[0]?.label ?? "" },
+      : { value: liveStats(content)[0]?.value ?? "", label: content.stats?.[0]?.label ?? "" },
     contact: { value: "1 day", label: "Usual reply time" },
     internship: { value: String(content.internship?.roles.length ?? 0), label: "Open roles" },
     blog: { value: "", label: "" },

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, MapPin, Globe, ShoppingBag, TrendingUp, Heart, Clapperboard, PenTool, Smartphone, Megaphone, Sparkles, Video, BadgeCheck, type LucideIcon } from "lucide-react";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
-import { serviceSlug, type SiteContent } from "@/lib/content";
+import { serviceSlug, type SiteContent, liveStats } from "@/lib/content";
 import { Reveal } from "../Reveal";
 import { SplitHeading } from "@/components/Reveal";
 import CountUp from "../CountUp";
@@ -22,7 +22,7 @@ const remote = [
 export default function SeoText({ content }: { content: SiteContent }) {
   const seo = content.seo;
   const [lead, ...rest] = seo.text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-  const stats = content.stats.slice(0, 3);
+  const stats = liveStats(content).slice(0, 3);
 
   return (
     <section className="relative overflow-hidden border-t border-line bg-white py-24 sm:py-32" aria-labelledby="seo-heading">
