@@ -359,6 +359,7 @@ export type Product = {
   tagline: string; // one line under the name
   description: string; // short paragraph for cards and Google
   category: string; // e.g. "WhatsApp marketing", "CRM"
+  group?: string; // Products page filter chip, e.g. "Education", "Healthcare" (products with the same group are filtered together)
   audience: string; // who it is for
   status: string; // "Live", "Beta", "Coming soon"
   image: string; // cover screenshot

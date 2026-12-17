@@ -1058,6 +1058,7 @@ function AdminShell() {
                     { group: "Basic", key: "status", label: "Status", type: "select", options: [{ value: "Live", label: "Live" }, { value: "Beta", label: "Beta" }, { value: "Coming soon", label: "Coming soon" }, { value: "", label: "Don't show" }] },
                     { group: "Basic", key: "description", label: "Short description", type: "textarea", hint: "2–3 lines, shown on the card and to Google" },
                     { group: "Basic", key: "category", label: "Category", hint: "e.g. WhatsApp marketing, CRM, Calling" },
+                  { group: "Basic", key: "group", label: "Filter group (Products page)", hint: "Industry chip on the Products page, e.g. Education, Healthcare, Restaurants & hotels. Use the same words for products that belong together.", suggest: Array.from(new Set(draft.products.map((x) => (x.group || "").trim()).filter(Boolean))) },
                     { group: "Basic", key: "audience", label: "Made for", hint: "e.g. Marketing agencies, Clinics" },
                     { group: "Basic", key: "price", label: "Price", hint: "e.g. ₹2,999/month — empty shows \"Price on request\"" },
                     { group: "Photos and demo", key: "image", label: "Cover screenshot", type: "image" },

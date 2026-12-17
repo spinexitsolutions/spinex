@@ -4,7 +4,7 @@ import { ArrowUpRight, Package } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import CTA from "@/components/home/CTA";
 import { getContent } from "@/lib/content-server";
-import ProductsGrid from "@/components/ProductsGrid";
+import ProductsFilter from "@/components/ProductsFilter";
 import { PageJsonLd } from "@/components/JsonLd";
 import { productSlug } from "@/lib/content";
 
@@ -38,7 +38,7 @@ export default async function ProductsPage() {
               <Link href="/contact" className="btn-dark mt-8 inline-flex">Ask for a demo <ArrowUpRight size={17} /></Link>
             </div>
           ) : (
-            <ProductsGrid products={products} whatsapp={content.contact.whatsapp} />
+            <ProductsFilter products={products} whatsapp={content.contact.whatsapp} />
           )}
         </div>
       </section>
