@@ -8,10 +8,10 @@ import { PageJsonLd } from "@/components/JsonLd";
 export async function generateMetadata(): Promise<Metadata> {
   const { pages } = await getContent();
   return {
-    title: "Blog",
+    title: "Blog: Guides for Growing Businesses",
     description: pages.blog.intro,
     alternates: { canonical: "/blog" },
-    openGraph: { title: "Blog | Spinex IT Solutions", description: pages.blog.intro, url: "/blog", type: "website", images: ["/og-image.jpg"] },
+    openGraph: { title: "Blog: Guides for Growing Businesses | Spinex IT Solutions", description: pages.blog.intro, url: "/blog", type: "website", images: ["/og-image.jpg"] },
   };
 }
 

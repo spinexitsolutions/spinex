@@ -12,10 +12,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const { pages, brand } = await getContent();
   const description = pages.products?.intro || `Software and SaaS products built by ${brand.name}.`;
   return {
-    title: "Products",
+    title: "Business Software for Every Industry",
     description,
     alternates: { canonical: "/products" },
-    openGraph: { title: "Products | Spinex IT Solutions", description, url: "/products", type: "website", images: ["/og-image.jpg"] },
+    openGraph: { title: "Business Software for Every Industry | Spinex IT Solutions", description, url: "/products", type: "website", images: ["/og-image.jpg"] },
   };
 }
 
