@@ -34,7 +34,7 @@ async function copyText(text: string) {
 
 export default function ShareButtons({ url, title }: { url: string; title: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const enc = encodeURIComponent;
 
   const copy = async () => {

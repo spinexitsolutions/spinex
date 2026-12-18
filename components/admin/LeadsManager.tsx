@@ -291,6 +291,7 @@ export default function LeadsManager({ onNewCount, readOnly = false, goApiKeys }
           <button onClick={() => setShowReport((v) => !v)} aria-pressed={showReport} className="btn-ghost shrink-0 whitespace-nowrap px-4 py-2.5 text-sm"><BarChart3 size={16} /> Where leads come from</button>
           <button onClick={() => setShowAds(true)} className="btn-ghost shrink-0 whitespace-nowrap px-4 py-2.5 text-sm"><Megaphone size={16} /> Get leads from ads</button>
           <button onClick={() => setShowFollowups(true)} className="btn-ghost shrink-0 whitespace-nowrap px-4 py-2.5 text-sm"><MailPlus size={16} /> Follow-up emails</button>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download from an API route */}
           <a href="/api/admin/leads/export" className="btn-ghost shrink-0 whitespace-nowrap px-4 py-2.5 text-sm"><FileSpreadsheet size={16} /> Download Excel</a>
           <button onClick={() => load()} aria-label="Refresh" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line hover:border-ink"><RefreshCw size={16} /></button>
         </div>

@@ -88,6 +88,7 @@ export default function ClientsManager({ readOnly = false }: { readOnly?: boolea
           <p className="text-sm text-muted">Clients log in at <b>/portal</b> with their email (a 6-digit code, no password) to see project progress, files, invoices and support.</p>
         </div>
         <a href="/portal/login" target="_blank" rel="noreferrer" className="btn-ghost ml-auto bg-white px-4 py-2.5 text-sm">Open portal login</a>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download from an API route */}
         <a href="/api/admin/clients/export" className="btn-ghost bg-white px-4 py-2.5 text-sm" data-clients-export><FileSpreadsheet size={16} /> Download Excel</a>
         {!readOnly && <button onClick={() => setAdding(true)} className="btn-dark px-5 py-2.5 text-sm"><Plus size={16} /> Add client</button>}
       </div>

@@ -23,14 +23,14 @@ export async function POST(req: Request) {
     { $set: { data, updatedAt: new Date() } },
     { upsert: true },
   );
-  draftMode().enable();
+  (await draftMode()).enable();
   return NextResponse.json({ ok: true });
 }
 
 // "Exit preview" (also called after saving): back to the live website, and the preview copy is removed.
 export async function DELETE() {
   const s = await getSession();
-  draftMode().disable();
+  (await draftMode()).disable();
   if (s) await (await getDb()).collection<{ _id: string }>("settings").deleteOne({ _id: `content_preview:${s.uid}` }).catch(() => undefined);
   return NextResponse.json({ ok: true });
 }

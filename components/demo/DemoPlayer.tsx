@@ -48,7 +48,7 @@ export default function DemoPlayer(p: Props) {
   const [pos, setPos] = useState({ x: 8, y: 70 });
   const [stamp, setStamp] = useState("");
   const [ui, setUi] = useState(true);
-  const uiTimer = useRef<ReturnType<typeof setTimeout>>();
+  const uiTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const first = p.client.split(" ")[0] || p.client;
 
   const start = useCallback(async (silent = false) => {

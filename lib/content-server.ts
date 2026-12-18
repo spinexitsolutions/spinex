@@ -46,7 +46,7 @@ const readSavedContent = unstable_cache(
 async function previewContent(): Promise<SiteContent | null> {
   try {
     const { draftMode } = await import("next/headers");
-    if (!draftMode().isEnabled || !hasDb()) return null;
+    if (!(await draftMode()).isEnabled || !hasDb()) return null;
     const { getSession } = await import("./admin-guard"); // also checks the login wasn't logged out
     const s = await getSession();
     if (!s) return null;
@@ -62,7 +62,7 @@ async function previewContent(): Promise<SiteContent | null> {
 export const isPreviewing = async (): Promise<"on" | "stale" | "off"> => {
   try {
     const { draftMode } = await import("next/headers");
-    if (!draftMode().isEnabled) return "off";
+    if (!(await draftMode()).isEnabled) return "off";
     return (await previewContent()) ? "on" : "stale";
   } catch {
     return "off";

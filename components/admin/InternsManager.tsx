@@ -196,6 +196,7 @@ export default function InternsManager({ mode, readOnly = false }: { mode: "inte
         </label>
         {!readOnly && <button onClick={() => setEditing({ ...blankIntern(), kind })} className="btn-dark px-4 py-2.5 text-sm"><Plus size={16} /> {kind === "job" ? "Add applicant" : "Add intern"}</button>}
         <button onClick={() => { setPasteText(""); setPasting(true); }} className="btn-ghost px-4 py-2.5 text-sm"><ClipboardPaste size={16} /> Paste application</button>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download from an API route */}
         <a href="/api/admin/interns/export" className="btn-ghost px-4 py-2.5 text-sm"><FileSpreadsheet size={16} /> Download Excel</a>
         <button onClick={() => load()} aria-label="Refresh list" className="grid h-11 w-11 place-items-center rounded-full border border-line hover:border-ink"><RefreshCw size={16} /></button>
       </div>

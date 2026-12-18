@@ -75,7 +75,7 @@ export default function Navbar() {
   const [mega, setMega] = useState(false);
   const [preview, setPreview] = useState(content.services[0]?.id);
   const [open, setOpen] = useState(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout>>();
+  const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // The logo scrolls with the page, so its text colour follows what is behind it:
   // white on dark banners and dark sections, ink on light pages.
   const brandRef = useRef<HTMLAnchorElement>(null);
