@@ -89,6 +89,21 @@ gayatripackagings.com, gayatri.187-127-132-83.sslip.io {
 	reverse_proxy 172.18.0.1:4500
 }
 
+# WABA Panel (/opt/wabapanel, PM2 on the host): API on 5001, Next.js frontend on 3002, reached via the docker gateway.
+waba.spinexitsolutions.com {
+	encode zstd gzip
+	request_body {
+		max_size 50MB
+	}
+	@backend path /api/* /uploads/* /socket.io/*
+	handle @backend {
+		reverse_proxy 172.18.0.1:5001
+	}
+	handle {
+		reverse_proxy 172.18.0.1:3002
+	}
+}
+
 # Seller Kit agency white-label domains (only domains the app has verified get HTTPS).
 https:// {
 	tls {
