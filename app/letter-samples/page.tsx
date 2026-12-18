@@ -16,7 +16,8 @@ import PrintShell from "@/components/billing/PrintShell";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Sample letters", robots: { index: false, follow: false } };
 
-export default async function LetterSamplesPage({ searchParams }: { searchParams: { type?: string } }) {
+export default async function LetterSamplesPage(props: { searchParams: Promise<{ type?: string }> }) {
+  const searchParams = await props.searchParams;
   const ci = process.env.LETTER_SAMPLES === "1";
   if (!ci) {
     const session = await getSession().catch(() => null);

@@ -5,7 +5,8 @@ import MagicContinue from "@/components/portal/MagicContinue";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Client login", robots: { index: false, follow: false } };
 
-export default async function MagicPage({ searchParams }: { searchParams: { t?: string } }) {
+export default async function MagicPage(props: { searchParams: Promise<{ t?: string }> }) {
+  const searchParams = await props.searchParams;
   const content = await getContent();
   return (
     <main className="grid min-h-screen place-items-center bg-ink px-4 py-16">

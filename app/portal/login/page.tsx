@@ -8,7 +8,8 @@ import LoginShell from "@/components/portal/LoginShell";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Client login", robots: { index: false, follow: false } };
 
-export default async function PortalLoginPage({ searchParams }: { searchParams: { email?: string } }) {
+export default async function PortalLoginPage(props: { searchParams: Promise<{ email?: string }> }) {
+  const searchParams = await props.searchParams;
   if (await getClientSession()) redirect("/portal");
   const content = await getContent();
   return (

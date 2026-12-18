@@ -8,7 +8,8 @@ import { NewTicket, TicketReply } from "@/components/portal/TicketForms";
 
 const tone: Record<Ticket["status"], string> = { open: "bg-amber-50 text-amber-800", answered: "bg-lav-100 text-lav-700", closed: "bg-mist text-muted" };
 
-export default async function PortalSupport({ searchParams }: { searchParams: { t?: string; new?: string; project?: string; renew?: string } }) {
+export default async function PortalSupport(props: { searchParams: Promise<{ t?: string; new?: string; project?: string; renew?: string }> }) {
+  const searchParams = await props.searchParams;
   const client = await getClientSession();
   if (!client) redirect("/portal/login");
   const col = await ticketsCol();
