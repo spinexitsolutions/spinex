@@ -7,7 +7,8 @@ import { getContent } from "@/lib/content-server";
 import { SITE_URL } from "@/lib/site";
 
 // Emails the employee how to open the staff portal (they log in with a code sent to the same email).
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("payroll");
   if (deny) return deny;
   const _id = payOid(params.id);

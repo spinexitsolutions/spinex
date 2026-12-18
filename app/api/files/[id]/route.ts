@@ -6,7 +6,8 @@ import { imageHeaders, pickWidth, resized } from "@/lib/img-server";
 
 // Public: serves an uploaded image. Files never change, so browsers can cache them for a year.
 // With ?w=320 (or another standard width) a smaller WebP copy of a photo is sent instead.
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   if (!hasDb() || !ObjectId.isValid(params.id)) return new Response("Not found", { status: 404 });
   const bucket = await uploadsBucket();
   const _id = new ObjectId(params.id);

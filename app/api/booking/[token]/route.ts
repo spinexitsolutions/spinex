@@ -7,7 +7,8 @@ import { leadsCol } from "@/lib/lead-db";
 import { bookingOid } from "@/lib/booking-db";
 
 // The client's own link: { action: "cancel" } or { action: "move", date, time }. Only before the call starts.
-export async function POST(req: Request, { params }: { params: { token: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   if (!hasDb()) return NextResponse.json({ error: "Offline right now." }, { status: 503 });
   if (!(req.headers.get("content-type") || "").includes("application/json")) return NextResponse.json({ error: "Bad request." }, { status: 400 });
   if (await rateLimited(`booking-change:${clientIp(req)}`, 20, 60 * 60 * 1000)) return NextResponse.json({ error: "Too many changes. Please wait a while." }, { status: 429 });

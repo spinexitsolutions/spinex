@@ -5,9 +5,10 @@ import { addMonths, stepMonths } from "@/lib/recurring";
 import { cleanRecurringInput, makeRecurringInvoice, recOid, recurringCol, toRecurring } from "@/lib/recurring-db";
 import { todayIST } from "@/lib/billing";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("billing");
   if (deny) return deny;
   const _id = recOid(params.id);
@@ -28,7 +29,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
   return NextResponse.json(toRecurring(doc!));
 }
 
-export async function DELETE(req: Request, { params }: Ctx) {
+export async function DELETE(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("billing");
   if (deny) return deny;
   const _id = recOid(params.id);
@@ -41,7 +43,8 @@ export async function DELETE(req: Request, { params }: Ctx) {
 }
 
 // { action: "now" } makes the next period's invoice today (and moves on to the period after).
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("billing");
   if (deny) return deny;
   const _id = recOid(params.id);

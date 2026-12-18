@@ -4,9 +4,10 @@ import { getSession, guard, jsonBody } from "@/lib/admin-guard";
 import { templateFor } from "@/lib/letters";
 import { cleanLetterInput, getLetterhead, letterOid, lettersCol, toLetter } from "@/lib/letter-db";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(_req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("people", "view");
   if (deny) return deny;
   const _id = letterOid(params.id);
@@ -16,7 +17,8 @@ export async function GET(_req: Request, { params }: Ctx) {
 }
 
 // Saves the editor. { action: "issue" | "revoke" | "restore" } changes the status instead.
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("people");
   if (deny) return deny;
   const _id = letterOid(params.id);
@@ -49,7 +51,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
   return NextResponse.json(toLetter(doc!));
 }
 
-export async function DELETE(req: Request, { params }: Ctx) {
+export async function DELETE(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("people");
   if (deny) return deny;
   const _id = letterOid(params.id);

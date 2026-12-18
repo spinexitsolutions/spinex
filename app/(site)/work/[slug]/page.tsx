@@ -10,7 +10,7 @@ import ContactForm from "@/components/ContactForm";
 import ProjectStage from "@/components/home/ProjectFrames";
 import { SplitHeading } from "@/components/Reveal";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 // Case study pages: /work/<slug>. Everything here is edited in Admin → Projects.
 const findProject = (list: Project[], slug: string) => list.find((p) => !p.hidePage && (projectSlug(p) === slug || p.id === slug));
@@ -22,7 +22,8 @@ function splitResult(text: string) {
   return i > 0 ? { label: text.slice(0, i).trim(), value: text.slice(i + 1).trim() } : { label: "", value: text.trim() };
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const content = await getContent();
   const p = findProject(content.projects, params.slug);
   if (!p) return { title: "Project not found" };
@@ -37,7 +38,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ProjectPage({ params }: Props) {
+export default async function ProjectPage(props: Props) {
+  const params = await props.params;
   const content = await getContent();
   const p = findProject(content.projects, params.slug);
   if (!p) notFound();

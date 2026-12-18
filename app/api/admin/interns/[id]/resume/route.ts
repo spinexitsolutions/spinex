@@ -4,7 +4,8 @@ import { guard } from "@/lib/admin-guard";
 import { getDb } from "@/lib/db";
 import { getIntern } from "@/lib/intern-db";
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("people", "view");
   if (deny) return deny;
   const intern = await getIntern(params.id);

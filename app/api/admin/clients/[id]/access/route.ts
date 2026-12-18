@@ -8,7 +8,8 @@ import { clientsCol, hashSecret, loginsCol, newLinkToken, originOf, pOid, toClie
 // { action: "invite" }  emails the client how to log in.
 // { action: "link" }    makes a one-time login link (7 days) to send on WhatsApp.
 // { action: "logout" }  ends all of the client's sessions.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("clients");
   if (deny) return deny;
   const _id = pOid(params.id);

@@ -13,7 +13,8 @@ export const dynamic = "force-dynamic";
 const serif = Playfair_Display({ subsets: ["latin"], weight: ["400", "500", "600", "700"], style: ["normal", "italic"], variable: "--font-serif" });
 const script = Great_Vibes({ subsets: ["latin"], weight: "400", variable: "--font-script" });
 
-export default async function CertificatePage({ params }: { params: { id: string } }) {
+export default async function CertificatePage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getSession();
   if (!can(session, "people", "view")) {
     return <div className="grid min-h-screen place-items-center p-6 text-center text-muted">Your role doesn&apos;t have access to certificates.</div>;

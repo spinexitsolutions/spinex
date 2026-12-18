@@ -6,7 +6,8 @@ import { internsCol, oid, toIntern } from "@/lib/intern-db";
 import { mailCertificate } from "@/lib/intern-mail";
 
 // Issues a certificate number once (SPX-YYYY-0001, counting up within each year). Calling again keeps the same number.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("people");
   if (deny) return deny;
   const _id = oid(params.id);

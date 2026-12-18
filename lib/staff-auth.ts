@@ -16,7 +16,7 @@ export const staffCookie = (token: string) => ({ name: STAFF_COOKIE, value: toke
 
 // The logged-in employee, checked against the database: marking them "left" or changing their email ends the session.
 export async function getStaffSession(): Promise<Employee | null> {
-  const token = cookies().get(STAFF_COOKIE)?.value;
+  const token = (await cookies()).get(STAFF_COOKIE)?.value;
   if (!token || !hasDb() || (process.env.AUTH_SECRET || "").length < 32) return null;
   try {
     const { payload } = await jwtVerify(token, secret());

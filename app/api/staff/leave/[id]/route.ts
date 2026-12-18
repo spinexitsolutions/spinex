@@ -6,7 +6,8 @@ import { rangeText, todayIST } from "@/lib/leave";
 import { leaveOid, leavesCol, toLeave } from "@/lib/leave-db";
 
 // The employee cancels their own leave: a waiting one any time, an approved one only before it starts.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const emp = await getStaffSession();
   if (!emp) return NextResponse.json({ error: "Please log in again." }, { status: 401 });
   if (!isJsonRequest(req)) return NextResponse.json({ error: "Bad request." }, { status: 400 });

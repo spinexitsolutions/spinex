@@ -5,7 +5,8 @@ import { cleanExpenseInput } from "@/lib/accounts";
 import { expOid, expensesCol, toExpense } from "@/lib/accounts-db";
 import { inr } from "@/lib/billing";
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("accounts");
   if (deny) return deny;
   const _id = expOid(params.id);
@@ -19,7 +20,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json(e);
 }
 
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("accounts");
   if (deny) return deny;
   const _id = expOid(params.id);

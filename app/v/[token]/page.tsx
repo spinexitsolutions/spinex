@@ -10,7 +10,8 @@ import DemoPlayer from "@/components/demo/DemoPlayer";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Private demo", robots: { index: false, follow: false, nocache: true } };
 
-export default async function DemoPage({ params }: { params: { token: string } }) {
+export default async function DemoPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const token = String(params.token || "");
   if (!hasDb() || !/^[A-Za-z0-9_-]{8,40}$/.test(token)) notFound();
   const doc = await (await linksCol()).findOne({ token });

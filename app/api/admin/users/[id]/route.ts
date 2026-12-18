@@ -6,9 +6,10 @@ import { getSession } from "@/lib/admin-guard";
 import { logActivity } from "@/lib/activity";
 import { AREAS, cleanAccess, roleLabel, type Access, type Role } from "@/lib/roles";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("users");
   if (deny) return deny;
   const _id = oid(params.id);
@@ -55,7 +56,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
   return NextResponse.json(toUser(doc));
 }
 
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("users");
   if (deny) return deny;
   const _id = oid(params.id);

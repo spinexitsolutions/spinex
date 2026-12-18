@@ -6,7 +6,7 @@ import { addDays, todayIST, type BillDoc } from "@/lib/billing";
 import { clientsCol, pOid, toClient } from "@/lib/portal-db";
 import { addDaysTo, shortDate, todayIndia, yearEnd, type AmcPlan } from "@/lib/portal";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 // The next year of a plan: it carries on from the old end date, or starts today if it lapsed over a month ago.
 function nextTerm(a: AmcPlan) {
@@ -17,7 +17,8 @@ function nextTerm(a: AmcPlan) {
 }
 
 // { action: "renew", amcId } moves the plan one year ahead. { action: "invoice", amcId } makes the renewal invoice.
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const b = await jsonBody(req);
   const action = String(b.action ?? "");
   const deny = await guard(action === "invoice" ? "billing" : "clients");

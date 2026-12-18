@@ -7,7 +7,7 @@ import { cleanSlipInput, employeesCol, payOid, payslipsCol, toPayslip } from "@/
 import { issueSlip } from "@/lib/payslip-issue";
 import { getLetterhead } from "@/lib/letter-db";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 async function load(id: string) {
   const _id = payOid(id);
@@ -15,7 +15,8 @@ async function load(id: string) {
   return doc ? { _id: _id!, slip: toPayslip(doc) } : null;
 }
 
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(_req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("payroll", "view");
   if (deny) return deny;
   const found = await load(params.id);
@@ -24,7 +25,8 @@ export async function GET(_req: Request, { params }: Ctx) {
 }
 
 // Only drafts can be changed. An issued payslip is made a draft first ("Edit again"), so a changed slip is never still "verified".
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("payroll");
   if (deny) return deny;
   const found = await load(params.id);
@@ -41,7 +43,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
 }
 
 // { action: "issue" | "revoke" | "draft" }
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("payroll");
   if (deny) return deny;
   const found = await load(params.id);
@@ -84,7 +87,8 @@ export async function POST(req: Request, { params }: Ctx) {
   return NextResponse.json({ error: "That can't be done for this payslip." }, { status: 400 });
 }
 
-export async function DELETE(req: Request, { params }: Ctx) {
+export async function DELETE(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("payroll");
   if (deny) return deny;
   const found = await load(params.id);

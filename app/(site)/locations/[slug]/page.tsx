@@ -11,11 +11,12 @@ import CountUp from "@/components/CountUp";
 
 // Local SEO page for one city, shown at /website-development-<city> (next.config rewrites it here).
 // Everything comes from Admin → City pages.
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 const findCity = (content: SiteContent, slug: string) => (content.cities ?? []).find((c) => c.show && citySlug(c) === slug);
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const content = await getContent();
   const c = findCity(content, params.slug);
   if (!c) notFound(); // here too, so the 404 status is set before the page starts streaming
@@ -29,7 +30,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function CityPageView({ params }: Props) {
+export default async function CityPageView(props: Props) {
+  const params = await props.params;
   const content = await getContent();
   const c = findCity(content, params.slug);
   if (!c) notFound();

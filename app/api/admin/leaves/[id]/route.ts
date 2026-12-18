@@ -8,7 +8,8 @@ import { employeesCol, payOid } from "@/lib/payroll-db";
 import { SITE_URL } from "@/lib/site";
 
 // { action: "approve" | "reject" | "cancel", note } — the employee gets an email about approve and reject.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("payroll");
   if (deny) return deny;
   const _id = leaveOid(params.id);

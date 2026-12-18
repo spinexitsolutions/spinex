@@ -7,7 +7,8 @@ import { emailPerson } from "@/lib/notify";
 import { SITE_URL } from "@/lib/site";
 
 // Emails the person a link to view and download their letter. A draft is issued first.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("people");
   if (deny) return deny;
   const _id = letterOid(params.id);

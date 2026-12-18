@@ -5,9 +5,10 @@ import { billOid, billingCol, cleanBillInput, toBill } from "@/lib/billing-db";
 import { financialYear } from "@/lib/billing";
 import { getDb } from "@/lib/db";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(_req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("billing", "view");
   if (deny) return deny;
   const _id = billOid(params.id);
@@ -16,7 +17,8 @@ export async function GET(_req: Request, { params }: Ctx) {
   return NextResponse.json(toBill(doc));
 }
 
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("billing");
   if (deny) return deny;
   const _id = billOid(params.id);
@@ -53,7 +55,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
 
 // Quotations and invoices can be deleted (not a quotation that already became an invoice).
 // Deleting the newest invoice of a year gives its number back, so the next invoice reuses it and the series has no gap.
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("billing");
   if (deny) return deny;
   const _id = billOid(params.id);

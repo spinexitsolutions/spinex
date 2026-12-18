@@ -6,10 +6,11 @@ import { computeTotals, docTitle, inr } from "@/lib/billing";
 import { emailPerson } from "@/lib/notify";
 import { SITE_URL } from "@/lib/site";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 // Emails the client a link to view and download the quotation / invoice.
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("billing");
   if (deny) return deny;
   const _id = billOid(params.id);

@@ -7,9 +7,10 @@ import { clean, internsCol, oid, toIntern } from "@/lib/intern-db";
 import { mailStatus } from "@/lib/intern-mail";
 import { readContentFromDb } from "@/lib/content-server";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("people");
   if (deny) return deny;
   const _id = oid(params.id);
@@ -30,7 +31,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
   return NextResponse.json({ ...intern, emailed });
 }
 
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("people");
   if (deny) return deny;
   const _id = oid(params.id);

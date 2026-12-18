@@ -11,9 +11,10 @@ import { getSession } from "@/lib/admin-guard";
 import { leadTeam } from "@/lib/team";
 import { emailPerson } from "@/lib/notify";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("leads");
   if (deny) return deny;
   const _id = oid(params.id);
@@ -74,7 +75,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
 
 // Conversation history: { action: "log", type, outcome, note, followUp?, followUpNote? } adds an entry
 // (a New lead becomes Contacted); { action: "unlog", entryId } removes one.
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("leads");
   if (deny) return deny;
   const _id = oid(params.id);
@@ -107,7 +109,8 @@ export async function POST(req: Request, { params }: Ctx) {
   return NextResponse.json(lead);
 }
 
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("leads");
   if (deny) return deny;
   const _id = oid(params.id);

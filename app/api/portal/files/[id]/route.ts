@@ -6,7 +6,8 @@ import { getClientSession } from "@/lib/client-auth";
 import { pOid, portalFilesBucket } from "@/lib/portal-db";
 
 // Download a portal file: the client it belongs to, or a team member with Client portal access.
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const _id = pOid(params.id);
   if (!_id) return NextResponse.json({ error: "Not found." }, { status: 404 });
   const bucket = await portalFilesBucket();

@@ -3,10 +3,11 @@ import { logActivity } from "@/lib/activity";
 import { getSession, guard } from "@/lib/admin-guard";
 import { clientsCol, listPortalFiles, pOid, portalFilesBucket, savePortalFile, toClient, tooBig } from "@/lib/portal-db";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 // The team shares a file with the client. Fields: "file", optional "note" and "projectId".
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("clients");
   if (deny) return deny;
   const _id = pOid(params.id);
@@ -32,7 +33,8 @@ export async function POST(req: Request, { params }: Ctx) {
 }
 
 // ?fid= removes one file.
-export async function DELETE(req: Request, { params }: Ctx) {
+export async function DELETE(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("clients");
   if (deny) return deny;
   const fid = pOid(new URL(req.url).searchParams.get("fid") ?? "");

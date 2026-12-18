@@ -4,9 +4,10 @@ import { getPublishedPost, getPublishedPosts } from "@/lib/post-db";
 import { getContent } from "@/lib/content-server";
 import PostView from "@/components/blog/PostView";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const post = await getPublishedPost(params.slug);
   if (!post) return { title: "Article not found" };
   const title = post.seoTitle || post.title;
@@ -22,7 +23,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function PostPage({ params }: Props) {
+export default async function PostPage(props: Props) {
+  const params = await props.params;
   const [post, all, content] = await Promise.all([getPublishedPost(params.slug), getPublishedPosts(), getContent()]);
   if (!post) notFound();
   return <PostView post={post} all={all} content={content} />;

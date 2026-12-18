@@ -15,7 +15,8 @@ import PrintShell from "@/components/billing/PrintShell";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Document", robots: { index: false, follow: false } };
 
-export default async function SharedDocPage({ params }: { params: { token: string } }) {
+export default async function SharedDocPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const token = String(params.token || "");
   if (!hasDb() || !/^[A-Za-z0-9_-]{20,40}$/.test(token)) notFound();
   const raw = await (await billingCol()).findOne({ shareToken: token });

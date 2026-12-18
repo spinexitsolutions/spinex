@@ -6,7 +6,8 @@ import { notifyAdmin } from "@/lib/notify";
 import { isJsonRequest, originOf, pOid, ticketsCol } from "@/lib/portal-db";
 
 // The client replies to a support request ({ message }), or marks it solved ({ action: "close" }).
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const client = await getClientSession();
   if (!client) return NextResponse.json({ error: "Please log in again." }, { status: 401 });
   if (!isJsonRequest(req)) return NextResponse.json({ error: "Bad request." }, { status: 400 });

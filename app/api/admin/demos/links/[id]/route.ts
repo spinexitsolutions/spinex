@@ -6,7 +6,8 @@ import { demoOid, linksCol, toLink } from "@/lib/demos-db";
 export const dynamic = "force-dynamic";
 
 // Turn a link off or on, give it more days or more views.
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("demos");
   if (deny) return deny;
   const _id = demoOid(params.id);
@@ -35,7 +36,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json(toLink(doc!));
 }
 
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("demos");
   if (deny) return deny;
   const _id = demoOid(params.id);

@@ -11,7 +11,8 @@ import FeedbackForm from "@/components/feedback/FeedbackForm";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your feedback", robots: { index: false, follow: false } };
 
-export default async function FeedbackPage({ params }: { params: { token: string } }) {
+export default async function FeedbackPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const token = String(params.token || "");
   if (!hasDb() || !/^[A-Za-z0-9_-]{10,40}$/.test(token)) notFound();
   const doc = await (await feedbackCol()).findOne({ token });

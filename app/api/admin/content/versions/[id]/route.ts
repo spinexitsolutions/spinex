@@ -9,7 +9,8 @@ import { cleanContentInput, sanitizeUrls } from "@/lib/content-sanitize";
 
 // Restores an older version. The current content is kept as a version too, so this can be undone.
 // Responds with the restored content and the new "x-content-updated" save time.
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("content");
   if (deny) return deny;
   try {

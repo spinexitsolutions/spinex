@@ -8,10 +8,11 @@ import { can } from "@/lib/roles";
 import { getReviewSettings, queueReviewRequest } from "@/lib/reviews-db";
 import { getFeedbackSettings, queueFeedback } from "@/lib/feedback-db";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 // Everything the admin client page needs: the client, shared files, support requests and quotations/invoices to link.
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(_req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("clients", "view");
   if (deny) return deny;
   const _id = pOid(params.id);
@@ -33,7 +34,8 @@ export async function GET(_req: Request, { params }: Ctx) {
   return NextResponse.json({ client, files, tickets: tickets.map(toTicket), billing, seeBilling });
 }
 
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("clients");
   if (deny) return deny;
   const _id = pOid(params.id);
@@ -81,7 +83,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
 }
 
 // Deletes the client with their shared files and support requests.
-export async function DELETE(req: Request, { params }: Ctx) {
+export async function DELETE(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("clients");
   if (deny) return deny;
   const _id = pOid(params.id);

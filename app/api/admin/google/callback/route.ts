@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   const deny = await guard("users");
   if (deny) return deny;
   const u = new URL(req.url).searchParams;
-  const state = cookies().get("g_oauth_state")?.value ?? "";
+  const state = (await cookies()).get("g_oauth_state")?.value ?? "";
   if (!state || !safeEqual(state, String(u.get("state") ?? ""))) return back("state");
   if (u.get("error") || !u.get("code")) {
     await writeState("google_cal", { error: `Google said: ${u.get("error") || "no code"}` });

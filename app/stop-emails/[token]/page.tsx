@@ -9,7 +9,8 @@ import StopEmails from "@/components/StopEmails";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Stop follow-up emails", robots: { index: false, follow: false } };
 
-export default async function StopEmailsPage({ params }: { params: { token: string } }) {
+export default async function StopEmailsPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const token = String(params.token || "");
   if (!hasDb() || !/^[A-Za-z0-9_-]{10,40}$/.test(token)) notFound();
   const lead = await findByStopToken(token);

@@ -7,7 +7,8 @@ import { emailSlip, issueSlip } from "@/lib/payslip-issue";
 import { SITE_URL } from "@/lib/site";
 
 // Emails the employee a link to view and download the payslip. A draft is issued first.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("payroll");
   if (deny) return deny;
   const _id = payOid(params.id);

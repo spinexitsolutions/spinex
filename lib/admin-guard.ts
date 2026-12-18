@@ -6,7 +6,7 @@ import { hasDb } from "./db";
 
 // Team members are re-checked against the database, so removing or changing someone takes effect at once.
 export async function getSession(): Promise<Session | null> {
-  const s = await verifyToken(cookies().get(COOKIE)?.value);
+  const s = await verifyToken((await cookies()).get(COOKIE)?.value);
   if (!s || !hasDb()) return s;
   if (s.uid === "env") {
     // The owner's sessions end when the owner's password changes or two-step login is turned on/off.

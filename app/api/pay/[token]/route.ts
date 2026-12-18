@@ -7,7 +7,8 @@ import { createOrderForBill, razorpayKeys } from "@/lib/razorpay";
 import { getContent } from "@/lib/content-server";
 
 // "Pay now" on an invoice link: makes a Razorpay order for the amount still due.
-export async function POST(req: Request, { params }: { params: { token: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   if (!hasDb()) return NextResponse.json({ error: "Online payment is offline right now. Please pay by UPI or bank transfer." }, { status: 503 });
   if (!(req.headers.get("content-type") || "").includes("application/json")) return NextResponse.json({ error: "Bad request." }, { status: 400 });
   const token = String(params.token || "");

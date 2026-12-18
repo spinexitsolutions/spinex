@@ -4,7 +4,8 @@ import { getSession, guard } from "@/lib/admin-guard";
 import { logActivity } from "@/lib/activity";
 import { uploadsBucket } from "@/lib/uploads-server";
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("media");
   if (deny) return deny;
   if (!ObjectId.isValid(params.id)) return NextResponse.json({ error: "Image not found." }, { status: 404 });

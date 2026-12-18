@@ -10,7 +10,8 @@ const bad = (error: string, status = 400) => NextResponse.json({ error }, { stat
 
 // The client pressed Play on /v/<token>: check the link (and PIN), count one view and give this browser a
 // pass to stream the video for a few hours. Reloading within that time doesn't count again.
-export async function POST(req: Request, { params }: { params: { token: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const token = String(params.token || "");
   if (!hasDb() || !/^[A-Za-z0-9_-]{8,40}$/.test(token)) return bad("This link isn't valid.", 404);
   const col = await linksCol();
@@ -18,7 +19,7 @@ export async function POST(req: Request, { params }: { params: { token: string }
   if (!doc) return bad("This link isn't valid.", 404);
   const link = toLink(doc);
   if (link.revoked) return bad("This link has been turned off.", 410);
-  if (await checkPass(cookies().get(passCookie(token))?.value, token)) return NextResponse.json({ ok: true, viewsLeft: link.maxViews ? Math.max(0, link.maxViews - link.views) : null });
+  if (await checkPass((await cookies()).get(passCookie(token))?.value, token)) return NextResponse.json({ ok: true, viewsLeft: link.maxViews ? Math.max(0, link.maxViews - link.views) : null });
 
   const state = linkState(link);
   if (state === "expired") return bad("This link has expired.", 410);

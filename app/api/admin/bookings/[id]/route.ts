@@ -5,7 +5,8 @@ import { whenLabel } from "@/lib/booking";
 import { bookingOid, bookingsCol, cancelMeeting, emailBooking, toBooking } from "@/lib/booking-db";
 
 // { action: "cancel" (emails the client) | "done" | "noshow" | "reopen" | "note", note }
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("bookings");
   if (deny) return deny;
   const _id = bookingOid(params.id);

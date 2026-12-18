@@ -12,7 +12,7 @@ import DemoLogin from "@/components/DemoLogin";
 import PostCard from "@/components/blog/PostCard";
 import { getPublishedPosts } from "@/lib/post-db";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 const findProduct = (list: Product[], slug: string) => list.find((p) => productSlug(p) === slug || p.id === slug);
 
@@ -30,7 +30,8 @@ function youtubeEmbed(url: string) {
   return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : "";
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const content = await getContent();
   const p = findProduct(content.products, params.slug);
   if (!p) return { title: "Product not found" };
@@ -45,7 +46,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ProductPage({ params }: Props) {
+export default async function ProductPage(props: Props) {
+  const params = await props.params;
   const content = await getContent();
   const p = findProduct(content.products, params.slug);
   if (!p) notFound();

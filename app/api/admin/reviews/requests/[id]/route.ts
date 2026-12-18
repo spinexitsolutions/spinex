@@ -3,7 +3,8 @@ import { guard, jsonBody } from "@/lib/admin-guard";
 import { requestsCol, reviewOid, sendRequest, toRequest } from "@/lib/reviews-db";
 
 // { action: "send" } sends a scheduled or failed request now; { action: "cancel" } stops it.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("reviews");
   if (deny) return deny;
   const _id = reviewOid(params.id);

@@ -6,7 +6,8 @@ import { deleteAtFor, deleteDemoVideo, demoOid, toVideo, videosCol } from "@/lib
 export const dynamic = "force-dynamic";
 
 // Rename a demo video, or change how long it is kept ({ keepDays }: days from now, 0 = keep).
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("demos");
   if (deny) return deny;
   const _id = demoOid(params.id);
@@ -25,7 +26,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 // Delete a demo video, its file and all its client links.
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("demos");
   if (deny) return deny;
   const _id = demoOid(params.id);

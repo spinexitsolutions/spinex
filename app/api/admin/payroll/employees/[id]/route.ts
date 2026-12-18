@@ -4,9 +4,10 @@ import { getSession, guard, jsonBody } from "@/lib/admin-guard";
 import { cleanEmployeeInput, employeesCol, payOid, payslipsCol, toEmployee } from "@/lib/payroll-db";
 import { loginsCol } from "@/lib/portal-db";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("payroll");
   if (deny) return deny;
   const _id = payOid(params.id);
@@ -28,7 +29,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
 }
 
 // Employees with issued payslips are kept (mark them inactive instead), so old payslips stay verifiable.
-export async function DELETE(req: Request, { params }: Ctx) {
+export async function DELETE(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("payroll");
   if (deny) return deny;
   const _id = payOid(params.id);

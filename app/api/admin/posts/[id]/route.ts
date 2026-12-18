@@ -7,9 +7,10 @@ import { getSession, guard, jsonBody } from "@/lib/admin-guard";
 import { oid } from "@/lib/intern-db";
 import { cleanPost, postsCol, toPost, uniqueSlug } from "@/lib/post-db";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(_req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("blog", "view");
   if (deny) return deny;
   const _id = oid(params.id);
@@ -18,7 +19,8 @@ export async function GET(_req: Request, { params }: Ctx) {
   return NextResponse.json(toPost(doc));
 }
 
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("blog");
   if (deny) return deny;
   const _id = oid(params.id);
@@ -38,7 +40,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
   return NextResponse.json(toPost(doc));
 }
 
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const deny = await guard("blog");
   if (deny) return deny;
   const _id = oid(params.id);

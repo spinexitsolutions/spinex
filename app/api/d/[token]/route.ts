@@ -13,7 +13,8 @@ import { SITE_URL } from "@/lib/site";
 import { ObjectId } from "mongodb";
 
 // The client's answer on a quotation link: { action: "accept", name, note, agree } or { action: "changes", name, text }.
-export async function POST(req: Request, { params }: { params: { token: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   if (!hasDb()) return NextResponse.json({ error: "This is offline right now. Please call or WhatsApp us." }, { status: 503 });
   if (!(req.headers.get("content-type") || "").includes("application/json")) return NextResponse.json({ error: "Bad request." }, { status: 400 });
   const token = String(params.token || "");

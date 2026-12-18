@@ -6,7 +6,8 @@ import { todayIST } from "@/lib/billing";
 import { dueStep, getReminderSettings, sendReminder, stepsOf } from "@/lib/payment-reminders";
 
 // { action: "send" } sends a payment reminder now; "pause" / "resume" switches automatic reminders for this invoice.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const deny = await guard("billing");
   if (deny) return deny;
   const _id = billOid(params.id);

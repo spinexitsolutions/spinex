@@ -10,7 +10,8 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 // The link in review request emails. It opens a tiny page that notes the visit and goes on to Google's
 // "write a review" page. The visit is noted by the page's script, not by opening the link, because
 // company email systems open every link in an email to scan it, and that shouldn't count as the client.
-export async function GET(_req: Request, { params }: { params: { token: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   if (!hasDb()) return NextResponse.redirect(SITE_URL);
   const url = writeReviewUrl(await getReviewSettings()) || SITE_URL;
   const token = String(params.token || "");
@@ -22,7 +23,8 @@ export async function GET(_req: Request, { params }: { params: { token: string }
   return new NextResponse(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }
 
-export async function POST(_req: Request, { params }: { params: { token: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   if (!hasDb()) return NextResponse.json({ ok: false }, { status: 503 });
   const token = String(params.token || "");
   if (okToken(token)) await markClicked(token).catch(() => undefined);

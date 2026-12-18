@@ -5,7 +5,8 @@ import { emailPerson } from "@/lib/notify";
 import { clientsCol, originOf, pOid, ticketsCol, toTicket } from "@/lib/portal-db";
 
 // Team side of a support request: { message } replies (and emails the client), { action: "close" | "reopen" | "read" }.
-export async function POST(req: Request, { params }: { params: { tid: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ tid: string }> }) {
+  const params = await props.params;
   const deny = await guard("clients");
   if (deny) return deny;
   const _id = pOid(params.tid);

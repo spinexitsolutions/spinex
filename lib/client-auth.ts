@@ -27,7 +27,7 @@ export const clientCookie = (token: string) => ({
 // The logged-in client, re-checked against the database: switching the client off or "log out everywhere"
 // (tokenVersion bump) ends their sessions at once.
 export async function getClientSession(): Promise<PortalClient | null> {
-  const token = cookies().get(CLIENT_COOKIE)?.value;
+  const token = (await cookies()).get(CLIENT_COOKIE)?.value;
   if (!token || !hasDb() || (process.env.AUTH_SECRET || "").length < 32) return null;
   try {
     const { payload } = await jwtVerify(token, secret());

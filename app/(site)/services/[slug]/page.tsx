@@ -13,7 +13,7 @@ import { SplitHeading } from "@/components/Reveal";
 // Lower-case a service name for use mid-sentence, keeping words like AI and SaaS as they are.
 const lower = (t: string) => t.split(" ").map((w) => (/^(AI|SaaS|SEO|[A-Z]{2,})$/.test(w) ? w : w.toLowerCase())).join(" ");
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 const findService = (services: Service[], slug: string) => services.find((s) => serviceSlug(s) === slug || s.id === slug);
 
@@ -25,7 +25,8 @@ function parseFaqs(text: string) {
     .map(([q, ...a]) => ({ q: q.trim(), a: a.join(" ").trim() }));
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const content = await getContent();
   const s = findService(content.services, params.slug);
   if (!s) return { title: "Service not found" };
@@ -40,7 +41,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ServicePage({ params }: Props) {
+export default async function ServicePage(props: Props) {
+  const params = await props.params;
   const content = await getContent();
   const s = findService(content.services, params.slug);
   if (!s) notFound();
