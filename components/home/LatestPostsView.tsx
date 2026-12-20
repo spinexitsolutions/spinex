@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, ArrowUpRight } from "lucide-react";
@@ -11,7 +10,6 @@ export type PostItem = { id: string; slug: string; title: string; excerpt: strin
 // Home page blog block (dark): heading, a search box whose placeholder cycles through real post titles,
 // topic buttons, and a slowly moving row of the latest posts that pauses on hover.
 export default function LatestPostsView({ items, heading }: { items: PostItem[]; heading: string; intro?: string }) {
-  const router = useRouter();
   // Topic buttons: the most used categories, up to five.
   const cats = useMemo(() => {
     const count = new Map<string, number>();
@@ -42,7 +40,8 @@ export default function LatestPostsView({ items, heading }: { items: PostItem[];
     e.preventDefault();
     const text = q.trim();
     setLeaving(true);
-    setTimeout(() => router.push(text ? `/blog?q=${encodeURIComponent(text)}` : "/blog"), text ? 380 : 0);
+    // A full page load, so the blog page reads the search from the address.
+    setTimeout(() => window.location.assign(text ? `/blog?q=${encodeURIComponent(text)}` : "/blog"), text ? 380 : 0);
   };
 
   return (
