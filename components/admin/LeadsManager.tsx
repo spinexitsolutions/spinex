@@ -6,12 +6,13 @@ import { BarChart3, BellRing, Plus, Undo2, X as XIcon, MailPlus, FilePlus2, Mega
 import { LEAD_SOURCES, LEAD_STATUSES, LOST_REASONS, NOTE_OUTCOMES, NOTE_TYPES, leadStatusLabel, type Lead, type LeadStatus } from "@/lib/leads";
 import { formatDate } from "@/lib/interns";
 import Modal from "./Modal";
+import { FilterChips, StatCards } from "./ui";
 import AdLeadsSetup from "./AdLeadsSetup";
 import LeadFollowupsSetup from "./LeadFollowupsSetup";
 import { useLive } from "./live";
 import { AddLeadForm, WaPicker, WaQuick } from "./LeadTools";
 import { checkPhone } from "@/lib/phone";
-import { notifyError, ask } from "./toast";
+import { notifyError, ask, notify, splitMessage } from "./toast";
 
 const badge: Record<LeadStatus, string> = {
   new: "bg-lav-600 text-white",
@@ -61,7 +62,6 @@ export default function LeadsManager({ onNewCount, readOnly = false, goApiKeys, 
   const [bulkBusy, setBulkBusy] = useState(false);
   // Deleted leads wait 6 seconds before they are really deleted, so "Undo" can bring them back.
   const [undo, setUndo] = useState<{ leads: Lead[]; timer: ReturnType<typeof setTimeout> } | null>(null);
-  const [msg, setMsg] = useState("");
   const [team, setTeam] = useState<Member[]>([]);
   const [channel, setChannel] = useState("all");
   const [showReport, setShowReport] = useState(false);
@@ -74,10 +74,7 @@ export default function LeadsManager({ onNewCount, readOnly = false, goApiKeys, 
     api<{ uid: string }>("/api/auth/me").then((m) => setMyId(m.uid)).catch(() => undefined);
   }, []);
 
-  const flash = (m: string) => {
-    setMsg(m);
-    setTimeout(() => setMsg(""), 2600);
-  };
+  const flash = (m: string) => notify({ kind: /couldn|can't|not |fail|error|wrong/i.test(m) ? "error" : "success", ...splitMessage(m) });
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
     const quiet = opts?.silent === true;
@@ -241,24 +238,13 @@ export default function LeadsManager({ onNewCount, readOnly = false, goApiKeys, 
 
   return (
     <div className="space-y-5">
-      {/* Phones: one row of small chips you swipe sideways, so the list starts right away. */}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Filter leads">
-        {tiles.map((t) => (
-          <button key={t.id} role="tab" onClick={() => setFilter(t.id)} aria-selected={filter === t.id} className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-medium ${filter === t.id ? "border-ink bg-ink text-white" : t.id === "due" && counts.due > 0 ? "border-red-200 bg-red-50 text-red-700" : "border-line bg-white"}`}>
-            {t.label} <span className={`rounded-full px-1.5 text-xs font-semibold tabular-nums ${filter === t.id ? "bg-white/20" : "bg-mist"}`}>{counts[t.id]}</span>
-          </button>
-        ))}
-      </div>
-      <div className="hidden grid-cols-4 gap-3 sm:grid xl:grid-cols-8">
-        {tiles.map((t) => (
-          <button key={t.id} onClick={() => setFilter(t.id)} aria-pressed={filter === t.id} className={`rounded-2xl border p-4 text-left transition-colors ${filter === t.id ? "border-ink bg-ink text-white" : t.id === "due" && counts.due > 0 ? "border-red-200 bg-red-50 hover:border-red-400" : "border-line bg-white hover:border-ink"}`}>
-            <p className="font-display text-3xl font-semibold">{counts[t.id]}</p>
-            <p className={`whitespace-nowrap text-sm ${filter === t.id ? "text-white/70" : "text-muted"}`}>{t.label}</p>
-          </button>
-        ))}
-      </div>
-
-      {wonValue > 0 && <p className="text-sm text-muted">Won so far: <b className="text-ink">₹{wonValue.toLocaleString("en-IN")}</b></p>}
+      <StatCards items={[
+        { label: "New", value: counts.new ?? 0, sub: "waiting for a call", onClick: () => setFilter("new" as Filter) },
+        { label: "Follow-ups due", value: counts.due ?? 0, sub: "today and late", tone: (counts.due ?? 0) > 0 ? "warn" : undefined, onClick: () => setFilter("due") },
+        { label: "Quote sent", value: counts.quote ?? 0, sub: "waiting for a yes", onClick: () => setFilter("quote" as Filter) },
+        { label: "Won so far", value: `₹${wonValue.toLocaleString("en-IN")}`, sub: `${counts.won ?? 0} leads won`, tone: "up", onClick: () => setFilter("won" as Filter) },
+      ]} />
+      <FilterChips label="Filter leads" value={filter} onChange={setFilter} items={tiles.map((t) => ({ id: t.id, label: t.label, count: counts[t.id], alert: t.id === "due" }))} />
 
       {filter === "lost" && lostWhy.length > 0 && (
         <div className="rounded-2xl border border-line bg-white p-4" data-lost-reasons>
@@ -386,7 +372,7 @@ export default function LeadsManager({ onNewCount, readOnly = false, goApiKeys, 
         </AnimatePresence>
       </div>
 
-      <Modal open={!!open} title={open?.name ?? ""} onClose={() => { setOpen(null); setOpenAsLost(false); }} wide>
+      <Modal open={!!open} title={open?.name ?? ""} onClose={() => { setOpen(null); setOpenAsLost(false); }} wide side>
         {open && (
           <LeadDetail
             key={`${open.id}-${openAsLost}`}
@@ -410,13 +396,6 @@ export default function LeadsManager({ onNewCount, readOnly = false, goApiKeys, 
         )}
       </Modal>
 
-      <AnimatePresence>
-        {msg && (
-          <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[80] flex justify-center px-4">
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }} role="status" className="rounded-full bg-ink px-5 py-3 text-sm font-medium text-white shadow-xl">{msg}</motion.div>
-          </div>
-        )}
-      </AnimatePresence>
       <Modal open={adding} title="Add a lead" onClose={() => setAdding(false)} wide>
         {adding && (
           <AddLeadForm team={team} myId={myId}

@@ -7,7 +7,8 @@ import { LetterTypePicker } from "./LettersManager";
 import { STATUSES, statusLabel, blankIntern, parseApplication, formatDate, type Intern, type Status } from "@/lib/interns";
 import { useContent } from "../ContentProvider";
 import { useLive } from "./live";
-import { notifyError, ask } from "./toast";
+import { notifyError, ask, notify, splitMessage } from "./toast";
+import { FilterChips } from "./ui";
 
 const badge: Record<Status, string> = {
   applied: "bg-mist text-ink",
@@ -35,18 +36,18 @@ export default function InternsManager({ mode, readOnly = false }: { mode: "inte
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Status | "all">("all");
+  // Board (columns by step) or a plain list. Remembered on this computer.
+  const [view, setViewState] = useState<"board" | "list">("board");
+  useEffect(() => { try { if (localStorage.getItem("spinex-interns-view") === "list") setViewState("list"); } catch {} }, []);
+  const setView = (v: "board" | "list") => { setViewState(v); try { localStorage.setItem("spinex-interns-view", v); } catch {} };
   const [kind, setKind] = useState<"internship" | "job">("internship");
   const [editing, setEditing] = useState<Intern | null>(null);
   const [pasting, setPasting] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [msg, setMsg] = useState("");
   const [letterFor, setLetterFor] = useState<Intern | null>(null);
 
-  const flash = (m: string) => {
-    setMsg(m);
-    setTimeout(() => setMsg(""), 2800);
-  };
+  const flash = (m: string) => notify({ kind: /couldn|can't|not |fail|error|wrong/i.test(m) ? "error" : "success", ...splitMessage(m) });
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
     const quiet = opts?.silent === true;
@@ -181,13 +182,13 @@ export default function InternsManager({ mode, readOnly = false }: { mode: "inte
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {(["all", ...STATUSES] as const).map((s) => (
-          <button key={s} onClick={() => setFilter(s)} aria-pressed={filter === s} className={`rounded-2xl border p-4 text-left transition-colors ${filter === s ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"}`}>
-            <p className="font-display text-3xl font-semibold">{counts[s]}</p>
-            <p className={`text-sm ${filter === s ? "text-white/70" : "text-muted"}`}>{s === "all" ? "All" : statusLabel[s]}</p>
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1">{view === "list" && <FilterChips label="Filter by step" value={filter} onChange={setFilter} items={(["all", ...STATUSES] as const).map((x) => ({ id: x, label: x === "all" ? "All" : statusLabel[x], count: counts[x] }))} />}</div>
+        <div className="flex shrink-0 gap-0.5 rounded-[12px] bg-ink/[0.045] p-1" role="tablist" aria-label="View">
+          {(["board", "list"] as const).map((v) => (
+            <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`rounded-[9px] px-3 py-1.5 text-[12.5px] font-semibold ${view === v ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.1)]" : "text-ink/55 hover:text-ink"}`}>{v === "board" ? "Board" : "List"}</button>
+          ))}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-3">
@@ -202,7 +203,42 @@ export default function InternsManager({ mode, readOnly = false }: { mode: "inte
         <button onClick={() => load()} aria-label="Refresh list" className="grid h-11 w-11 place-items-center rounded-full border border-line hover:border-ink"><RefreshCw size={16} /></button>
       </div>
 
-      <div className="space-y-2">
+      {view === "board" && interns.length > 0 && (
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4" data-interns-board>
+          {(["applied", "selected", "active", "completed"] as const).map((st) => {
+            const col = ofKind.filter((i) => i.status === st && (!query.trim() || `${i.name} ${i.phone} ${i.role} ${i.college} ${i.certId ?? ""}`.toLowerCase().includes(query.trim().toLowerCase())));
+            return (
+              <div key={st} className="rounded-[18px] bg-white/60 p-2.5 shadow-[0_0_0_1px_rgba(20,16,40,0.05)]">
+                <div className="mb-2 flex items-center justify-between px-1.5 pt-0.5">
+                  <span className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${badge[st]}`}>{statusLabel[st]}</span>
+                  <span className="text-[12px] tabular-nums text-muted">{col.length}</span>
+                </div>
+                <div className="space-y-2">
+                  {col.length === 0 && <p className="rounded-xl px-2 py-6 text-center text-[12.5px] text-muted">Nobody here</p>}
+                  {col.map((i) => (
+                    <div key={i.id} className="rounded-[14px] bg-white p-3 shadow-[0_0_0_1px_rgba(20,16,40,0.06),0_6px_16px_-12px_rgba(30,20,70,0.25)]">
+                      <button type="button" onClick={() => setEditing(i)} className="block w-full text-left">
+                        <span className="flex items-center gap-2 text-[13.5px] font-semibold">{i.name || "Unnamed"}{i.source === "website" && i.status === "applied" && <span className="rounded-full bg-lav-600 px-1.5 py-px text-[10px] font-semibold text-white">New</span>}</span>
+                        <span className="block truncate text-[12px] text-muted">{[i.role, i.college].filter(Boolean).join(" · ") || i.phone}</span>
+                      </button>
+                      <div className="mt-2.5 flex items-center gap-1">
+                        {i.resumeId && <a href={`/api/admin/interns/${i.id}/resume`} target="_blank" rel="noreferrer" title="Resume" aria-label={`Resume of ${i.name}`} className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-mist hover:text-ink"><FileText size={15} /></a>}
+                        {i.phone && <a href={`https://wa.me/${i.phone.replace(/\D/g, "").replace(/^(\d{10})$/, "91$1")}`} target="_blank" rel="noreferrer" title="WhatsApp" aria-label={`WhatsApp ${i.name}`} className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-emerald-50 hover:text-emerald-700"><svg viewBox="0 0 256 256" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.870,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z" /></svg></a>}
+                        {!readOnly && <button onClick={() => setLetterFor(i)} title="Make a letter" aria-label={`Make a letter for ${i.name}`} className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-mist hover:text-ink"><FileSignature size={15} /></button>}
+                        <select value={i.status} disabled={readOnly} onChange={(e) => changeStatus(i, e.target.value as Status)} aria-label={`Move ${i.name}`} className="ml-auto h-8 rounded-lg border border-line bg-white px-2 text-[12px] font-medium outline-none">
+                          {STATUSES.map((x) => <option key={x} value={x}>{x === st ? statusLabel[x] : `Move to: ${statusLabel[x]}`}</option>)}
+                        </select>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <div className={view === "board" && interns.length > 0 ? "hidden" : "space-y-2"}>
         {interns.length === 0 && (
           <div className="rounded-3xl border border-dashed border-line bg-white p-10 text-center">
             <Users className="mx-auto text-lav-600" size={32} />
@@ -247,7 +283,7 @@ export default function InternsManager({ mode, readOnly = false }: { mode: "inte
       </div>
 
       <Modal open={!!letterFor} title={`Letter for ${letterFor?.name ?? ""}`} onClose={() => setLetterFor(null)} wide>
-        {letterFor && <LetterTypePicker internId={letterFor.id} onError={(m) => { setLetterFor(null); setMsg(m); }} />}
+        {letterFor && <LetterTypePicker internId={letterFor.id} onError={(m) => { setLetterFor(null); flash(m); }} />}
       </Modal>
 
       <Modal open={pasting} title="Paste an application" onClose={() => setPasting(false)}>
@@ -269,7 +305,7 @@ export default function InternsManager({ mode, readOnly = false }: { mode: "inte
         </div>
       </Modal>
 
-      <Modal open={!!editing} title={editing?.id ? "Edit intern" : "Add intern"} onClose={() => setEditing(null)} wide>
+      <Modal open={!!editing} title={editing?.id ? (editing.name || "Edit") : "Add a person"} onClose={() => setEditing(null)} wide side>
         {editing && (
           <InternForm
             value={editing}
@@ -285,15 +321,7 @@ export default function InternsManager({ mode, readOnly = false }: { mode: "inte
         )}
       </Modal>
 
-      <AnimatePresence>
-        {msg && (
-          <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[80] flex justify-center px-4">
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }} role="status" className="rounded-full bg-ink px-5 py-3 text-sm font-medium text-white shadow-xl">
-              {msg}
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      
     </div>
   );
 }

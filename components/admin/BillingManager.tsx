@@ -7,6 +7,7 @@ import ImageField from "./ImageField";
 import { MonthlyBills, PaymentRemindersCard } from "./RecurringBills";
 import { useLive } from "./live";
 import { notifyError } from "./toast";
+import { FilterChips, StatCards } from "./ui";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -105,15 +106,13 @@ export default function BillingManager({ canEditProfile, readOnly = false, initi
       {showProfile && <ProfileForm initial={profile} canEdit={canEditProfile} onSaved={setProfile} />}
       {showReminders && <PaymentRemindersCard readOnly={readOnly} />}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {tabs.map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)} aria-pressed={tab === t.id} className={`rounded-2xl border p-4 text-left transition-colors ${tab === t.id ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"}`}>
-            <p className="font-display text-3xl font-semibold">{t.n}</p>
-            <p className={`text-sm ${tab === t.id ? "text-white/70" : "text-muted"}`}>{t.label}</p>
-          </button>
-        ))}
-      </div>
-      {dueTotal > 0 && <p className="text-sm text-muted">Waiting to be paid: <b className="text-ink">{inr(dueTotal, 0)}</b></p>}
+      <StatCards items={[
+        { label: "To collect", value: inr(dueTotal, 0), sub: `${unpaid.length} invoice${unpaid.length === 1 ? "" : "s"} waiting`, tone: unpaid.length ? "warn" : undefined, onClick: () => setTab("due") },
+        { label: "Quotations", value: tabs[1].n, sub: "made so far", onClick: () => setTab("quote") },
+        { label: "Invoices", value: tabs[2].n, sub: "made so far", onClick: () => setTab("invoice") },
+        { label: "Monthly bills", value: monthlyCount, sub: "sent by themselves", onClick: () => setTab("monthly") },
+      ]} />
+      <FilterChips label="Show" value={tab} onChange={setTab} items={tabs.map((t) => ({ id: t.id, label: t.label, count: t.n, alert: t.id === "due" }))} />
 
       {tab === "monthly" ? <MonthlyBills readOnly={readOnly} defaultGst={profile.defaultGst} defaultSac={profile.defaultSac} /> : <>
       <label className="flex items-center gap-2 rounded-2xl border border-line bg-white px-4">

@@ -182,3 +182,13 @@ html.custom-cursor :is(input:not([type="checkbox"]):not([type="radio"]):not([typ
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
+
+/* Admin screens: every white card gets the same soft Seller Desk look (no hard grey border). */
+[data-admin-main] .rounded-2xl.border.border-line.bg-white:not(.border-dashed),
+[data-admin-main] .rounded-3xl.border.border-line.bg-white:not(.border-dashed) {
+  border-color: transparent;
+  border-radius: 20px;
+  box-shadow: 0 0 0 1px rgba(20, 16, 40, 0.05), 0 1px 2px rgba(20, 16, 40, 0.03), 0 14px 34px -30px rgba(30, 20, 70, 0.3);
+}
+[data-admin-main] .rounded-2xl.border.border-line.bg-white:not(.border-dashed):hover { border-color: transparent; }
+[data-admin-main] .bg-mist { background-color: rgb(var(--c-mist) / 0.7); }

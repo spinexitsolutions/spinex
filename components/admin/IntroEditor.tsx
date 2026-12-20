@@ -155,9 +155,9 @@ export default function IntroEditor({ value, onChange, cursor, onCursor, site, l
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {INTRO_STYLES.map((id) => (
               <button type="button" key={id} data-style={id} onClick={() => { set({ style: id }); replay(); }}
-                className={`rounded-2xl border p-3.5 text-left transition ${v.style === id ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>
-                <span className="flex items-center gap-2 font-semibold">{STYLE_INFO[id].name}{["particles", "warp", "agency", "ripple", "spotlight", "pendraw"].includes(id) && <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${v.style === id ? "bg-white/15 text-white" : "bg-lav-100 text-lav-700"}`}>New</span>}</span>
-                <span className={`mt-0.5 block text-xs ${v.style === id ? "text-white/70" : "text-muted"}`}>{STYLE_INFO[id].about}</span>
+                className={`rounded-2xl border p-3.5 text-left transition ${v.style === id ? "border-lav-500 bg-lav-100/60 text-ink ring-2 ring-lav-500/20" : "border-line bg-white hover:border-lav-300"}`}>
+                <span className="flex items-center gap-2 font-semibold">{STYLE_INFO[id].name}{["particles", "warp", "agency", "ripple", "spotlight", "pendraw"].includes(id) && <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-lav-600 text-white`}>New</span>}</span>
+                <span className={`mt-0.5 block text-xs text-muted`}>{STYLE_INFO[id].about}</span>
               </button>
             ))}
           </div>
@@ -217,9 +217,9 @@ export default function IntroEditor({ value, onChange, cursor, onCursor, site, l
           <div className="mt-3 grid gap-2 sm:grid-cols-5">
             {(Object.keys(TRANSITIONS) as PageTransition[]).map((id) => (
               <button type="button" key={id} data-transition={id} onClick={() => { set({ pageTransition: id }); setTx((n) => n + 1); }}
-                className={`rounded-2xl border p-3 text-left transition ${v.pageTransition === id ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>
+                className={`rounded-2xl border p-3 text-left transition ${v.pageTransition === id ? "border-lav-500 bg-lav-100/60 text-ink ring-2 ring-lav-500/20" : "border-line bg-white hover:border-lav-300"}`}>
                 <span className="block text-sm font-semibold">{TRANSITIONS[id].name}</span>
-                <span className={`mt-0.5 block text-[11px] leading-snug ${v.pageTransition === id ? "text-white/70" : "text-muted"}`}>{TRANSITIONS[id].about}</span>
+                <span className={`mt-0.5 block text-[11px] leading-snug text-muted`}>{TRANSITIONS[id].about}</span>
               </button>
             ))}
           </div>

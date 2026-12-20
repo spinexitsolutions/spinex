@@ -543,7 +543,7 @@ function AdminShell() {
     {me && content.cursor?.admin && section !== "cursor" && <CustomCursor cfg={content.cursor} />}
     {adminIntro && <IntroAnimation cfg={introSettings(content.intro)} logo={content.brand.logo} onDone={() => setAdminIntro(false)} />}
     <MediaDeleteContext.Provider value={!!me && can(me, "media", "edit")}>
-    <div className="min-h-screen bg-mist lg:flex">
+    <div className="min-h-screen lg:flex" style={{ background: "radial-gradient(900px 520px at 0% 0%, rgb(var(--c-lav-100) / 0.85), transparent 60%), radial-gradient(700px 500px at 100% 0%, rgb(var(--c-lav-100) / 0.5), transparent 60%), #f5f4f8" }}>
       <aside data-admin-sidebar className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col bg-white/90 text-ink shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_1px_2px_rgba(20,16,40,0.04),0_24px_48px_-28px_rgba(30,20,70,0.28)] backdrop-blur-xl transition-[transform,width] duration-300 lg:sticky lg:top-3.5 lg:m-3.5 lg:h-[calc(100vh-28px)] lg:translate-x-0 lg:rounded-[22px] ${slim ? "w-[260px] lg:w-[72px]" : "w-[260px]"} rounded-r-[22px] ${nav ? "translate-x-0" : "-translate-x-full"}`}>
         <div className={`flex items-center gap-2.5 pb-3 pt-4 ${slim ? "px-4 lg:justify-center lg:px-0" : "px-4"}`}>
           <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-[#0c0a14]">
@@ -691,7 +691,7 @@ function AdminShell() {
         {/* Lists you work through (leads, clients, invoices…) get a wider page than the forms. */}
         <div className="xl:flex">
         <div className="min-w-0 flex-1">
-        <main className={`mx-auto p-4 pb-28 sm:p-8 sm:pb-28 ${(["overview", "leads", "followups", "recurring", "system", "clients", "billing", "bookings", "interns", "accounts", "attendance", "payslips", "letters", "activity", "history", "backup"] as string[]).includes(section) || hubArea ? "max-w-[1240px]" : "max-w-4xl"}`}>
+        <main data-admin-main className={`mx-auto p-4 pb-28 sm:p-8 sm:pb-28 ${(["overview", "leads", "followups", "recurring", "system", "clients", "billing", "bookings", "interns", "accounts", "attendance", "payslips", "letters", "activity", "history", "backup"] as string[]).includes(section) || hubArea ? "max-w-[1240px]" : "max-w-4xl"}`}>
           {loadFailed && !conflict && (
             <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
               <p className="min-w-[200px] flex-1">Couldn&apos;t load the latest saved content. Reload before saving.</p>
