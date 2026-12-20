@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Code2, Copy, Eye, EyeOff, KeyRound, Loader2, Lock, Plus, Save, ShieldCheck, Trash2, X, Zap } from "lucide-react";
 import { KEY_GROUPS, validCustomName, type KeyDef, type KeyStatus, type SecretsView } from "@/lib/secret-keys";
+import { Ph, type PhName } from "./ph-icons";
+
+const CONN_ICON: Record<string, PhName> = { email: "envelope-simple", whatsapp: "whatsapp-logo", razorpay: "currency-inr", adleads: "chart-line-up", googlecal: "calendar-check", googlereviews: "star", chat: "sparkle", spam: "shield-check", webhook: "link-simple" };
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json" } });
@@ -92,6 +95,26 @@ export default function ApiKeysManager() {
 
   return (
     <div className="space-y-6 pb-24">
+      {/* One card per service: is it set up? Click to jump to its keys. */}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-connection-cards>
+        {KEY_GROUPS.map((g) => {
+          const saved = g.keys.filter((k) => status(k.name)).length;
+          const on = saved > 0;
+          return (
+            <button key={g.id} type="button" onClick={() => document.getElementById(`keys-${g.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              className="group flex min-h-[140px] flex-col rounded-[20px] bg-white p-[18px] text-left shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_18px_40px_-32px_rgba(30,20,70,0.3)] transition hover:-translate-y-0.5">
+              <span className="flex gap-3">
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${on ? "bg-emerald-50 text-emerald-700" : "bg-lav-100 text-lav-700"}`}><Ph name={CONN_ICON[g.id] ?? "key"} size={20} /></span>
+                <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-semibold">{g.title}</span><span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-snug text-muted">{g.note}</span></span>
+              </span>
+              <span className="mt-auto flex items-center justify-between border-t border-ink/[0.06] pt-3 text-[12.5px] font-semibold">
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] ${on ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.05] text-muted"}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{on ? "Connected" : "Not set up"}</span>
+                <span className="flex items-center gap-1 text-ink/80 group-hover:text-lav-700">{on ? "Manage" : "Set up"} <Ph name="arrow-right" size={13} /></span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
       <div className="flex items-start gap-3 rounded-3xl border border-lav-200 bg-lav-100/60 p-5 text-sm leading-relaxed text-ink/80">
         <ShieldCheck size={20} className="mt-0.5 shrink-0 text-lav-700" />
         <p>
@@ -114,7 +137,7 @@ export default function ApiKeysManager() {
       )}
 
       {KEY_GROUPS.map((g) => (
-        <section key={g.id} className="rounded-3xl border border-line bg-white p-6 sm:p-8">
+        <section key={g.id} id={`keys-${g.id}`} className="scroll-mt-28 rounded-3xl border border-line bg-white p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-lg font-semibold">{g.title}</h2>

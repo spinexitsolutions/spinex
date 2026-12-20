@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Activity, BellRing, Hourglass, CalendarClock, CheckCircle2, Copy, DatabaseBackup, Download, History, Loader2, Play, RefreshCw, Save, TriangleAlert, Upload, Workflow } from "lucide-react";
 
-type Settings = { remindersOn: boolean; reminderHour: number; whatsappSummary: boolean; backupFrequency: string; backupWeekday: number; backupEmail: string; amcRemindersOn: boolean; amcRemindDays: string; amcEmailClient: boolean; unrepliedOn: boolean; unrepliedHours: number };
+type Settings = { morningReport?: boolean; remindersOn: boolean; reminderHour: number; whatsappSummary: boolean; backupFrequency: string; backupWeekday: number; backupEmail: string; amcRemindersOn: boolean; amcRemindDays: string; amcEmailClient: boolean; unrepliedOn: boolean; unrepliedHours: number };
 type Data = {
   settings: Settings;
-  state: { lastCron?: string; lastReminders?: string; lastRemindersResult?: string; lastAmc?: string; lastAmcResult?: string; lastBackup?: string; lastBackupOk?: boolean; lastBackupResult?: string; lastRestore?: string; lastRestoreResult?: string; lastUnreplied?: string; lastUnrepliedResult?: string };
+  state: { lastCron?: string; lastReminders?: string; lastRemindersResult?: string; lastAmc?: string; lastAmcResult?: string; lastBackup?: string; lastBackupOk?: boolean; lastBackupResult?: string; lastRestore?: string; lastRestoreResult?: string; lastUnreplied?: string; lastUnrepliedResult?: string; lastMorningReport?: string; lastMorningReportResult?: string };
   cronUrl: string;
   healthUrl: string;
   vercelCron: boolean;
@@ -119,6 +119,7 @@ export default function AutomationPanel({ goApiKeys }: { goApiKeys: () => void }
 
       <Card icon={<BellRing size={18} />} title="2. Follow-up reminders" note="Every morning, each person gets one email listing the leads they should follow up with today (set the date and note on the lead). Leads given to nobody go to you.">
         <Toggle checked={s.remindersOn} onChange={(v) => setS({ ...s, remindersOn: v })} label="Send follow-up reminders" />
+        <div className="mt-3"><Toggle checked={s.morningReport !== false} onChange={(v) => setS({ ...s, morningReport: v })} label="Also send me a morning report (new leads, follow-ups, calls, money to collect, requests and applications)" /></div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 block text-[13px] font-semibold">Send at (India time)</span>
@@ -131,6 +132,7 @@ export default function AutomationPanel({ goApiKeys }: { goApiKeys: () => void }
           <div className="pt-6"><Toggle checked={s.whatsappSummary} onChange={(v) => setS({ ...s, whatsappSummary: v })} label="Also send me a WhatsApp summary" /></div>
         </div>
         <Status label="Last sent" value={data.state.lastReminders ? `${data.state.lastReminders}: ${data.state.lastRemindersResult ?? ""}` : "never"} />
+        <Status label="Morning report" value={data.state.lastMorningReport ? `${data.state.lastMorningReport}: ${data.state.lastMorningReportResult ?? ""}` : "not sent yet"} />
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button onClick={() => run("reminders")} disabled={!!busy} className="btn-ghost px-4 py-2.5 text-sm">{busy === "reminders" ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />} Send today&apos;s reminders now</button>
           {note.reminders && <Msg {...note.reminders} />}

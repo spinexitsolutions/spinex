@@ -45,6 +45,10 @@ export async function GET(req: Request) {
   if (settings.remindersOn && state.lastReminders !== now.date && now.hour >= settings.reminderHour && (await claimState("automation", "gateReminders", now.date))) {
     done.reminders = await runReminders(origin).catch((e) => ({ error: String(e) }));
   }
+  // The morning report to the owner, once a day at the reminder hour.
+  if (settings.morningReport && state.lastMorningReport !== now.date && now.hour >= settings.reminderHour && (await claimState("automation", "gateMorningReport", now.date))) {
+    done.morningReport = await import("@/lib/morning-report").then((m) => m.runMorningReport(origin)).catch((e) => ({ error: String(e) }));
+  }
   // Monthly bills first (so a new invoice is counted), then payment reminders. Once a day, at the reminder hour.
   if (now.hour >= settings.reminderHour && (await claimState("automation", "lastBilling", now.date))) {
     done.recurring = await runRecurring().catch((e) => ({ error: String(e) }));

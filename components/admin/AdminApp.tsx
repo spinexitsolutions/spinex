@@ -691,7 +691,7 @@ function AdminShell() {
         {/* Lists you work through (leads, clients, invoices…) get a wider page than the forms. */}
         <div className="xl:flex">
         <div className="min-w-0 flex-1">
-        <main data-admin-main className={`mx-auto p-4 pb-28 sm:p-8 sm:pb-28 ${(["overview", "leads", "followups", "recurring", "system", "clients", "billing", "bookings", "interns", "accounts", "attendance", "payslips", "letters", "activity", "history", "backup"] as string[]).includes(section) || hubArea ? "max-w-[1240px]" : "max-w-4xl"}`}>
+        <main data-admin-main className={`mx-auto p-4 pb-28 sm:p-8 sm:pb-28 ${(["overview", "leads", "followups", "recurring", "system", "clients", "billing", "bookings", "interns", "accounts", "attendance", "payslips", "letters", "activity", "history", "backup"] as string[]).includes(section) || hubArea ? "max-w-[1240px]" : tabs.length > 1 ? "max-w-[1120px]" : "max-w-4xl"}`}>
           {loadFailed && !conflict && (
             <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
               <p className="min-w-[200px] flex-1">Couldn&apos;t load the latest saved content. Reload before saving.</p>
@@ -716,12 +716,13 @@ function AdminShell() {
               {(ABOUT[tabs[0]?.id ?? section] ?? ABOUT[section]) && <p className="mt-1 max-w-2xl text-[14px] text-muted">{ABOUT[tabs[0]?.id ?? section] ?? ABOUT[section]}</p>}
             </div>
           )}
+          <div className={!hubArea && tabs.length > 1 ? "xl:grid xl:grid-cols-[200px_minmax(0,1fr)] xl:items-start xl:gap-6" : undefined}>
           {!hubArea && tabs.length > 1 && (
-            <div className="-mx-1 mb-6 flex overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="tablist" aria-label="Parts of this page" data-page-tabs>
-              <div className="flex shrink-0 gap-0.5 rounded-[14px] bg-ink/[0.045] p-1">
+            <div className="-mx-1 mb-6 flex overflow-x-auto px-1 pb-1 [scrollbar-width:none] xl:sticky xl:top-[96px] xl:m-0 xl:overflow-visible xl:p-0" role="tablist" aria-label="Parts of this page" data-page-tabs>
+              <div className="flex shrink-0 gap-0.5 rounded-[14px] bg-ink/[0.045] p-1 xl:w-full xl:flex-col xl:gap-px xl:bg-transparent xl:p-0">
               {tabs.map((x, i) => (
                 <button key={x.id} type="button" role="tab" aria-selected={x.id === section} onClick={() => open(x.id)}
-                  className={`shrink-0 rounded-[10px] px-3.5 py-1.5 text-[13px] font-semibold transition ${x.id === section ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.1)]" : "text-ink/55 hover:text-ink"}`}>
+                  className={`shrink-0 rounded-[10px] px-3.5 py-1.5 text-[13px] font-semibold transition xl:rounded-xl xl:px-3 xl:py-2.5 xl:text-left xl:text-[13.5px] xl:font-medium ${x.id === section ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.1)] xl:shadow-[0_0_0_1px_rgba(20,16,40,0.06),0_6px_16px_-10px_rgba(30,20,70,0.3)]" : "text-ink/55 hover:text-ink xl:hover:bg-white/60"}`}>
                   {TAB_NAMES[x.id] ?? (i === 0 ? "Banner and heading" : x.label)}
                 </button>
               ))}
@@ -771,7 +772,22 @@ function AdminShell() {
 
             {section === "automation" && <AutomationPanel goApiKeys={() => go("apikeys")} />}
 
-            {section === "account" && <AccountPanel />}
+            {section === "account" && (
+              <>
+                <div className="mb-6 overflow-hidden rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_18px_40px_-32px_rgba(30,20,70,0.3)]" data-account-hero>
+                  <div className="h-20 bg-[linear-gradient(120deg,rgb(var(--c-lav-200)),#fbe7f3_60%,#e0f2fe)]" />
+                  <div className="-mt-9 flex flex-wrap items-end gap-4 px-5 pb-5 sm:px-6">
+                    <span className="grid h-[76px] w-[76px] place-items-center rounded-[20px] border-4 border-white bg-gradient-to-br from-lav-500 to-lav-700 text-[28px] font-bold uppercase text-white">{(me?.name || "A").slice(0, 1)}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-display text-[21px] font-semibold tracking-tight">{me?.name ?? "Admin"}</p>
+                      <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted">{me?.email}{me && <span className="rounded-full bg-lav-100 px-2.5 py-0.5 text-[11.5px] font-semibold text-lav-700">{roleLabel[me.role]}</span>}</p>
+                    </div>
+                    <button type="button" onClick={logout} className="inline-flex h-10 items-center gap-2 rounded-full border border-red-200 bg-white px-4 text-[13px] font-semibold text-red-600 hover:bg-red-50"><Ph name="sign-out" size={15} /> Log out</button>
+                  </div>
+                </div>
+                <AccountPanel />
+              </>
+            )}
 
             {section === "activity" && <ActivityPanel all={!!me && can(me, "activity")} />}
 
@@ -1466,6 +1482,7 @@ function AdminShell() {
 
             {section === "backup" && <Backup draft={draft} onImport={async (c) => { if (!(await ask(`Replace the live website content with this backup? Current content stays in History.${dirty ? " Your unsaved changes here will be replaced too." : ""}`))) return; saveContent(c, "Content imported and live", true); }} onReset={() => saveContent(defaultContent, "Default content restored", true)} />}
           </motion.div>
+          </div>
         </main>
         {contentSection && dirty && (
           <div className="pointer-events-none sticky bottom-0 z-20 px-4 pb-4 sm:px-8" data-unsaved-bar>

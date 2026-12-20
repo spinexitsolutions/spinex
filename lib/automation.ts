@@ -24,6 +24,7 @@ export type AutomationSettings = {
   amcEmailClient: boolean; // also email the client (otherwise only you)
   unrepliedOn: boolean; // alert when a new lead hasn't been answered
   unrepliedHours: number; // after how many hours
+  morningReport: boolean; // one email every morning with what needs you today
 };
 
 export const defaultAutomation: AutomationSettings = {
@@ -38,6 +39,7 @@ export const defaultAutomation: AutomationSettings = {
   amcEmailClient: true,
   unrepliedOn: true,
   unrepliedHours: 2,
+  morningReport: true,
 };
 
 export const getAutomation = () => readSetting("automation", defaultAutomation);
