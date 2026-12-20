@@ -23,7 +23,7 @@ export default function CTA() {
           gx.set(((e.clientX - r.left) / r.width) * 100);
           gy.set(((e.clientY - r.top) / r.height) * 100);
         }}
-        className="relative overflow-hidden rounded-[32px] bg-ink px-6 py-24 text-center text-white sm:py-32 grain"
+        className="relative overflow-hidden rounded-[32px] bg-night px-6 py-24 text-center text-white sm:py-32 grain"
       >
         <motion.div aria-hidden style={{ background: bg }} className="pointer-events-none absolute inset-0" />
         <div className="relative mx-auto max-w-3xl">
