@@ -17,8 +17,7 @@ export default function CTA() {
   const bx = useSpring(0, { stiffness: 200, damping: 15 }), by = useSpring(0, { stiffness: 200, damping: 15 });
 
   return (
-    <section className="relative overflow-hidden bg-night text-white" data-cta>
-      <DarkBackdrop glow="none" beams={[18, 50, 82]} />
+    <section className="bg-white px-3 py-3 sm:px-5 sm:py-5" data-cta>
       <motion.div
         ref={box}
         onMouseMove={(e) => {
@@ -26,8 +25,9 @@ export default function CTA() {
           gx.set(((e.clientX - r.left) / r.width) * 100);
           gy.set(((e.clientY - r.top) / r.height) * 100);
         }}
-        className="relative px-6 py-24 text-center sm:py-32"
+        className="relative overflow-hidden rounded-[32px] bg-night px-6 py-24 text-center text-white sm:py-32"
       >
+        <DarkBackdrop glow="none" beams={[18, 50, 82]} />
         <motion.div aria-hidden style={{ background: bg }} className="pointer-events-none absolute inset-0" />
         <div className="relative mx-auto max-w-3xl">
           <SplitHeading text="Have a project in mind? Let's talk." className="h-display text-5xl sm:text-7xl" />
