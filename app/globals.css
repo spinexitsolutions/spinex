@@ -171,3 +171,12 @@ html.custom-cursor :is(input:not([type="checkbox"]):not([type="radio"]):not([typ
 /* Endless animations in a part of the page that is off screen are paused (set by OffscreenPause), so the phone
    only animates what you can see. */
 [data-offscreen] *, [data-offscreen] *::before, [data-offscreen] *::after { animation-play-state: paused !important; }
+
+/* Thin multicolour border that only shows on the edge (used on the contact form). */
+.glow-border {
+  padding: 1.5px;
+  background: conic-gradient(from 150deg, transparent 0 50%, #dd7bbb 58%, #d79f1e 64%, #5a922c 70%, #4c7894 76%, transparent 84%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}

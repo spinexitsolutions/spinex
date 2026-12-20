@@ -127,7 +127,7 @@ export default function QuickContact({ source = "home", note = "" }: { source?: 
             className="relative flex flex-col rounded-[28px] bg-white p-6 text-ink shadow-[0_30px_80px_-30px_rgba(136,115,238,0.55)] sm:p-8"
           >
             {/* Glowing border */}
-            <span aria-hidden className="pointer-events-none absolute -inset-px rounded-[28px] p-[1.5px] [background:conic-gradient(from_150deg,transparent_0_50%,#dd7bbb_58%,#d79f1e_64%,#5a922c_70%,#4c7894_76%,transparent_84%)] [mask-composite:exclude] [mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] [-webkit-mask-composite:xor]" />
+            <span aria-hidden className="glow-border pointer-events-none absolute -inset-px rounded-[28px]" />
             <h3 className="font-display text-2xl font-semibold tracking-tight">Send a quick message</h3>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <label className="block">
