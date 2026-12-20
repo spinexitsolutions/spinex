@@ -85,12 +85,11 @@ export default function PayrollManager({ readOnly = false }: { readOnly?: boolea
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
-          <h2 className="font-display text-2xl font-semibold">Payslips</h2>
           <p className="text-sm text-muted">Every month: make payslips for everyone, adjust leave, then issue and email. Each payslip has a verify code and QR, like HR letters.</p>
         </div>
-        <div className="flex rounded-full bg-white p-1">
+        <div className="flex gap-0.5 rounded-[14px] bg-ink/[0.045] p-1">
           {([["month", "Monthly payslips"], ["employees", `Employees (${working.length})`]] as const).map(([k, l]) => (
-            <button key={k} onClick={() => setTab(k)} className={`rounded-full px-4 py-2 text-sm font-semibold ${tab === k ? "bg-ink text-white" : "text-muted hover:text-ink"}`}>{l}</button>
+            <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-[10px] px-3.5 py-1.5 text-[13px] font-semibold ${tab === k ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.1)]" : "text-ink/55 hover:text-ink"}`}>{l}</button>
           ))}
         </div>
       </div>

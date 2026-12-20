@@ -19,6 +19,7 @@ import MediaLibrary from "./MediaLibrary";
 import Modal from "./Modal";
 import { SITE_URL } from "@/lib/site";
 import { ask } from "./toast";
+import { FilterChips, StatCards } from "./ui";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -86,17 +87,23 @@ export default function PostsManager({ onDirtyChange, readOnly = false }: { onDi
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-3">
-        {(["all", "published", "draft"] as const).map((f) => (
-          <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f} className={`min-h-10 rounded-full px-4 text-sm font-medium ${filter === f ? "bg-ink text-white" : "text-muted hover:bg-mist hover:text-ink"}`}>
-            {f === "all" ? `All (${posts.length})` : f === "published" ? `Published (${count("published")})` : `Drafts (${count("draft")})`}
-          </button>
-        ))}
-        <label className="ml-auto flex min-w-[200px] flex-1 items-center gap-2 rounded-xl bg-mist px-3 sm:flex-none">
+      <StatCards items={[
+        { label: "Posts live", value: count("published") - posts.filter((p) => p.status === "published" && isScheduled(p)).length, sub: "people can read them", onClick: () => setFilter("published") },
+        { label: "Scheduled", value: posts.filter(isScheduled).length, sub: "go live by themselves" },
+        { label: "Drafts", value: count("draft"), sub: "not live yet", onClick: () => setFilter("draft") },
+        { label: "All posts", value: posts.length, onClick: () => setFilter("all") },
+      ]} />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1"><FilterChips label="Show" value={filter} onChange={setFilter} items={[
+          { id: "all" as const, label: "All", count: posts.length },
+          { id: "published" as const, label: "Published", count: count("published") },
+          { id: "draft" as const, label: "Drafts", count: count("draft") },
+        ]} /></div>
+        <label className="flex h-10 min-w-[200px] items-center gap-2 rounded-xl bg-white px-3 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.09)]">
           <Search size={16} className="text-muted" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts" className="h-10 w-full bg-transparent text-sm outline-none" aria-label="Search posts" />
         </label>
-        <button onClick={load} aria-label="Refresh" className="grid h-10 w-10 place-items-center rounded-full border border-line hover:border-ink"><RefreshCw size={15} /></button>
+        <button onClick={load} aria-label="Refresh" className="grid h-10 w-10 place-items-center rounded-full bg-white shadow-[inset_0_0_0_1px_rgba(20,16,40,0.09)] hover:text-lav-700"><RefreshCw size={15} /></button>
         {!readOnly && <button onClick={() => setEditing(blankPost())} className="btn-dark px-4 py-2.5 text-sm"><FilePlus2 size={16} /> New post</button>}
       </div>
 

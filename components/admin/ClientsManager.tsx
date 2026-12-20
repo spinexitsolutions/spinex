@@ -5,6 +5,7 @@ import { AlertTriangle, CalendarClock, FileSpreadsheet, Loader2, MessageSquare, 
 import { amcState, amcStateLabel, mainAmc, projectProgress, shortDate, ticketKindLabel, ticketStatusLabel, type PortalClient, type Ticket } from "@/lib/portal";
 import Modal from "./Modal";
 import { useLive } from "./live";
+import { FilterChips, StatCards } from "./ui";
 
 type Row = PortalClient & { openTickets: number; unreadTickets: number };
 type OpenTicket = Omit<Ticket, "messages"> & { messages: number; last: string; lastFrom: string };
@@ -82,32 +83,28 @@ export default function ClientsManager({ readOnly = false }: { readOnly?: boolea
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <div>
-          <h2 className="font-display text-2xl font-semibold">Client portal</h2>
-          <p className="text-sm text-muted">Clients log in at <b>/portal</b> with their email (a 6-digit code, no password) to see project progress, files, invoices and support.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-xl text-[13px] text-muted">Clients log in at <b>/portal</b> with their email (a 6-digit code, no password) to see project progress, files, invoices and support.</p>
+        <div className="flex flex-wrap gap-2">
+          <a href="/portal/login" target="_blank" rel="noreferrer" className="btn-ghost bg-white px-4 py-2 text-[13px]">Open portal login</a>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download from an API route */}
+          <a href="/api/admin/clients/export" className="btn-ghost bg-white px-4 py-2 text-[13px]" data-clients-export><FileSpreadsheet size={15} /> Download Excel</a>
+          {!readOnly && <button onClick={() => setAdding(true)} className="btn-dark px-4 py-2 text-[13px]"><Plus size={15} /> Add a client</button>}
         </div>
-        <a href="/portal/login" target="_blank" rel="noreferrer" className="btn-ghost ml-auto bg-white px-4 py-2.5 text-sm">Open portal login</a>
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download from an API route */}
-        <a href="/api/admin/clients/export" className="btn-ghost bg-white px-4 py-2.5 text-sm" data-clients-export><FileSpreadsheet size={16} /> Download Excel</a>
-        {!readOnly && <button onClick={() => setAdding(true)} className="btn-dark px-5 py-2.5 text-sm"><Plus size={16} /> Add client</button>}
       </div>
 
-      {urgent > 0 && (
-        <button onClick={() => setView("requests")} className="flex w-full items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-left text-sm text-red-700"><AlertTriangle size={16} /> <b>{urgent}</b> urgent {urgent > 1 ? "problems are" : "problem is"} waiting for the team.</button>
-      )}
-      {unread > 0 && (
-        <button onClick={() => setView("requests")} className="flex w-full items-center gap-2 rounded-2xl border border-lav-200 bg-lav-100/60 px-5 py-3 text-left text-sm text-lav-700"><MessageSquare size={16} /> <b>{unread}</b> support {unread > 1 ? "requests need" : "request needs"} a reply.</button>
-      )}
-      {dueCount > 0 && view !== "amc" && (
-        <button onClick={() => setView("amc")} className="flex w-full items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 text-left text-sm text-amber-800"><CalendarClock size={16} /> <b>{dueCount}</b> AMC {dueCount > 1 ? "renewals are" : "renewal is"} due soon or just ended.</button>
-      )}
+      <StatCards items={[
+        { label: "Clients", value: rows.length, sub: `${rows.filter((c) => c.projects.some((p) => p.status !== "completed")).length} with work going on`, onClick: () => setView("all") },
+        { label: "Open support requests", value: tickets?.length ?? 0, sub: unread ? `${unread} need a reply` : "all answered", tone: unread ? "warn" : undefined, onClick: () => setView("requests") },
+        { label: "Urgent problems", value: urgent, sub: urgent ? "waiting for the team" : "none", tone: urgent ? "warn" : undefined, onClick: () => setView("requests") },
+        { label: "AMC due", value: dueCount, sub: "renewals soon or just ended", onClick: () => setView("amc") },
+      ]} />
 
-      <div className="flex flex-wrap gap-2">
-        {([["all", `All clients (${rows.length})`], ["requests", `Open requests (${tickets?.length ?? 0})`], ["amc", `AMC due (${dueCount})`]] as [View, string][]).map(([k, label]) => (
-          <button key={k} onClick={() => setView(k)} className={`rounded-full px-4 py-2 text-sm font-semibold ${view === k ? "bg-ink text-white" : "bg-white text-muted hover:text-ink"}`}>{label}</button>
-        ))}
-      </div>
+      <FilterChips label="Show" value={view} onChange={setView} items={[
+        { id: "all" as View, label: "All clients", count: rows.length },
+        { id: "requests" as View, label: "Open requests", count: tickets?.length ?? 0, alert: urgent > 0 },
+        { id: "amc" as View, label: "AMC due", count: dueCount, alert: dueCount > 0 },
+      ]} />
 
       <div className="flex items-center gap-2">
         <label className="flex h-11 flex-1 items-center gap-2 rounded-full border border-line bg-white px-4">

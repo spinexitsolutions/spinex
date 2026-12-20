@@ -121,7 +121,6 @@ export default function LettersManager({ readOnly = false }: { readOnly?: boolea
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <div>
-          <h2 className="font-display text-2xl font-semibold">HR letters</h2>
           <p className="text-sm text-muted">Offer letters, appointment, experience, relieving, salary and other company letters, with a verification QR code.</p>
         </div>
         <a href="/letter-guide" target="_blank" rel="noreferrer" className="btn-ghost ml-auto bg-white px-4 py-2.5 text-sm">Guide: which letter when</a>

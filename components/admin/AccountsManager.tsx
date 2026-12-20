@@ -43,9 +43,9 @@ export default function AccountsManager({ readOnly }: { readOnly: boolean }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex rounded-full border border-line bg-white p-1" role="tablist">
+        <div className="flex gap-0.5 rounded-[14px] bg-ink/[0.045] p-1" role="tablist">
           {([["pl", "Profit and loss", BarChart3], ["expenses", "Expenses", Wallet], ["gst", "GST for CA", Landmark]] as const).map(([id, label, Icon]) => (
-            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition ${tab === id ? "bg-ink text-white" : "text-muted hover:text-ink"}`}><Icon size={15} /> {label}</button>
+            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex items-center gap-1.5 rounded-[10px] px-3.5 py-1.5 text-[13px] font-semibold transition ${tab === id ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.1)]" : "text-ink/55 hover:text-ink"}`}><Icon size={15} /> {label}</button>
           ))}
         </div>
         {tab === "pl" && (
@@ -63,8 +63,8 @@ export default function AccountsManager({ readOnly }: { readOnly: boolean }) {
 
 function Card({ label, value, sub, tone, Icon }: { label: string; value: string; sub?: string; tone?: "good" | "bad"; Icon: typeof Wallet }) {
   return (
-    <div className="rounded-3xl border border-line bg-white p-5">
-      <p className="flex items-center gap-2 text-sm text-muted"><Icon size={15} /> {label}</p>
+    <div className="rounded-[18px] bg-white px-4 py-3.5 shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_14px_34px_-30px_rgba(30,20,70,0.3)]">
+      <p className="flex items-center gap-2 text-[12.5px] text-muted"><Icon size={15} /> {label}</p>
       <p className={`mt-2 font-display text-2xl font-semibold tabular-nums ${tone === "good" ? "text-emerald-700" : tone === "bad" ? "text-red-600" : ""}`}>{value}</p>
       {sub && <p className="mt-1 text-xs text-muted">{sub}</p>}
     </div>
