@@ -16,6 +16,11 @@ export default function BlogList({ posts }: { posts: Post[] }) {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const top = useRef<HTMLDivElement>(null);
+  // Opening /blog?q=... (from the home page search) fills the search box.
+  useEffect(() => {
+    const u = new URLSearchParams(window.location.search).get("q");
+    if (u) setQ(u.slice(0, 80));
+  }, []);
   // A new topic or search starts again from page 1.
   useEffect(() => setPage(1), [cat, q]);
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);

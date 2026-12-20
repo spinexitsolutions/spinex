@@ -1,97 +1,140 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { ArrowUpRight, Clock } from "lucide-react";
-import { SplitHeading } from "@/components/Reveal";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUp, ArrowUpRight } from "lucide-react";
 
 export type PostItem = { id: string; slug: string; title: string; excerpt: string; cover: string; coverAlt: string; category: string; date: string; mins: number };
 
-function Cover({ p, className }: { p: PostItem; className: string }) {
-  return p.cover ? (
-    <img src={p.cover} alt={p.coverAlt} loading="lazy" decoding="async" className={`${className} object-cover transition-transform duration-700 group-hover:scale-105`} />
-  ) : (
-    <div className={`${className} grid place-items-center bg-gradient-to-br from-lav-100 to-lav-300 font-display text-4xl font-semibold text-lav-700`}>{p.title.slice(0, 1)}</div>
-  );
-}
-
-export default function LatestPostsView({ items, heading, intro }: { items: PostItem[]; heading: string; intro: string }) {
-  // Category buttons: the most used categories, up to five.
+// Home page blog block (dark): heading, a search box whose placeholder cycles through real post titles,
+// topic buttons, and a slowly moving row of the latest posts that pauses on hover.
+export default function LatestPostsView({ items, heading }: { items: PostItem[]; heading: string; intro?: string }) {
+  const router = useRouter();
+  // Topic buttons: the most used categories, up to five.
   const cats = useMemo(() => {
     const count = new Map<string, number>();
     items.forEach((p) => p.category && count.set(p.category, (count.get(p.category) ?? 0) + 1));
     return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c]) => c);
   }, [items]);
   const [cat, setCat] = useState("");
-  const shown = (cat ? items.filter((p) => p.category === cat) : items).slice(0, 5);
-  const [first, ...rest] = shown;
+  const shown = (cat ? items.filter((p) => p.category === cat) : items).slice(0, 12);
+  // The row scrolls by half its width, so it holds the cards twice; few cards are repeated more to fill it.
+  const loop = useMemo(() => {
+    if (!shown.length) return [];
+    const base: PostItem[] = [];
+    while (base.length < 6) base.push(...shown);
+    return [...base, ...base];
+  }, [shown]);
+
+  // Search box: placeholder cycles through post titles; sending opens the blog page with the search filled in.
+  const hints = useMemo(() => items.slice(0, 6).map((p) => p.title), [items]);
+  const [hint, setHint] = useState(0);
+  const [q, setQ] = useState("");
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    if (hints.length < 2) return;
+    const t = setInterval(() => setHint((h) => (h + 1) % hints.length), 3200);
+    return () => clearInterval(t);
+  }, [hints.length]);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = q.trim();
+    setLeaving(true);
+    setTimeout(() => router.push(text ? `/blog?q=${encodeURIComponent(text)}` : "/blog"), text ? 380 : 0);
+  };
 
   return (
-    <section className="bg-mist py-24 sm:py-28" data-home-blog>
-      <div className="container-x">
-        <div className="mb-9 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <div>
-            <SplitHeading text={heading} className="h-display text-4xl sm:text-6xl" />
-            {intro && <p className="mt-4 max-w-xl text-muted sm:text-lg">{intro}</p>}
-            {cats.length > 1 && (
-              <div className="-mx-1 mt-6 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="group" aria-label="Filter articles by topic">
-                {["", ...cats].map((c) => (
-                  <button
-                    key={c || "all"}
-                    type="button"
-                    aria-pressed={cat === c}
-                    onClick={() => setCat(c)}
-                    className={`min-h-10 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors ${cat === c ? "border-ink bg-ink text-white" : "border-line bg-white text-muted hover:border-ink hover:text-ink"}`}
-                  >
-                    {c || "All"}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <Link href="/blog" className="btn-ghost w-fit shrink-0 bg-white">All articles <ArrowUpRight size={16} /></Link>
-        </div>
+    <section className="relative overflow-hidden bg-[#07060b] py-24 text-white sm:py-28" data-home-blog>
+      {/* Grid and falling light beams in the background */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.05)_1px,transparent_1px)] bg-[size:60px_60px] [mask-image:radial-gradient(ellipse_60%_55%_at_50%_35%,#000_20%,transparent_75%)]" />
+      {[
+        { left: "20%", delay: 0, h: 300 },
+        { left: "76%", delay: 2.2, h: 260 },
+        { left: "52%", delay: 4.1, h: 220 },
+      ].map((b) => (
+        <motion.span
+          key={b.left}
+          aria-hidden
+          className="pointer-events-none absolute top-0 w-px bg-gradient-to-b from-transparent via-lav-400 to-transparent motion-reduce:hidden"
+          style={{ left: b.left, height: b.h }}
+          initial={{ y: -b.h, opacity: 0 }}
+          animate={{ y: [-b.h, 520], opacity: [0, 1, 0] }}
+          transition={{ duration: 6, delay: b.delay, repeat: Infinity, repeatDelay: 1.5, ease: "easeInOut" }}
+        />
+      ))}
 
-        {first && (
-          <div className={`grid gap-5 ${rest.length ? "lg:grid-cols-[1.25fr_1fr]" : ""}`}>
-            <article className="group flex flex-col overflow-hidden rounded-[28px] border border-line bg-white">
-              <Link href={`/blog/${first.slug}`} className="relative block aspect-[16/9] overflow-hidden bg-mist" tabIndex={-1} aria-hidden>
-                <Cover p={first} className="h-full w-full" />
-              </Link>
-              <div className="flex flex-1 flex-col p-6 sm:p-7">
-                <p className="flex items-center gap-2 text-sm text-muted">
-                  {first.date} <span aria-hidden>·</span> <Clock size={13} /> {first.mins} min read
-                </p>
-                <h3 className="mt-2 font-display text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
-                  <Link href={`/blog/${first.slug}`} className="hover:text-lav-700">{first.title}</Link>
-                </h3>
-                {first.excerpt && <p className="mt-3 line-clamp-3 text-muted">{first.excerpt}</p>}
-                <Link href={`/blog/${first.slug}`} className="mt-auto inline-flex w-fit items-center gap-1.5 pt-5 text-sm font-semibold text-lav-700">
-                  Read article <ArrowUpRight size={15} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                </Link>
-              </div>
-            </article>
+      <div className="container-x relative text-center">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-lav-300">Blog</p>
+        <h2 className="mx-auto mt-3 max-w-3xl bg-gradient-to-b from-white from-30% to-[#a59cc4] bg-clip-text font-display text-4xl font-semibold leading-[1.05] tracking-tight text-transparent sm:text-6xl">{heading}</h2>
 
-            {rest.length > 0 && (
-              <ul className="flex flex-col gap-3.5">
-                {rest.map((p) => (
-                  <li key={p.id} className="flex-1">
-                    <Link href={`/blog/${p.slug}`} className="group flex h-full items-center gap-4 rounded-[22px] border border-line bg-white p-3 transition-shadow hover:shadow-[0_20px_40px_-28px_rgba(18,15,27,0.35)] sm:gap-5">
-                      <span className="block aspect-[16/9] w-[120px] shrink-0 overflow-hidden rounded-2xl bg-mist sm:w-[168px]">
-                        <Cover p={p} className="h-full w-full" />
-                      </span>
-                      <span className="min-w-0 py-1 pr-2">
-                        {p.category && <span className="block text-xs font-semibold text-lav-700">{p.category}</span>}
-                        <span className="mt-1 line-clamp-2 block font-display text-base font-semibold leading-snug tracking-tight group-hover:text-lav-700 sm:text-lg">{p.title}</span>
-                        <span className="mt-1.5 flex items-center gap-1.5 text-[13px] text-muted"><Clock size={12} /> {p.mins} min read</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
+        <form onSubmit={submit} className="relative mx-auto mt-8 flex h-14 w-full max-w-xl items-center rounded-full border border-white/15 bg-[#0f0d16] pl-6 pr-1.5 shadow-[0_10px_40px_-10px_rgba(139,108,255,0.55)] focus-within:border-lav-400/60">
+          <label htmlFor="home-blog-search" className="sr-only">Search articles</label>
+          <input
+            id="home-blog-search"
+            value={q}
+            onChange={(e) => { setQ(e.target.value); setLeaving(false); }}
+            className={`relative z-10 h-full w-full bg-transparent text-[15px] outline-none transition-all duration-300 ${leaving ? "translate-x-3 opacity-0 blur-sm" : ""}`}
+            autoComplete="off"
+          />
+          {!q && hints.length > 0 && (
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-6 right-16 flex items-center overflow-hidden text-left text-[15px] text-white/45">
+              <AnimatePresence mode="wait">
+                <motion.span key={hint} className="truncate" initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.3 }}>
+                  Search: <span className="text-white/80">{hints[hint]}</span>
+                </motion.span>
+              </AnimatePresence>
+            </span>
+          )}
+          <button type="submit" aria-label="Search articles" className="relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-ink transition-transform hover:scale-105">
+            <ArrowUp size={18} />
+          </button>
+        </form>
+
+        {cats.length > 1 && (
+          <div className="mx-auto mt-5 flex max-w-full justify-start gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:justify-center" role="group" aria-label="Filter articles by topic">
+            {["", ...cats].map((c) => (
+              <button
+                key={c || "all"}
+                type="button"
+                aria-pressed={cat === c}
+                onClick={() => setCat(c)}
+                className={`relative min-h-10 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors ${cat === c ? "border-white text-ink" : "border-white/15 text-white/75 hover:border-white/40 hover:text-white"}`}
+              >
+                {cat === c && <motion.span layoutId="home-blog-cat" className="absolute inset-0 rounded-full bg-white" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
+                <span className="relative">{c || "All"}</span>
+              </button>
+            ))}
           </div>
         )}
+      </div>
+
+      {/* Moving row of posts; stops while the mouse is over it */}
+      <div className="group relative mt-10 [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)] motion-reduce:overflow-x-auto motion-reduce:[mask-image:none]">
+        <ul key={cat} className="flex w-max gap-4 px-2 py-2 animate-marquee [animation-duration:60s] group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused] motion-reduce:animate-none">
+          {loop.map((p, i) => (
+            <li key={`${p.id}-${i}`} className="w-[300px] shrink-0 sm:w-[330px]" aria-hidden={i >= loop.length / 2 || undefined}>
+              <Link href={`/blog/${p.slug}`} tabIndex={i >= loop.length / 2 ? -1 : undefined} className="block overflow-hidden rounded-[20px] border border-white/10 bg-[#0f0d16] text-left transition-colors hover:border-lav-400/50">
+                <span className="block aspect-[16/9] overflow-hidden bg-[#1b1727]">
+                  {p.cover ? (
+                    <img src={p.cover} alt={p.coverAlt} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
+                  ) : (
+                    <span className="grid h-full place-items-center font-display text-4xl font-semibold text-lav-300">{p.title.slice(0, 1)}</span>
+                  )}
+                </span>
+                <span className="block p-4">
+                  {p.category && <span className="block text-xs font-semibold uppercase tracking-wide text-lav-300">{p.category}</span>}
+                  <span className="mt-1.5 line-clamp-2 block font-display text-[17px] font-semibold leading-snug tracking-tight text-white">{p.title}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="relative mt-8 text-center">
+        <Link href="/blog" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/80 hover:text-white">All articles <ArrowUpRight size={15} /></Link>
       </div>
     </section>
   );
