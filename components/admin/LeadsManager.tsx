@@ -48,11 +48,11 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 
 type Filter = LeadStatus | "all" | "due" | "mine";
 
-export default function LeadsManager({ onNewCount, readOnly = false, goApiKeys }: { onNewCount?: (n: number) => void; readOnly?: boolean; goApiKeys?: () => void }) {
+export default function LeadsManager({ onNewCount, readOnly = false, goApiKeys, initialFilter = "all" }: { onNewCount?: (n: number) => void; readOnly?: boolean; goApiKeys?: () => void; initialFilter?: "all" | "due" }) {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>(initialFilter);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<Lead | null>(null);
   const [openAsLost, setOpenAsLost] = useState(false);

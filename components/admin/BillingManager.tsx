@@ -26,12 +26,12 @@ const tone: Record<string, string> = {
 
 type Tab = "all" | "quote" | "invoice" | "due" | "monthly";
 
-export default function BillingManager({ canEditProfile, readOnly = false }: { canEditProfile: boolean; readOnly?: boolean }) {
+export default function BillingManager({ canEditProfile, readOnly = false, initialTab = "all" }: { canEditProfile: boolean; readOnly?: boolean; initialTab?: "all" | "monthly" }) {
   const [docs, setDocs] = useState<BillDoc[]>([]);
   const [profile, setProfile] = useState<BillingProfile>(defaultProfile);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<Tab>("all");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [q, setQ] = useState("");
   const [creating, setCreating] = useState("");
   const [showProfile, setShowProfile] = useState(false);

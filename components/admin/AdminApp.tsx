@@ -14,7 +14,7 @@ import { SERVICE_ANIMS } from "@/lib/service-anims";
 import { FAQ_HELP, defaultContent, defaultMobileBar, defaultProcessExtras, mergeContent, LATER_SERVICES, PROJECT_DISPLAYS, type MobileBar, type ProcessExtras, type SiteContent, voiceSettings } from "@/lib/content";
 import { ListEditor, ObjectEditor, uid } from "./fields";
 import { AskHost, Toaster, notify, splitMessage, ask } from "./toast";
-import { AREA_ICON, Ph } from "./ph-icons";
+import { AREA_ICON, Ph, type PhName } from "./ph-icons";
 import InternsManager from "./InternsManager";
 import LeadsManager from "./LeadsManager";
 import MediaLibrary, { MediaDeleteContext } from "./MediaLibrary";
@@ -22,7 +22,7 @@ import PostsManager from "./PostsManager";
 import HomeLayoutEditor from "./HomeLayoutEditor";
 import PlannerEditor from "./PlannerEditor";
 import HistoryPanel from "./HistoryPanel";
-import Dashboard from "./Dashboard";
+import Dashboard, { PeopleCharts, ServerCard } from "./Dashboard";
 import UsersManager from "./UsersManager";
 import ApiKeysManager from "./ApiKeysManager";
 import ThemeEditor from "./ThemeEditor";
@@ -56,37 +56,39 @@ import { SITE_URL } from "@/lib/site";
 
 const sections = [
   { id: "overview", label: "Overview", Icon: LayoutDashboard, group: "" , perm: "stats" },
-  { id: "leads", label: "Leads", Icon: Inbox, group: "CRM" , perm: "leads" },
+  { id: "leads", label: "All leads", Icon: Inbox, group: "CRM" , perm: "leads" },
+  { id: "followups", label: "Follow-ups", Icon: Timer, group: "CRM" , perm: "leads" },
   { id: "bookings", label: "Call bookings", Icon: Video, group: "CRM" , perm: "bookings" },
   { id: "clients", label: "Clients and portal", Icon: UsersRound, group: "CRM" , perm: "clients" },
-  { id: "feedback", label: "Client feedback", Icon: MessageSquareHeart, group: "CRM" , perm: "reviews" },
+  { id: "feedback", label: "Feedback", Icon: MessageSquareHeart, group: "CRM" , perm: "reviews" },
   { id: "reviews", label: "Google reviews", Icon: Star, group: "CRM" , perm: "reviews" },
-  { id: "demos", label: "Private demo videos", Icon: Film, group: "CRM" , perm: "demos" },
+  { id: "demos", label: "Demo videos", Icon: Film, group: "CRM" , perm: "demos" },
   { id: "replies", label: "Lead emails and alerts", Icon: MailCheck, group: "CRM" , perm: "content" },
   { id: "billing", label: "Quotes and invoices", Icon: ReceiptIndianRupee, group: "Sales and accounts" , perm: "billing" },
+  { id: "recurring", label: "Monthly bills", Icon: CalendarClock, group: "Sales and accounts" , perm: "billing" },
   { id: "accounts", label: "Expenses and profit", Icon: PiggyBank, group: "Sales and accounts" , perm: "accounts" },
-  { id: "interns", label: "Interns", Icon: Users, group: "HR and team" , perm: "people" },
+  { id: "interns", label: "Applications", Icon: Users, group: "HR and team" , perm: "people" },
   { id: "attendance", label: "Attendance and leave", Icon: CalendarCheck, group: "HR and team" , perm: "payroll" },
   { id: "payslips", label: "Payslips", Icon: Wallet, group: "HR and team" , perm: "payroll" },
-  { id: "letters", label: "HR letters", Icon: FileSignature, group: "HR and team" , perm: "people" },
+  { id: "letters", label: "Letters", Icon: FileSignature, group: "HR and team" , perm: "people" },
   { id: "certificates", label: "Certificates", Icon: Award, group: "HR and team" , perm: "people" },
-  { id: "home", label: "Home page", Icon: LayoutTemplate, group: "Website pages" , perm: "content" },
+  { id: "home", label: "Home", Icon: LayoutTemplate, group: "Website pages" , perm: "content" },
   { id: "hero", label: "Homepage hero", Icon: Type, group: "Website pages" , perm: "content" },
-  { id: "pg-services", label: "Services page", Icon: Layers, group: "Website pages" , perm: "content" },
-  { id: "pg-products", label: "Products page", Icon: Package, group: "Website pages" , perm: "content" },
-  { id: "pg-work", label: "Work page", Icon: Briefcase, group: "Website pages" , perm: "content" },
+  { id: "pg-services", label: "Services", Icon: Layers, group: "Website pages" , perm: "content" },
+  { id: "pg-products", label: "Products", Icon: Package, group: "Website pages" , perm: "content" },
+  { id: "pg-work", label: "Work", Icon: Briefcase, group: "Website pages" , perm: "content" },
   { id: "pg-blog", label: "Blog page", Icon: Newspaper, group: "Website pages" , perm: "content" },
-  { id: "pg-about", label: "About page", Icon: Info, group: "Website pages" , perm: "content" },
-  { id: "pg-internship", label: "Internship page", Icon: GraduationCap, group: "Website pages" , perm: "content" },
-  { id: "pg-careers", label: "Careers page", Icon: Briefcase, group: "Website pages" , perm: "content" },
-  { id: "pg-contact", label: "Contact page", Icon: Phone, group: "Website pages" , perm: "content" },
+  { id: "pg-about", label: "About", Icon: Info, group: "Website pages" , perm: "content" },
+  { id: "pg-internship", label: "Internship", Icon: GraduationCap, group: "Website pages" , perm: "content" },
+  { id: "pg-careers", label: "Careers", Icon: Briefcase, group: "Website pages" , perm: "content" },
+  { id: "pg-contact", label: "Contact", Icon: Phone, group: "Website pages" , perm: "content" },
   { id: "contactpage", label: "Contact page content", Icon: Phone, group: "Website pages" , perm: "content" },
-  { id: "about", label: "About and stats", Icon: Info, group: "Website pages" , perm: "content" },
+  { id: "about", label: "About content and numbers", Icon: Info, group: "Website pages" , perm: "content" },
   { id: "careers", label: "Careers (jobs)", Icon: Briefcase, group: "Website pages" , perm: "content" },
-  { id: "internship", label: "Internship", Icon: GraduationCap, group: "Website pages" , perm: "content" },
+  { id: "internship", label: "Internship roles", Icon: GraduationCap, group: "Website pages" , perm: "content" },
   { id: "cities", label: "City pages", Icon: MapPin, group: "Website pages" , perm: "content" },
-  { id: "services", label: "Services", Icon: Layers, group: "Website content" , perm: "content" },
-  { id: "products", label: "Products", Icon: Package, group: "Website content" , perm: "content" },
+  { id: "services", label: "Services list", Icon: Layers, group: "Website content" , perm: "content" },
+  { id: "products", label: "Products list", Icon: Package, group: "Website content" , perm: "content" },
   { id: "projects", label: "Projects", Icon: Briefcase, group: "Website content" , perm: "content" },
   { id: "industries", label: "Industries", Icon: Building2, group: "Website content" , perm: "content" },
   { id: "process", label: "Process steps", Icon: ListOrdered, group: "Website content" , perm: "content" },
@@ -99,13 +101,13 @@ const sections = [
   { id: "chatbot", label: "Chatbot and FAQ", Icon: Bot, group: "Website content" , perm: "content" },
   { id: "blog", label: "Blog posts", Icon: Newspaper, group: "Blog and media" , perm: "blog" },
   { id: "media", label: "Media", Icon: Images, group: "Blog and media" , perm: "media" },
-  { id: "brand", label: "Logo and name", Icon: BadgeCheck, group: "Site settings" , perm: "content" },
+  { id: "brand", label: "Logo and colours", Icon: BadgeCheck, group: "Site settings" , perm: "content" },
   { id: "contact", label: "Contact details", Icon: Phone, group: "Site settings" , perm: "content" },
   { id: "theme", label: "Colours", Icon: Palette, group: "Site settings" , perm: "content" },
   { id: "fonts", label: "Fonts and text", Icon: CaseSensitive, group: "Site settings" , perm: "content" },
-  { id: "intro", label: "Intro screen", Icon: Sparkles, group: "Site settings" , perm: "content" },
+  { id: "intro", label: "Intro and effects", Icon: Sparkles, group: "Site settings" , perm: "content" },
   { id: "buttons", label: "Buttons", Icon: RectangleHorizontal, group: "Site settings" , perm: "content" },
-  { id: "navbar", label: "Navbar", Icon: PanelTop, group: "Site settings" , perm: "content" },
+  { id: "navbar", label: "Menu and footer", Icon: PanelTop, group: "Site settings" , perm: "content" },
   { id: "footer", label: "Footer", Icon: PanelBottom, group: "Site settings" , perm: "integrations" },
   { id: "floating", label: "Floating buttons", Icon: MessageCircle, group: "Site settings" , perm: "integrations" },
   { id: "transitions", label: "Page transitions", Icon: ArrowLeftRight, group: "Site settings" , perm: "content" },
@@ -113,58 +115,69 @@ const sections = [
   { id: "seo", label: "SEO", Icon: Search, group: "Site settings" , perm: "content" },
   { id: "integrations", label: "Analytics and cookies", Icon: Plug, group: "Site settings" , perm: "integrations" },
   { id: "team", label: "Team and roles", Icon: UserCog, group: "Admin and security" , perm: "users" },
-  { id: "apikeys", label: "API keys", Icon: KeyRound, group: "Admin and security" , perm: "users" },
+  { id: "apikeys", label: "Connections", Icon: KeyRound, group: "Admin and security" , perm: "users" },
   { id: "automation", label: "Automation", Icon: Timer, group: "Admin and security" , perm: "users" },
   { id: "backup", label: "Backup and restore", Icon: DatabaseBackup, group: "Admin and security" , perm: "content" },
   { id: "history", label: "History", Icon: History, group: "Admin and security" , perm: "content" },
+  { id: "system", label: "System", Icon: DatabaseBackup, group: "Admin and security" , perm: "integrations" },
   { id: "activity", label: "Activity log", Icon: ScrollText, group: "Admin and security" , perm: "any" },
   { id: "account", label: "My account", Icon: UserRound, group: "Admin and security" , perm: "any" },
 ] as const;
 
 // The sidebar: ten plain entries, always visible, no drop-downs. An entry with several screens opens a
 // page of cards (one card per screen, with a line saying what is inside), grouped under small headings.
-type Area = { id: string; label: string; Icon: LucideIcon; head: string; about: string; groups: { label: string; ids: string[]; hidden?: boolean }[] };
+type Area = { id: string; label: string; Icon: LucideIcon; head: string; about: string; flat?: boolean; hidden?: boolean; groups: { label: string; ids: string[]; hidden?: boolean }[] };
 const AREAS: Area[] = [
   { id: "dashboard", label: "Dashboard", Icon: LayoutDashboard, head: "", about: "", groups: [{ label: "", ids: ["overview"] }] },
-  { id: "crm", label: "Leads and clients", Icon: Inbox, head: "Business", about: "Enquiries, calls and the clients you work with.", groups: [
-    { label: "Enquiries", ids: ["leads", "bookings", "replies"] },
-    { label: "Clients", ids: ["clients", "feedback", "reviews", "demos"] },
-  ] },
-  { id: "sales", label: "Sales and accounts", Icon: ReceiptIndianRupee, head: "Business", about: "Quotes, invoices, expenses and profit.", groups: [{ label: "", ids: ["billing", "accounts"] }] },
-  { id: "hr", label: "HR and team", Icon: Users, head: "Business", about: "Interns, attendance, payslips, letters and certificates.", groups: [{ label: "", ids: ["interns", "attendance", "payslips", "letters", "certificates"] }] },
-  { id: "pages", label: "Pages", Icon: LayoutTemplate, head: "Website", about: "One card per page. Everything on a page is inside it.", groups: [
-    { label: "", ids: ["home", "pg-services", "pg-products", "pg-work", "pg-blog", "pg-about", "pg-internship", "pg-careers", "pg-contact", "cities", "profile"] },
-    { label: "", hidden: true, ids: ["hero", "trusted", "process", "showreel", "industries", "goals", "testimonials", "planner", "chatbot", "services", "products", "projects", "about", "internship", "careers", "contactpage"] },
+  { id: "leads", label: "Leads", Icon: Inbox, head: "Business", about: "Everyone who asked about your work, and the calls they booked.", groups: [{ label: "", ids: ["leads", "followups", "bookings"] }] },
+  { id: "clients", label: "Clients", Icon: UsersRound, head: "Business", about: "The people you work for, what they think of you and the videos you share with them.", groups: [{ label: "", ids: ["clients", "feedback", "reviews", "demos"] }] },
+  { id: "money", label: "Money", Icon: ReceiptIndianRupee, head: "Business", about: "Quotes, invoices, monthly bills, expenses and profit.", groups: [{ label: "", ids: ["billing", "recurring", "accounts"] }] },
+  { id: "people", label: "People", Icon: Users, head: "Team", about: "Applications, attendance, payslips, letters and certificates.", groups: [{ label: "", ids: ["interns", "attendance", "payslips", "letters", "certificates"] }] },
+  { id: "pages", label: "Pages", Icon: LayoutTemplate, head: "Website", about: "Every page of the website. Open one to change what is on it.", groups: [
+    { label: "", ids: ["home", "pg-services", "pg-products", "pg-work", "pg-about", "pg-careers", "pg-internship", "pg-blog", "pg-contact", "cities"] },
+    { label: "", hidden: true, ids: ["hero", "trusted", "process", "showreel", "industries", "goals", "testimonials", "planner", "services", "products", "projects", "about", "internship", "careers", "contactpage"] },
   ] },
   { id: "blog", label: "Blog", Icon: Newspaper, head: "Website", about: "", groups: [{ label: "", ids: ["blog"] }] },
   { id: "media", label: "Media", Icon: Images, head: "Website", about: "", groups: [{ label: "", ids: ["media"] }] },
-  { id: "settings", label: "Site settings", Icon: Settings, head: "Website", about: "Everything that applies to the whole website. Pick what you want to change.", groups: [
-    { label: "Basics", ids: ["brand", "contact"] },
-    { label: "Look", ids: ["theme", "fonts", "buttons"] },
-    { label: "Layout", ids: ["navbar", "footer", "floating"] },
-    { label: "Effects", ids: ["intro", "transitions", "cursor"] },
-    { label: "Google and tracking", ids: ["seo", "integrations", "apikeys"] },
+  { id: "look", label: "Look and feel", Icon: Palette, head: "Website", about: "How the website looks everywhere: logo, colours, fonts, menu and animations. Open a card to change it.", groups: [
+    { label: "Brand", ids: ["brand", "fonts", "buttons"] },
+    { label: "Layout", ids: ["navbar", "floating"] },
+    { label: "Animations", ids: ["intro"] },
+    { label: "", hidden: true, ids: ["theme", "footer", "transitions", "cursor"] },
   ] },
-  { id: "team", label: "Team and security", Icon: ShieldCheck, head: "Admin", about: "Who can sign in, what runs by itself, backups, history and your own account.", groups: [{ label: "", ids: ["team", "automation", "activity", "account"] }, { label: "Backup and history", ids: ["backup", "history"] }] },
+  { id: "websettings", label: "Website settings", Icon: Settings, head: "Website", about: "Things you set once. Open a card to change it.", groups: [
+    { label: "Business details", ids: ["contact", "profile"] },
+    { label: "Leads and replies", ids: ["replies", "chatbot"] },
+    { label: "Google and tracking", ids: ["seo", "integrations"] },
+  ] },
+  { id: "teamroles", label: "Team and roles", Icon: UserCog, head: "Admin", about: "", groups: [{ label: "", ids: ["team"] }] },
+  { id: "connections", label: "Connections", Icon: Plug, head: "Admin", about: "", groups: [{ label: "", ids: ["apikeys"] }] },
+  { id: "automation", label: "Automation", Icon: Timer, head: "Admin", about: "", groups: [{ label: "", ids: ["automation"] }] },
+  { id: "system", label: "System", Icon: DatabaseBackup, head: "Admin", about: "Server health, backups and a record of every change.", flat: true, groups: [{ label: "", ids: ["system", "backup", "history", "activity"] }] },
+  { id: "me", label: "My account", Icon: UserRound, head: "Admin", about: "", hidden: true, groups: [{ label: "", ids: ["account"] }] },
 ];
 // Dashboard: the changes people make most, each saying where it lives.
 const SHORTCUTS: { id: string; label: string; where: string; Icon: LucideIcon }[] = [
-  { id: "home", label: "Edit the home page", where: "Pages › Home page", Icon: LayoutTemplate },
+  { id: "home", label: "Edit the home page", where: "Pages › Home", Icon: LayoutTemplate },
   { id: "blog", label: "Write a blog post", where: "Blog", Icon: Newspaper },
-  { id: "projects", label: "Add a project", where: "Pages › Work page", Icon: Briefcase },
-  { id: "products", label: "Add a product", where: "Pages › Products page", Icon: Package },
+  { id: "projects", label: "Add a project", where: "Pages › Work", Icon: Briefcase },
+  { id: "products", label: "Add a product", where: "Pages › Products", Icon: Package },
   { id: "pg-services", label: "Change a banner", where: "Pages › any page", Icon: ImageIcon },
-  { id: "navbar", label: "Change the menu", where: "Site settings › Navbar", Icon: PanelTop },
-  { id: "theme", label: "Change colours", where: "Site settings › Colours", Icon: Palette },
-  { id: "fonts", label: "Change fonts", where: "Site settings › Fonts and text", Icon: CaseSensitive },
+  { id: "navbar", label: "Change the menu", where: "Look and feel › Menu and footer", Icon: PanelTop },
+  { id: "theme", label: "Change colours", where: "Look and feel › Logo and colours", Icon: Palette },
+  { id: "fonts", label: "Change fonts", where: "Look and feel › Fonts and text", Icon: CaseSensitive },
 ];
 // A page and the screens inside it, shown as tabs at the top (first one is the page's own card).
 const PAGE_TABS: string[][] = [
   ["home", "hero", "trusted", "process", "showreel", "industries", "goals", "testimonials", "planner", "chatbot"],
   ["pg-services", "services"], ["pg-products", "products"], ["pg-work", "projects"], ["pg-blog"], ["pg-about", "about"],
   ["pg-internship", "internship"], ["pg-careers", "careers"], ["pg-contact", "contactpage"],
+  ["brand", "theme"], ["navbar", "footer"], ["intro", "transitions", "cursor"],
+  ["system", "backup", "history", "activity"],
 ];
 const TAB_NAMES: Record<string, string> = {
+  brand: "Logo and name", theme: "Colours and theme", navbar: "Top menu", footer: "Footer", intro: "Intro screen", transitions: "Page change effect", cursor: "Mouse cursor",
+  system: "Server health", backup: "Backup and restore", history: "History", activity: "Activity log",
   home: "Sections and headings", hero: "Hero", trusted: "Client logos", process: "Process", showreel: "Showreel", industries: "Industries", goals: "Goal picker", testimonials: "Testimonials", planner: "Project planner", chatbot: "FAQ and chatbot",
   services: "Services list", products: "Products list", projects: "Projects", about: "About content", internship: "Roles and applications", careers: "Jobs", contactpage: "Form box, steps and FAQ",
 };
@@ -177,6 +190,7 @@ const areaOf = (id: string) => AREAS.find((a) => a.groups.some((g) => g.ids.incl
 
 // One line under each card saying what is inside.
 const ABOUT: Record<string, string> = {
+  followups: "Leads you said you would call back, due today or late", recurring: "Invoices that go out by themselves every month", system: "Server health, backups, history and activity",
   leads: "Every enquiry from the website, WhatsApp and ads", bookings: "Calls people booked with you", replies: "Thank-you email, WhatsApp alert, ready messages",
   clients: "Client list and their portal logins", feedback: "Feedback clients sent you", reviews: "Rating and reviews pulled from Google", demos: "Sample videos clients can watch but not download",
   billing: "Quotations, invoices and payments", accounts: "Money out, money in, profit",
@@ -512,7 +526,7 @@ function AdminShell() {
     await fetch("/api/auth/logout", { method: "POST" });
     window.location.href = "/admin/login";
   };
-  const contentSection = !(["overview", "interns", "leads", "certificates", "letters", "payslips", "attendance", "accounts", "bookings", "reviews", "feedback", "demos", "clients", "media", "blog", "history", "team", "apikeys", "billing", "automation", "account", "activity"] as string[]).includes(section) && (!me || can(me, "content")) && !readOnly;
+  const contentSection = !(["overview", "followups", "recurring", "system", "interns", "leads", "certificates", "letters", "payslips", "attendance", "accounts", "bookings", "reviews", "feedback", "demos", "clients", "media", "blog", "history", "team", "apikeys", "billing", "automation", "account", "activity"] as string[]).includes(section) && (!me || can(me, "content")) && !readOnly;
   const set = <K extends keyof SiteContent>(k: K, v: SiteContent[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const current = sections.find((s) => s.id === section)!;
   const tabIds = PAGE_TABS.find((t) => t.includes(section)) ?? [];
@@ -565,8 +579,9 @@ function AdminShell() {
             AREAS.map((a, i) => {
               const items = allowed.filter((x) => a.groups.some((g) => !g.hidden && (g.ids as string[]).includes(x.id)));
               const every = allowed.filter((x) => a.groups.some((g) => (g.ids as string[]).includes(x.id)));
-              if (!every.length) return null;
-              const single = every.length === 1;
+              if (!every.length || a.hidden) return null;
+              const single = a.flat || every.length === 1;
+              const firstId = (a.groups.flatMap((g) => g.ids as string[]).find((id) => every.some((x) => x.id === id)) ?? every[0].id) as SectionId;
               const here = areaOf(section).id === a.id && !hub ? true : hub === a.id;
               const isOpen = !single && !slim && openArea === a.id;
               const total = every.reduce((n, x) => n + badgeOf(x.id), 0);
@@ -579,7 +594,7 @@ function AdminShell() {
                   {newHead && <p className={`px-2.5 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted/80 ${slim ? "lg:hidden" : ""}`}>{a.head}</p>}
                   <button type="button" data-admin-nav={a.id} aria-expanded={single ? undefined : isOpen} title={slim ? a.label : undefined}
                     onClick={() => {
-                      if (single) { open(every[0].id); setNav(false); return; }
+                      if (single) { open(firstId); setNav(false); return; }
                       if (slim) { setSlim(false); setOpenArea(a.id); return; }
                       setOpenArea(isOpen ? null : a.id);
                     }}
@@ -616,6 +631,7 @@ function AdminShell() {
               <motion.div initial={{ opacity: 0, y: 6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }} transition={{ duration: 0.16 }}
                 className={`absolute bottom-[calc(100%+6px)] z-10 rounded-2xl bg-white p-1.5 shadow-[0_0_0_1px_rgba(20,16,40,0.07),0_18px_40px_-14px_rgba(30,20,70,0.35)] ${slim ? "left-2.5 w-[230px]" : "inset-x-2.5"}`} data-admin-me-menu>
                 <p className="truncate px-2.5 pb-1.5 pt-1 text-[11.5px] text-muted">{me?.email}</p>
+                <button type="button" onClick={() => { open("account"); setMeOpen(false); setNav(false); }} data-admin-my-account className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium text-ink/80 hover:bg-ink/[0.04]"><Ph name="user" size={16} className="text-muted" /> My account</button>
                 <a href="/" target="_blank" rel="noopener" data-admin-site className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-ink/80 hover:bg-ink/[0.04]"><Ph name="arrow-square-out" size={16} className="text-muted" /> View website</a>
                 {me && can(me, "leads", "view") && <LeadAlertToggle />}
                 <a href="/api/admin/guide" target="_blank" rel="noopener" data-admin-guide className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-ink/80 hover:bg-ink/[0.04]"><Ph name="lifebuoy" size={16} className="text-muted" /> Help guide (PDF)</a>
@@ -641,37 +657,41 @@ function AdminShell() {
       {nav && <div className="fixed inset-0 z-30 bg-ink/50 lg:hidden" onClick={() => setNav(false)} />}
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-white/90 px-5 py-4 backdrop-blur sm:px-8">
-          <button onClick={() => setNav(true)} className="lg:hidden" aria-label="Open menu"><Menu size={22} /></button>
-          <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-20 px-3 pt-3 sm:px-4 lg:pl-0 lg:pr-3.5 lg:pt-3.5" data-admin-topbar>
+          <div className="flex min-h-[58px] items-center gap-2.5 rounded-[18px] bg-white/85 px-2.5 py-2 shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_10px_30px_-24px_rgba(30,20,70,0.3)] backdrop-blur-xl sm:px-3">
+          <button onClick={() => setNav(true)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink/70 hover:bg-ink/5 lg:hidden" aria-label="Open menu"><Menu size={20} /></button>
+          <span className="hidden h-[30px] w-[30px] shrink-0 place-items-center rounded-[9px] bg-lav-100 text-lav-700 sm:grid"><Ph name={AREA_ICON[(hubArea ?? curArea).id] ?? "squares-four"} size={16} /></span>
+          <nav className="flex min-w-0 flex-1 items-center gap-1.5 text-[14px] font-semibold" aria-label="Where you are" data-admin-crumb>
             {hubArea ? (
-              <h1 className="truncate font-display text-xl font-semibold">{hubArea.label}</h1>
+              <span className="truncate">{hubArea.label}</span>
             ) : (
               <>
-                {curArea.id !== "dashboard" && curAreaItems > 1 && (
-                  <button type="button" onClick={() => setHub(curArea.id)} className="flex items-center gap-1 truncate text-xs font-semibold text-muted hover:text-lav-700" data-admin-crumb>
-                    {curArea.label} <ChevronRight size={12} />
-                  </button>
+                {curArea.id !== "dashboard" && !curArea.hidden && (curAreaItems > 1 && !curArea.flat) && (
+                  <>
+                    <button type="button" onClick={() => setHub(curArea.id)} className="hidden truncate font-medium text-muted hover:text-lav-700 sm:inline">{curArea.label}</button>
+                    <span className="hidden text-ink/25 sm:inline">/</span>
+                  </>
                 )}
-                <h1 className="truncate font-display text-xl font-semibold">{pageTitle}</h1>
+                <span className="truncate">{pageTitle}</span>
               </>
             )}
-          </div>
-          <Link href="/" target="_blank" className="hidden items-center gap-2 text-sm text-muted hover:text-ink sm:flex"><ExternalLink size={15} /> View site</Link>
-          {contentSection && !hubArea && !live && <button type="button" onClick={() => toggleLive(true)} className="btn-ghost hidden px-4 py-2 text-sm xl:inline-flex" data-live-on><Eye size={15} /> Live preview</button>}
-          {contentSection && <button onClick={save} disabled={!dirty || saving} className="btn-dark px-5 py-2.5 text-sm disabled:cursor-default disabled:bg-line disabled:text-muted">
+          </nav>
+          <Link href="/" target="_blank" className="hidden h-9 items-center gap-2 rounded-full border border-ink/[0.08] bg-white px-3.5 text-[13px] font-medium text-ink/75 hover:text-ink md:flex"><Ph name="arrow-square-out" size={15} /> View website</Link>
+          {contentSection && !hubArea && !live && <button type="button" onClick={() => toggleLive(true)} className="hidden h-9 items-center gap-2 rounded-full border border-ink/[0.08] bg-white px-3.5 text-[13px] font-medium text-ink/75 hover:text-ink xl:inline-flex" data-live-on><Ph name="eye" size={15} /> Live preview</button>}
+          {contentSection && <button onClick={save} disabled={!dirty || saving} className="btn-dark h-9 px-4 py-0 text-[13px] disabled:cursor-default disabled:bg-line disabled:text-muted">
             {saving ? <><Loader2 size={15} className="animate-spin" /> Saving</> : dirty ? "Save and publish" : "All saved"}
           </button>}
           {section === "certificates" && canCert && certDirty && <button onClick={() => setDraft((d) => ({ ...d, certificate: content.certificate }))} className="btn-ghost px-4 py-2 text-sm">Discard</button>}
-          {section === "certificates" && canCert && <button onClick={saveCertificate} disabled={!certDirty || certSaving} className="btn-dark px-5 py-2.5 text-sm disabled:cursor-default disabled:bg-line disabled:text-muted">
+          {section === "certificates" && canCert && <button onClick={saveCertificate} disabled={!certDirty || certSaving} className="btn-dark h-9 px-4 py-0 text-[13px] disabled:cursor-default disabled:bg-line disabled:text-muted">
             {certSaving ? <><Loader2 size={15} className="animate-spin" /> Saving</> : certDirty ? "Save certificate" : "All saved"}
           </button>}
+          </div>
         </header>
 
         {/* Lists you work through (leads, clients, invoices…) get a wider page than the forms. */}
         <div className="xl:flex">
         <div className="min-w-0 flex-1">
-        <main className={`mx-auto p-4 pb-28 sm:p-8 sm:pb-28 ${(["overview", "leads", "clients", "billing", "bookings", "interns", "accounts", "attendance", "payslips", "letters", "activity"] as string[]).includes(section) || hubArea ? "max-w-[1240px]" : "max-w-4xl"}`}>
+        <main className={`mx-auto p-4 pb-28 sm:p-8 sm:pb-28 ${(["overview", "leads", "followups", "recurring", "system", "clients", "billing", "bookings", "interns", "accounts", "attendance", "payslips", "letters", "activity", "history", "backup"] as string[]).includes(section) || hubArea ? "max-w-[1240px]" : "max-w-4xl"}`}>
           {loadFailed && !conflict && (
             <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
               <p className="min-w-[200px] flex-1">Couldn&apos;t load the latest saved content. Reload before saving.</p>
@@ -690,37 +710,46 @@ function AdminShell() {
               <b>View only.</b> You can look at this section, but changes can&apos;t be saved. Ask the owner if you need to change something here.
             </p>
           )}
+          {!hubArea && section !== "overview" && (
+            <div className="mb-6" data-admin-page-head>
+              <h1 className="font-display text-[26px] font-semibold leading-tight tracking-tight sm:text-[28px]">{pageTitle}</h1>
+              {(ABOUT[tabs[0]?.id ?? section] ?? ABOUT[section]) && <p className="mt-1 max-w-2xl text-[14px] text-muted">{ABOUT[tabs[0]?.id ?? section] ?? ABOUT[section]}</p>}
+            </div>
+          )}
           {!hubArea && tabs.length > 1 && (
-            <div className="-mx-1 mb-6 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="tablist" aria-label="Parts of this page" data-page-tabs>
+            <div className="-mx-1 mb-6 flex overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="tablist" aria-label="Parts of this page" data-page-tabs>
+              <div className="flex shrink-0 gap-0.5 rounded-[14px] bg-ink/[0.045] p-1">
               {tabs.map((x, i) => (
                 <button key={x.id} type="button" role="tab" aria-selected={x.id === section} onClick={() => open(x.id)}
-                  className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${x.id === section ? "border-ink bg-ink text-white" : "border-line bg-white text-muted hover:border-ink hover:text-ink"}`}>
+                  className={`shrink-0 rounded-[10px] px-3.5 py-1.5 text-[13px] font-semibold transition ${x.id === section ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.1)]" : "text-ink/55 hover:text-ink"}`}>
                   {TAB_NAMES[x.id] ?? (i === 0 ? "Banner and heading" : x.label)}
                 </button>
               ))}
+              </div>
             </div>
           )}
           {hubArea && (
             <motion.div key={hubArea.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} data-admin-hub={hubArea.id}>
-              <h2 className="font-display text-3xl font-semibold tracking-tight">{hubArea.label}</h2>
-              {hubArea.about && <p className="mt-1 text-muted">{hubArea.about}</p>}
+              <h1 className="font-display text-[26px] font-semibold leading-tight tracking-tight sm:text-[28px]">{hubArea.label}</h1>
+              {hubArea.about && <p className="mt-1 max-w-2xl text-[14px] text-muted">{hubArea.about}</p>}
               {hubArea.groups.filter((g) => !g.hidden).map((g) => {
                 const items = allowed.filter((x) => (g.ids as string[]).includes(x.id)).sort((x, y) => g.ids.indexOf(x.id) - g.ids.indexOf(y.id));
                 if (!items.length) return null;
                 return (
                   <div key={g.label || "all"}>
-                    {g.label ? <p className="mb-2.5 mt-7 text-[11.5px] font-bold uppercase tracking-[0.1em] text-muted">{g.label}</p> : <div className="mt-6" />}
+                    {g.label ? <p className="mb-2.5 mt-7 px-0.5 text-[11.5px] font-semibold uppercase tracking-[0.1em] text-muted/80">{g.label}</p> : <div className="mt-6" />}
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                       {items.map((x) => (
                         <button key={x.id} type="button" onClick={() => open(x.id)} data-admin-card={x.id}
-                          className="group flex items-center gap-3.5 rounded-2xl border border-line bg-white p-4 text-left transition hover:border-lav-300 hover:shadow-[0_16px_30px_-22px_rgba(87,69,181,0.5)]">
-                          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-lav-100 text-lav-600"><x.Icon size={20} /></span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block font-semibold">{x.label}</span>
-                            <span className="block truncate text-[13px] text-muted">{ABOUT[x.id] ?? ""}</span>
+                          className="group flex min-h-[150px] flex-col rounded-[20px] bg-white p-[18px] text-left shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_1px_2px_rgba(20,16,40,0.03),0_18px_40px_-32px_rgba(30,20,70,0.3)] transition hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgb(var(--c-lav-200)),0_22px_44px_-28px_rgba(30,20,70,0.4)]">
+                          <span className="flex gap-3">
+                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-lav-100 text-lav-700"><x.Icon size={20} /></span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[14.5px] font-semibold">{x.label}</span>
+                              <span className="mt-0.5 block text-[12.5px] leading-snug text-muted">{ABOUT[x.id] ?? ""}</span>
+                            </span>
                           </span>
-                          {badgeOf(x.id) > 0 && <span className="rounded-full bg-lav-600 px-2 py-0.5 text-xs font-bold tabular-nums text-white">{badgeOf(x.id)}</span>}
-                          <ChevronRight size={16} className="shrink-0 text-muted/50 transition group-hover:translate-x-0.5 group-hover:text-lav-600" />
+                          <span className="mt-auto flex items-center justify-end gap-1 border-t border-ink/[0.06] pt-3 text-[12.5px] font-semibold text-ink/80 group-hover:text-lav-700">Open <Ph name="arrow-right" size={13} /></span>
                         </button>
                       ))}
                     </div>
@@ -737,6 +766,8 @@ function AdminShell() {
             {section === "apikeys" && <ApiKeysManager />}
 
             {section === "billing" && <BillingManager canEditProfile={!!me && can(me, "billingDetails", "edit")} readOnly={readOnly} />}
+            {section === "recurring" && <BillingManager key="recurring" initialTab="monthly" canEditProfile={!!me && can(me, "billingDetails", "edit")} readOnly={readOnly} />}
+            {section === "system" && <SystemPanel open={(id) => open(id as SectionId)} />}
 
             {section === "automation" && <AutomationPanel goApiKeys={() => go("apikeys")} />}
 
@@ -748,8 +779,9 @@ function AdminShell() {
             {section === "fonts" && <TypeEditor value={draft.typography} onChange={(v) => set("typography", v)} hero={draft.hero} accent={draft.hero.accent || draft.theme.accent} />}
 
             {section === "leads" && <LeadsManager onNewCount={setNewLeads} readOnly={readOnly} goApiKeys={() => go("apikeys")} />}
+            {section === "followups" && <LeadsManager key="followups" initialFilter="due" onNewCount={setNewLeads} readOnly={readOnly} goApiKeys={() => go("apikeys")} />}
 
-            {section === "interns" && <InternsManager mode="interns" readOnly={readOnly} />}
+            {section === "interns" && <><PeopleCharts /><InternsManager mode="interns" readOnly={readOnly} /></>}
 
             {section === "letters" && <LettersManager readOnly={readOnly} />}
 
@@ -1602,3 +1634,29 @@ function SearchHits({ q, onLead }: { q: string; onLead: (id: string) => void }) 
   );
 }
 
+
+// System: server health on top, then the backup, history and activity screens (also in the tabs above).
+function SystemPanel({ open }: { open: (id: string) => void }) {
+  const cards: { id: string; icon: PhName; title: string; text: string }[] = [
+    { id: "backup", icon: "database", title: "Backup and restore", text: "Download a copy of the website content or put an older copy back." },
+    { id: "history", icon: "clock-counter-clockwise", title: "History", text: "Every saved version of the website. Go back to any of them." },
+    { id: "activity", icon: "file-text", title: "Activity log", text: "Who changed what, and when." },
+  ];
+  return (
+    <div className="space-y-6">
+      <ServerCard />
+      <div className="grid gap-3 sm:grid-cols-3">
+        {cards.map((c) => (
+          <button key={c.id} type="button" onClick={() => open(c.id)} data-system-card={c.id}
+            className="group flex min-h-[150px] flex-col rounded-[20px] bg-white p-[18px] text-left shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_18px_40px_-32px_rgba(30,20,70,0.3)] transition hover:-translate-y-0.5">
+            <span className="flex gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-lav-100 text-lav-700"><Ph name={c.icon} size={20} /></span>
+              <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-semibold">{c.title}</span><span className="mt-0.5 block text-[12.5px] leading-snug text-muted">{c.text}</span></span>
+            </span>
+            <span className="mt-auto flex items-center justify-end gap-1 border-t border-ink/[0.06] pt-3 text-[12.5px] font-semibold text-ink/80 group-hover:text-lav-700">Open <Ph name="arrow-right" size={13} /></span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -7,6 +7,8 @@ import { ArrowDownRight, ArrowUpRight, BellRing, Hourglass, Minus, Trophy, Messa
 import type { LucideIcon } from "lucide-react";
 import { leadStatusLabel, LEAD_SOURCES, type LeadStatus } from "@/lib/leads";
 import { statusLabel, type Status } from "@/lib/interns";
+import { useBadgeCounts } from "./live";
+import { Ph, type PhName } from "./ph-icons";
 
 type Stats = {
   months: string[];
@@ -27,6 +29,7 @@ type Shortcut = { id: string; label: string; where: string; Icon: LucideIcon };
 
 export default function Dashboard({ go, name, shortcuts = [] }: { go: (s: string) => void; name: string; shortcuts?: Shortcut[] }) {
   const [stats, setStats] = useState<Stats | null>(null);
+  const badges = useBadgeCounts();
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -45,7 +48,7 @@ export default function Dashboard({ go, name, shortcuts = [] }: { go: (s: string
   if (error) return <p className="rounded-2xl bg-red-50 p-5 text-sm text-red-700">{error}</p>;
   if (!stats) return <div className="grid place-items-center rounded-3xl border border-line bg-white p-16 text-muted"><Loader2 className="animate-spin" /></div>;
 
-  const { leads, people, content, months } = stats;
+  const { leads, content, months } = stats;
   const t = stats.today ?? {};
   const work: { key: string; Icon: LucideIcon; label: string; value: string | number; sub?: string; hot: boolean; go: string }[] = [];
   if (t.newLeads !== undefined) work.push({ key: "new", Icon: Inbox, label: "New leads to call", value: t.newLeads, sub: t.newLeads ? "Not contacted yet" : "All contacted", hot: t.newLeads > 0, go: "leads" });
@@ -54,31 +57,59 @@ export default function Dashboard({ go, name, shortcuts = [] }: { go: (s: string
   if (t.unpaid !== undefined) work.push({ key: "pay", Icon: ReceiptIndianRupee, label: "Payment to collect", value: `₹${t.unpaid.toLocaleString("en-IN")}`, sub: t.unpaidCount ? `${t.unpaidCount} invoice${t.unpaidCount === 1 ? "" : "s"}${t.overdue ? `, ${t.overdue} overdue` : ""}` : "All invoices paid", hot: (t.overdue ?? 0) > 0, go: "billing" });
   if (t.openRequests !== undefined) work.push({ key: "sup", Icon: LifeBuoy, label: "Open support requests", value: t.openRequests, sub: t.openRequests ? "Clients waiting" : "None open", hot: t.openRequests > 0, go: "clients" });
 
+  // One list of what needs you today, most urgent first.
+  const n = (k: string) => badges[k]?.count ?? 0;
+  const todo: { key: string; icon: PhName; tone: string; title: string; sub: string; action: string; go: string }[] = [];
+  if (t.newLeads) todo.push({ key: "new", icon: "phone", tone: "bg-lav-100 text-lav-700", title: `Call ${t.newLeads} new lead${t.newLeads === 1 ? "" : "s"}`, sub: "Not contacted yet", action: "Open leads", go: "leads" });
+  if (t.followUps) todo.push({ key: "fu", icon: "clock", tone: "bg-amber-50 text-amber-700", title: `${t.followUps} follow-up${t.followUps === 1 ? " is" : "s are"} due`, sub: "Due today or late", action: "Open", go: "followups" });
+  if (t.callsToday) todo.push({ key: "calls", icon: "video-camera", tone: "bg-sky-50 text-sky-700", title: `${t.callsToday} call${t.callsToday === 1 ? "" : "s"} booked today`, sub: t.nextCall ? `Next: ${t.nextCall.time}${t.nextCall.name ? ` · ${t.nextCall.name}` : ""}` : "See the times", action: "See calls", go: "bookings" });
+  if (t.unpaid) todo.push({ key: "pay", icon: "currency-inr", tone: "bg-emerald-50 text-emerald-700", title: `Collect ₹${t.unpaid.toLocaleString("en-IN")}`, sub: `${t.unpaidCount ?? 0} invoice${t.unpaidCount === 1 ? "" : "s"}${t.overdue ? `, ${t.overdue} overdue` : ""}`, action: "Open", go: "billing" });
+  if (t.openRequests) todo.push({ key: "sup", icon: "chat-circle-text", tone: "bg-rose-50 text-rose-700", title: `${t.openRequests} support request${t.openRequests === 1 ? "" : "s"} open`, sub: "Clients waiting for you", action: "Open", go: "clients" });
+  if (n("attendance")) todo.push({ key: "leave", icon: "calendar-check", tone: "bg-sky-50 text-sky-700", title: `${n("attendance")} leave request${n("attendance") === 1 ? "" : "s"}`, sub: "Waiting for your yes or no", action: "Review", go: "attendance" });
+  if (n("interns")) todo.push({ key: "apps", icon: "graduation-cap", tone: "bg-pink-50 text-pink-700", title: `${n("interns")} new application${n("interns") === 1 ? "" : "s"}`, sub: "Interns and job applicants", action: "See", go: "interns" });
+  if (n("billing")) todo.push({ key: "bill", icon: "receipt", tone: "bg-emerald-50 text-emerald-700", title: `${n("billing")} update${n("billing") === 1 ? "" : "s"} on quotes`, sub: "Accepted, changes asked or paid", action: "Open", go: "billing" });
+  void work;
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-display text-2xl font-semibold">{greet}, {name.split(" ")[0]}.</h2>
-        <p className="mt-1 text-sm text-muted">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-[28px] font-semibold leading-tight tracking-tight">{greet}, {name.split(" ")[0]}</h1>
+          <p className="mt-1 text-[14px] text-muted">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}{todo.length ? ` · ${todo.length} thing${todo.length === 1 ? "" : "s"} need you today. Start with number 1.` : " · Nothing waiting. All caught up."}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => go("leads")} className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold shadow-[inset_0_0_0_1px_rgba(20,16,40,0.1)] hover:bg-mist"><Ph name="plus" size={15} /> Add a lead</button>
+          <button type="button" onClick={() => go("billing")} className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-semibold text-white hover:bg-ink/85"><Ph name="file-text" size={15} /> New quote</button>
+        </div>
       </div>
 
-      {work.length > 0 && (
-        <section className="rounded-3xl bg-ink p-5 text-white sm:p-6" data-today>
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-lav-200">Today&apos;s work</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {work.map((w) => (
-              <button key={w.key} type="button" onClick={() => go(w.go)} className={`group rounded-2xl p-4 text-left transition ${w.hot ? "bg-lav-600 hover:bg-lav-500" : "bg-white/[0.06] hover:bg-white/10"}`}>
-                <span className="flex items-center gap-2 text-sm text-white/75"><w.Icon size={15} /> {w.label}</span>
-                <span className="mt-2 block font-display text-3xl font-semibold tabular-nums">{w.value}</span>
-                {w.sub && <span className={`mt-1 block truncate text-xs ${w.hot ? "text-white/85" : "text-white/50"}`}>{w.sub}</span>}
-              </button>
-            ))}
+      <div className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
+        <section className="rounded-[20px] bg-white p-5 shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_18px_40px_-32px_rgba(30,20,70,0.3)] sm:p-6" data-today>
+          <div className="flex items-center justify-between gap-3">
+            <div><p className="text-[15.5px] font-semibold">Do these today</p><p className="text-[12.5px] text-muted">Sorted by what matters most</p></div>
+            {todo.length > 0 && <span className="rounded-full bg-lav-100 px-2.5 py-1 text-[11.5px] font-semibold text-lav-700">{todo.length} left</span>}
           </div>
+          {todo.length ? (
+            <ol className="mt-3">
+              {todo.map((w, i) => (
+                <li key={w.key} className="flex items-center gap-3 border-t border-ink/[0.06] py-3">
+                  <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-[1.5px] border-ink/15 text-[11px] text-muted">{i + 1}</span>
+                  <span className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] ${w.tone}`}><Ph name={w.icon} size={16} /></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-semibold">{w.title}</span><span className="block truncate text-[12.5px] text-muted">{w.sub}</span></span>
+                  <button type="button" onClick={() => go(w.go)} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-ink/[0.09] bg-white px-3 text-[12.5px] font-medium hover:border-lav-300 hover:text-lav-700">{w.action} <Ph name="arrow-right" size={13} /></button>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-4 rounded-2xl bg-emerald-50 px-4 py-6 text-center text-sm font-medium text-emerald-800">Nothing waiting for you. Nice work.</p>
+          )}
         </section>
-      )}
+        <div className="grid content-start gap-4">
+          {leads && <Card title="Leads per month" note="Last 6 months. The darker part of each bar is leads you won."><Bars labels={months} series={leads.perMonth.map((m) => [m.all, m.won])} /></Card>}
+        </div>
+      </div>
 
       {leads?.week && <WeekReport w={leads.week} go={go} />}
-
-      <ServerCard />
 
       {shortcuts.length > 0 && (
         <section data-admin-shortcuts>
@@ -99,17 +130,14 @@ export default function Dashboard({ go, name, shortcuts = [] }: { go: (s: string
         {leads && <Kpi Icon={Inbox} label="New leads this week" value={leads.newThisWeek} onClick={() => go("leads")} />}
         {leads && <Kpi Icon={IndianRupee} label="Won so far" value={`₹${leads.wonValue.toLocaleString("en-IN")}`} />}
         {leads && <Kpi Icon={TrendingUp} label="Win rate" value={`${leads.total ? Math.round(((leads.byStatus.won ?? 0) / leads.total) * 100) : 0}%`} />}
-        {people && <Kpi Icon={GraduationCap} label="Interns" value={people.interns} onClick={() => go("interns")} />}
-        {people && <Kpi Icon={Briefcase} label="Job applicants" value={people.jobApplicants} onClick={() => go("interns")} />}
-        {people && <Kpi Icon={Award} label="Certificates issued" value={people.certificates} onClick={() => go("certificates")} />}
         {content && <Kpi Icon={FileText} label="Blog posts live" value={content.published} onClick={() => go("blog")} />}
         {content && <Kpi Icon={ImageIcon} label="Images in media" value={content.images} onClick={() => go("media")} />}
       </div>
 
       {leads && (
-        <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
-          <Card title="Leads per month" note="Last 6 months. The darker part of each bar is leads you won.">
-            <Bars labels={months} series={leads.perMonth.map((m) => [m.all, m.won])} />
+        <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
+          <Card title="Where leads come from">
+            <HBars data={Object.entries(leads.bySource).map(([k, v]) => [LEAD_SOURCES[k as keyof typeof LEAD_SOURCES] ?? k, v])} />
           </Card>
           <Card title="Lead status">
             <Donut data={Object.entries(leads.byStatus).map(([k, v]) => [leadStatusLabel[k as LeadStatus] ?? k, v])} />
@@ -118,10 +146,7 @@ export default function Dashboard({ go, name, shortcuts = [] }: { go: (s: string
       )}
 
       {leads && (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Card title="Where leads come from">
-            <HBars data={Object.entries(leads.bySource).map(([k, v]) => [LEAD_SOURCES[k as keyof typeof LEAD_SOURCES] ?? k, v])} />
-          </Card>
+        <div className="grid gap-6 lg:grid-cols-2">
           <Card title="Most asked services">
             {leads.topServices.length ? <HBars data={leads.topServices} /> : <Empty />}
           </Card>
@@ -143,24 +168,32 @@ export default function Dashboard({ go, name, shortcuts = [] }: { go: (s: string
         </div>
       )}
 
-      {people && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card title="Applications per month" note="Interns and job applicants together.">
-            <Bars labels={months} series={people.perMonth.map((n) => [n, 0])} />
-          </Card>
-          <Card title="Interns by status">
-            <Donut data={Object.entries(people.byStatus).map(([k, v]) => [statusLabel[k as Status] ?? k, v])} />
-          </Card>
-        </div>
-      )}
 
+    </div>
+  );
+}
+
+// Interns and job applicants charts, shown on People > Applications.
+export function PeopleCharts() {
+  const [stats, setStats] = useState<Stats | null>(null);
+  useEffect(() => { fetch("/api/admin/stats").then((r) => (r.ok ? r.json() : null)).then((d) => d && setStats(d)).catch(() => undefined); }, []);
+  const people = stats?.people;
+  if (!stats || !people) return null;
+  return (
+    <div className="mb-6 grid gap-4 lg:grid-cols-2" data-people-charts>
+      <Card title="Applications per month" note="Interns and job applicants together.">
+        <Bars labels={stats.months} series={people.perMonth.map((n) => [n, 0])} />
+      </Card>
+      <Card title="Interns by status">
+        <Donut data={Object.entries(people.byStatus).map(([k, v]) => [statusLabel[k as Status] ?? k, v])} />
+      </Card>
     </div>
   );
 }
 
 // Server size and use: processors, memory and disk (only shown to people who can see Integrations).
 type ServerInfo = { cpu: { cores: number; model: string; load: number[] }; memory: { totalGb: number; usedGb: number; freeGb: number }; disk: { totalGb: number; usedGb: number; freeGb: number }; uptimeDays: number; app: { memoryMb: number } };
-function ServerCard() {
+export function ServerCard() {
   const [d, setD] = useState<ServerInfo | null>(null);
   useEffect(() => {
     let alive = true;

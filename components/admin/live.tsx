@@ -6,6 +6,8 @@ import { notify } from "./toast";
 export type Badges = Record<string, { count: number; stamp: string }>;
 const LiveContext = createContext<Badges>({});
 export const LiveProvider = LiveContext.Provider;
+// What waits in each section (the sidebar numbers), for screens like the dashboard.
+export const useBadgeCounts = () => useContext(LiveContext);
 
 // Asks the server every 20 seconds (while the tab is visible) what's new in each section.
 // It also tells the server which section is open, so that section counts as seen.
