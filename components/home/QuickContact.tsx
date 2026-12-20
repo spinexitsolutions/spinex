@@ -10,6 +10,7 @@ import HumanCheck from "../HumanCheck";
 import { useContent } from "../ContentProvider";
 import { SplitHeading, ease } from "../Reveal";
 import { checkPhone, isEmail, PHONE_HELP } from "@/lib/phone";
+import DarkBackdrop from "../DarkBackdrop";
 
 // Home page contact: one-tap ways to reach us, plus a short form that opens WhatsApp or email.
 export default function QuickContact({ source = "home", note = "" }: { source?: "home" | "city"; note?: string } = {}) {
@@ -72,9 +73,10 @@ export default function QuickContact({ source = "home", note = "" }: { source?: 
   };
 
   return (
-    <section id="contact" className="scroll-mt-24 bg-white px-3 py-3 sm:px-5 sm:py-5">
-      <div className="relative overflow-hidden rounded-[32px] bg-ink px-5 py-16 text-white sm:px-10 sm:py-24 grain">
-        <div aria-hidden className="pointer-events-none absolute -left-32 -top-32 h-[420px] w-[420px] rounded-full bg-lav-600/30 blur-[120px]" />
+    <section id="contact" className="scroll-mt-24 relative overflow-hidden bg-[#07060b] text-white">
+      <div className="relative px-5 py-20 sm:px-10 sm:py-28">
+        <DarkBackdrop glow="left" beams={[14, 30, 46]} />
+        <div aria-hidden className="pointer-events-none absolute -left-40 -top-72 h-[1100px] w-[520px] -rotate-[40deg] bg-[radial-gradient(50%_50%_at_50%_50%,rgba(136,115,238,.20),rgba(136,115,238,.04)_55%,transparent_80%)]" />
         <div className="relative mx-auto grid w-full max-w-[1180px] gap-12 lg:grid-cols-[1fr_1.05fr] lg:items-stretch lg:gap-16">
           <div className="flex flex-col">
             {eyebrow && <p className="text-[13px] font-medium uppercase tracking-[0.16em] text-lav-300">{eyebrow}</p>}
@@ -122,8 +124,10 @@ export default function QuickContact({ source = "home", note = "" }: { source?: 
               send(((e.currentTarget as HTMLFormElement).elements.namedItem("website") as HTMLInputElement | null)?.value ?? "");
             }}
             noValidate
-            className="flex flex-col rounded-[28px] bg-white p-6 text-ink sm:p-8"
+            className="relative flex flex-col rounded-[28px] bg-white p-6 text-ink shadow-[0_30px_80px_-30px_rgba(136,115,238,0.55)] sm:p-8"
           >
+            {/* Glowing border */}
+            <span aria-hidden className="pointer-events-none absolute -inset-px rounded-[28px] p-[1.5px] [background:conic-gradient(from_150deg,transparent_0_50%,#dd7bbb_58%,#d79f1e_64%,#5a922c_70%,#4c7894_76%,transparent_84%)] [mask-composite:exclude] [mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] [-webkit-mask-composite:xor]" />
             <h3 className="font-display text-2xl font-semibold tracking-tight">Send a quick message</h3>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <label className="block">

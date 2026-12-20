@@ -8,6 +8,7 @@ import { openCookieSettings } from "@/lib/consent";
 import { productSlug } from "@/lib/content";
 import { footerLinks, footerSettings, type FooterItem } from "@/lib/footer";
 import { sized } from "@/lib/img";
+import DarkBackdrop from "./DarkBackdrop";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -38,8 +39,8 @@ export default function Footer() {
   ] as const).filter(([, href]) => href && on("info:social"));
 
   return (
-    <footer className="relative overflow-hidden bg-ink text-white" data-footer>
-      <div aria-hidden className="pointer-events-none absolute -right-52 -top-64 h-[760px] w-[760px] rounded-full bg-[radial-gradient(circle,rgba(110,89,217,0.42),transparent_65%)]" />
+    <footer className="relative overflow-hidden border-t border-white/[0.06] bg-[#07060b] text-white" data-footer>
+      <DarkBackdrop glow="right" beams={[24, 70]} />
 
       <div className={`container-x relative grid gap-12 pb-12 pt-16 sm:pt-20 md:grid-cols-2 ${["lg:grid-cols-1", "lg:grid-cols-[1.4fr_1fr]", "lg:grid-cols-[1.4fr_1fr_1fr]", "lg:grid-cols-[1.4fr_1fr_1fr_1fr]"][cols - 1]} lg:gap-10`}>
         <div className="max-w-xs">

@@ -11,6 +11,7 @@ import {
 import { useContent } from "../ContentProvider";
 import type { Industry } from "@/lib/content";
 import { SplitHeading, ease } from "../Reveal";
+import DarkBackdrop from "../DarkBackdrop";
 
 const icons: Record<string, LucideIcon> = {
   government: Landmark, hospital: Hospital, doctor: Stethoscope, building: Building2, education: GraduationCap,
@@ -38,8 +39,8 @@ export default function Industries() {
   const fill2 = (all || !more ? list.length : PHONE_LIMIT) % 2;
 
   return (
-    <section className="relative overflow-hidden bg-ink py-20 text-white sm:py-28" data-industries>
-      <div aria-hidden className="pointer-events-none absolute -right-52 -top-64 h-[700px] w-[700px] rounded-full bg-[radial-gradient(circle,rgba(110,89,217,0.32),transparent_65%)]" />
+    <section className="relative overflow-hidden bg-[#07060b] py-20 text-white sm:py-28" data-industries>
+      <DarkBackdrop glow="right" />
       <div className="container-x relative">
         <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>
@@ -54,9 +55,9 @@ export default function Industries() {
             <Cell key={ind.id} ind={ind} i={i} hidden={!all && more && i >= PHONE_LIMIT} />
           ))}
           {/* fillers: one on phones when the visible count is odd, the rest on computers */}
-          {fill2 === 1 && <div aria-hidden className="bg-ink lg:hidden" />}
+          {fill2 === 1 && <div aria-hidden className="bg-[#07060b] lg:hidden" />}
           {Array.from({ length: fill4 }).map((_, i) => (
-            <div key={i} aria-hidden className="hidden bg-ink lg:block" />
+            <div key={i} aria-hidden className="hidden bg-[#07060b] lg:block" />
           ))}
         </div>
 
@@ -85,7 +86,7 @@ function Cell({ ind, i, hidden }: { ind: Industry; i: number; hidden: boolean })
       whileInView={{ opacity: 1 }}
       viewport={{ once: true, margin: "-40px 0px" }}
       transition={{ duration: 0.6, ease, delay: (i % 4) * 0.06 }}
-      className={`${hidden ? "hidden lg:block" : ""} bg-ink`}
+      className={`${hidden ? "hidden lg:block" : ""} bg-[#07060b]`}
     >
       <Link
         href="/contact"

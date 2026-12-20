@@ -7,6 +7,7 @@ import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { useContent } from "../ContentProvider";
 import { serviceSlug, type Service } from "@/lib/content";
 import { Reveal, SplitHeading, ease } from "../Reveal";
+import DarkBackdrop from "../DarkBackdrop";
 
 // Home "What we do": every service as a card with a small looping animation of what it is, so a
 // visitor understands the whole offer at a glance. 2 across on phones, 5 on big screens. Order,
@@ -17,8 +18,8 @@ export default function ServicesList() {
   if (!services.length) return null;
   const sec = content.sections.services;
   return (
-    <section className="relative overflow-hidden bg-ink py-20 text-white sm:py-28" data-services-grid>
-      <div aria-hidden className="pointer-events-none absolute -left-52 -top-52 h-[620px] w-[620px] rounded-full bg-[radial-gradient(circle,rgba(110,89,217,0.32),transparent_65%)]" />
+    <section className="relative overflow-hidden bg-[#07060b] py-20 text-white sm:py-28" data-services-grid>
+      <DarkBackdrop glow="left" />
       <div className="container-x relative">
         <div className="mb-9 flex flex-col justify-between gap-5 sm:mb-12 md:flex-row md:items-end">
           <div>
