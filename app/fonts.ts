@@ -2,10 +2,11 @@
 // next/font downloads them at build time and serves them from this site; each one only sets up a
 // CSS variable (--ff-<id>), and the browser downloads a font file only when the page uses it.
 import {
-  Archivo, Bricolage_Grotesque, DM_Sans, DM_Serif_Display, Figtree, Fraunces, Inter, Lexend, Manrope, Montserrat, Nunito_Sans,
+  Archivo, Bricolage_Grotesque, Geist, DM_Sans, DM_Serif_Display, Figtree, Fraunces, Inter, Lexend, Manrope, Montserrat, Nunito_Sans,
   Outfit, Playfair_Display, Plus_Jakarta_Sans, Poppins, Rubik, Sora, Space_Grotesk, Syne, Unbounded, Urbanist, Work_Sans,
 } from "next/font/google";
 
+const geist = Geist({ subsets: ["latin"], display: "swap", preload: false, variable: "--ff-geist" });
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], display: "swap", preload: true, variable: "--ff-bricolage" });
 const manrope = Manrope({ subsets: ["latin"], display: "swap", preload: true, variable: "--ff-manrope" });
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap", preload: false, variable: "--ff-jakarta" });
@@ -31,6 +32,6 @@ const nunito = Nunito_Sans({ subsets: ["latin"], display: "swap", preload: false
 
 // Class names for <html>, so every --ff-* variable exists on every page.
 export const fontVars = [
-  bricolage, manrope, jakarta, space, sora, outfit, syne, unbounded, poppins, montserrat, urbanist, lexend, archivo,
+  geist, bricolage, manrope, jakarta, space, sora, outfit, syne, unbounded, poppins, montserrat, urbanist, lexend, archivo,
   playfair, fraunces, dmserif, inter, dmsans, figtree, worksans, rubik, nunito,
 ].map((f) => f.variable).join(" ");

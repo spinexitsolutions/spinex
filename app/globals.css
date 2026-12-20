@@ -159,15 +159,15 @@ html.custom-cursor :is(input:not([type="checkbox"]):not([type="radio"]):not([typ
 [data-home-blocks] > section.bg-mist + section.bg-mist,
 [data-home-blocks] > section.bg-ink + section.bg-ink { padding-top: 0; }
 
-/* Admin panel on computers: everything 10% smaller so more fits on screen. Heights that fill the
-   window are divided by the same number, because zoom shrinks them too. */
+/* Admin panel: drawn at full size like Spinex Seller Desk, in the Geist font (clear and even). */
+html.spx-admin body, html.spx-admin .font-sans, html.spx-admin .font-display,
+html.spx-admin input, html.spx-admin select, html.spx-admin textarea, html.spx-admin button {
+  font-family: var(--ff-geist), ui-sans-serif, system-ui, "Segoe UI", "Nirmala UI", sans-serif;
+}
+html.spx-admin body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+html.spx-admin [data-admin-main] { color: rgb(20 23 27); }
 @media (min-width: 1024px) {
-  html.spx-admin { zoom: 0.9; }
-  html.spx-admin .min-h-screen { min-height: calc(100vh / 0.9); }
-  html.spx-admin .lg\:h-screen { height: calc(100vh / 0.9); }
-  /* The sidebar is shown at full size (like Seller Desk), so it undoes the 90% zoom. */
-  html.spx-admin [data-admin-sidebar] { zoom: 1.1112; height: calc(100vh - 28px); }
-  html.spx-admin [data-live-preview] { height: calc(100vh / 0.9 - 73px); }
+  html.spx-admin [data-admin-sidebar] { height: calc(100vh - 24px); }
 }
 
 /* Endless animations in a part of the page that is off screen are paused (set by OffscreenPause), so the phone

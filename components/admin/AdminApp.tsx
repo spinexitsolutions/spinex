@@ -375,7 +375,7 @@ function AdminShell() {
     // and a refresh or a shared link (e.g. /admin#leads) opens the same place.
     window.history.pushState(null, "", `#${id}`);
   };
-  // Computers: the whole admin is drawn a little smaller (see html.spx-admin in globals.css), so more fits on screen.
+  // Marks the page as the admin (see html.spx-admin in globals.css: full size, Geist font).
   useEffect(() => {
     document.documentElement.classList.add("spx-admin");
     return () => document.documentElement.classList.remove("spx-admin");
@@ -544,7 +544,7 @@ function AdminShell() {
     {adminIntro && <IntroAnimation cfg={introSettings(content.intro)} logo={content.brand.logo} onDone={() => setAdminIntro(false)} />}
     <MediaDeleteContext.Provider value={!!me && can(me, "media", "edit")}>
     <div className="min-h-screen lg:flex" style={{ background: "radial-gradient(900px 520px at 0% 0%, rgb(var(--c-lav-100) / 0.85), transparent 60%), radial-gradient(700px 500px at 100% 0%, rgb(var(--c-lav-100) / 0.5), transparent 60%), #f5f4f8" }}>
-      <aside data-admin-sidebar className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col bg-white/90 text-ink shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_1px_2px_rgba(20,16,40,0.04),0_24px_48px_-28px_rgba(30,20,70,0.28)] backdrop-blur-xl transition-[transform,width] duration-300 lg:sticky lg:top-3.5 lg:m-3.5 lg:h-[calc(100vh-28px)] lg:translate-x-0 lg:rounded-[22px] ${slim ? "w-[260px] lg:w-[72px]" : "w-[260px]"} rounded-r-[22px] ${nav ? "translate-x-0" : "-translate-x-full"}`}>
+      <aside data-admin-sidebar className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col bg-white/90 text-ink shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_1px_2px_rgba(20,16,40,0.04),0_24px_48px_-28px_rgba(30,20,70,0.28)] backdrop-blur-xl transition-[transform,width] duration-300 lg:sticky lg:top-3 lg:m-3 lg:h-[calc(100vh-24px)] lg:translate-x-0 lg:rounded-[22px] ${slim ? "w-[260px] lg:w-[72px]" : "w-[260px]"} rounded-r-[22px] ${nav ? "translate-x-0" : "-translate-x-full"}`}>
         <div className={`flex items-center gap-2.5 pb-3 pt-4 ${slim ? "px-4 lg:justify-center lg:px-0" : "px-4"}`}>
           <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-[#0c0a14]">
             {draft.brand.logo ? <img src={draft.brand.logo} alt="" className="h-[22px] w-[22px] object-contain" /> : <span className="text-sm font-bold text-white">S</span>}
@@ -657,7 +657,7 @@ function AdminShell() {
       {nav && <div className="fixed inset-0 z-30 bg-ink/50 lg:hidden" onClick={() => setNav(false)} />}
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 px-3 pt-3 sm:px-4 lg:pl-0 lg:pr-3.5 lg:pt-3.5" data-admin-topbar>
+        <header className="sticky top-0 z-20 px-3 pt-3 sm:px-4 lg:pl-3 lg:pr-3 lg:pt-3" data-admin-topbar>
           <div className="flex min-h-[58px] items-center gap-2.5 rounded-[18px] bg-white/85 px-2.5 py-2 shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_10px_30px_-24px_rgba(30,20,70,0.3)] backdrop-blur-xl sm:px-3">
           <button onClick={() => setNav(true)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink/70 hover:bg-ink/5 lg:hidden" aria-label="Open menu"><Menu size={20} /></button>
           <span className="hidden h-[30px] w-[30px] shrink-0 place-items-center rounded-[9px] bg-lav-100 text-lav-700 sm:grid"><Ph name={AREA_ICON[(hubArea ?? curArea).id] ?? "squares-four"} size={16} /></span>
@@ -691,7 +691,7 @@ function AdminShell() {
         {/* Lists you work through (leads, clients, invoices…) get a wider page than the forms. */}
         <div className="xl:flex">
         <div className="min-w-0 flex-1">
-        <main data-admin-main className={`mx-auto p-4 pb-28 sm:p-8 sm:pb-28 ${(["overview", "leads", "followups", "recurring", "system", "clients", "billing", "bookings", "interns", "accounts", "attendance", "payslips", "letters", "activity", "history", "backup"] as string[]).includes(section) || hubArea ? "max-w-[1240px]" : tabs.length > 1 ? "max-w-[1120px]" : "max-w-4xl"}`}>
+        <main data-admin-main className={`mx-auto p-4 pb-28 sm:px-9 sm:pt-8 sm:pb-28 ${(["overview", "leads", "followups", "recurring", "system", "clients", "billing", "bookings", "interns", "accounts", "attendance", "payslips", "letters", "activity", "history", "backup"] as string[]).includes(section) || hubArea ? "max-w-[1240px]" : tabs.length > 1 ? "max-w-[1120px]" : "max-w-4xl"}`}>
           {loadFailed && !conflict && (
             <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
               <p className="min-w-[200px] flex-1">Couldn&apos;t load the latest saved content. Reload before saving.</p>
