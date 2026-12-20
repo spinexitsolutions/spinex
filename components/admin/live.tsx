@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { notify } from "./toast";
 
 export type Badges = Record<string, { count: number; stamp: string }>;
 const LiveContext = createContext<Badges>({});
@@ -100,10 +101,12 @@ export function useLeadAlert(badges: Badges, onOpen: () => void) {
     const newest = stamp.split("|")[2] || "";
     const prev = last.current;
     last.current = newest;
-    if (prev === null || !newest || newest === prev || !leadAlertOn()) return;
+    if (prev === null || !newest || newest === prev) return;
     // A lead you just added yourself doesn't ring.
     const self = (window as Window & { __spxSelfLead?: number }).__spxSelfLead ?? 0;
     if (Date.now() - self < 60000) return;
+    notify({ kind: "lead", title: "New lead", text: "Someone just sent an enquiry.", action: { label: "Open leads", run: () => open.current() } });
+    if (!leadAlertOn()) return;
     ding();
     try {
       if ("Notification" in window && Notification.permission === "granted") {

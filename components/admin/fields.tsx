@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ArrowUp, ArrowDown, Trash2, Plus } from "lucide-react";
 import ImageField from "./ImageField";
 import { sized } from "@/lib/img";
+import { ask } from "./toast";
 
 export type FieldDef = {
   key: string; label: string; type?: "text" | "textarea" | "tags" | "image" | "url" | "select" | "images" | "lines"; hint?: string; options?: { value: string; label: string }[];
@@ -202,7 +203,7 @@ export function ListEditor<T extends { id: string }>({
               </button>
               <IconBtn label="Move up" onClick={() => move(i, -1)} disabled={i === 0}><ArrowUp size={15} /></IconBtn>
               <IconBtn label="Move down" onClick={() => move(i, 1)} disabled={i === items.length - 1}><ArrowDown size={15} /></IconBtn>
-              <IconBtn label="Delete" danger onClick={() => { if (confirm("Delete this item?")) onChange(items.filter((x) => x.id !== item.id)); }}><Trash2 size={15} /></IconBtn>
+              <IconBtn label="Delete" danger onClick={async () => { if (await ask("Delete this item?")) onChange(items.filter((x) => x.id !== item.id)); }}><Trash2 size={15} /></IconBtn>
             </div>
             <AnimatePresence initial={false}>
               {isOpen && (

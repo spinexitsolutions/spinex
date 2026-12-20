@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Copy, ImagePlus, Loader2, RefreshCw, Trash2, Zap } from "lucide-react";
 import { uploadImagesEach, type Uploaded } from "@/lib/upload-client";
+import { ask } from "./toast";
 
 // Whether the signed-in user may delete uploads (needs the "content" permission). Set by AdminApp.
 export const MediaDeleteContext = createContext(false);
@@ -77,7 +78,7 @@ export default function MediaLibrary({ onPick }: { onPick?: (url: string) => voi
   };
 
   const remove = async (item: Uploaded) => {
-    if (!confirm("Delete this image? Anywhere it's used on the website will show a blank space.")) return;
+    if (!(await ask("Delete this image? Anywhere it's used on the website will show a blank space."))) return;
     const res = await fetch(`/api/admin/uploads/${item.id}`, { method: "DELETE" });
     if (res.ok) setItems((all) => all.filter((x) => x.id !== item.id));
     else setError("Couldn't delete the image.");

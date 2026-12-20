@@ -5,6 +5,7 @@ import { BarChart3, Download, Landmark, Loader2, Plus, ReceiptText, Repeat, Save
 import { inr, todayIST } from "@/lib/billing";
 import { EXPENSE_CATEGORIES, PAID_VIA, fyMonths, fyOf, monthName, type Expense, type MonthRow } from "@/lib/accounts";
 import Modal from "./Modal";
+import { ask } from "./toast";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -245,7 +246,7 @@ function ExpenseForm({ initial, readOnly, onDone }: { initial: Expense; readOnly
     }
   };
   const remove = async () => {
-    if (!confirmDelete()) return;
+    if (!(await confirmDelete())) return;
     setBusy("delete");
     try {
       await api(`/api/admin/expenses/${f.id}`, { method: "DELETE" });
@@ -287,7 +288,7 @@ function ExpenseForm({ initial, readOnly, onDone }: { initial: Expense; readOnly
     </form>
   );
 }
-const confirmDelete = () => typeof window === "undefined" || window.confirm("Delete this expense?");
+const confirmDelete = () => ask("Delete this expense? This can't be undone.");
 
 function L({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="block"><span className="mb-1.5 block text-[13px] font-semibold">{label}</span>{children}</label>;

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Copy, KeyRound, Loader2, Mail, ShieldCheck, ShieldOff } from "lucide-react";
+import { ask } from "./toast";
 
 type Me = { name: string; email: string; role: string; twoStep: boolean; backupLeft: number; canSave: boolean; ownerEnvPassword: boolean; recoveryEmail: string };
 
@@ -115,7 +116,7 @@ function TwoStep({ me, reload }: { me: Me; reload: () => void }) {
                 <input className="input" type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Password" aria-label="Password" autoComplete="current-password" />
                 <div className="flex gap-2">
                   <input className="input max-w-[140px] text-center font-mono" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code" aria-label="Code" />
-                  <button onClick={() => { if (confirm("Turn off two-step login? Your account will be protected by the password only.")) run("off", async () => { await post({ action: "disable2fa", password: pw, code }); setPw(""); setCode(""); setMsg({ ok: true, text: "Two-step login is off." }); reload(); }); }} disabled={!pw || code.length < 6 || !!busy} className="inline-flex items-center rounded-full px-4 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40">Turn off</button>
+                  <button onClick={async () => { if (await ask("Turn off two-step login? Your account will be protected by the password only.")) run("off", async () => { await post({ action: "disable2fa", password: pw, code }); setPw(""); setCode(""); setMsg({ ok: true, text: "Two-step login is off." }); reload(); }); }} disabled={!pw || code.length < 6 || !!busy} className="inline-flex items-center rounded-full px-4 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40">Turn off</button>
                 </div>
               </div>
             </div>

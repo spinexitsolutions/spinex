@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { History, Loader2, RefreshCw, RotateCcw } from "lucide-react";
 import type { SiteContent } from "@/lib/content";
+import { ask } from "./toast";
 
 type Version = { id: string; savedAt: string; note: string };
 
@@ -35,7 +36,7 @@ export default function HistoryPanel({ onRestored, dirty = false }: { onRestored
   const restore = async (v: Version) => {
     const when = new Date(v.savedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
     const unsaved = dirty ? "\n\nYou have unsaved changes. They will be lost." : "";
-    if (!confirm(`Restore the website content from ${when}? Your current content is kept in history, so you can switch back.${unsaved}`)) return;
+    if (!(await ask(`Restore the website content from ${when}? Your current content is kept in history, so you can switch back.${unsaved}`, { ok: "Restore" }))) return;
     setBusy(v.id);
     try {
       const res = await fetch(`/api/admin/content/versions/${v.id}`, { method: "POST" });

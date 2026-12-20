@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, Clock, Copy, Eye, Film, HardDrive, Link2, Loader2, Lock, Pencil, Play, Plus, Power, ShieldCheck, Trash2, Upload, X } from "lucide-react";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { DEMO_DAYS, DEMO_VIEWS, KEEP_DAYS, MAX_DEMO_BYTES, keepLabel, linkState, linkStateLabel, type DemoLink, type DemoSettings, type DemoStorage, type DemoVideo } from "@/lib/demos";
+import { ask } from "./toast";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -159,7 +160,7 @@ export default function DemoVideosManager() {
               )}
               {(st === "expired" || st === "active") && <button type="button" disabled={!!busy} onClick={() => act(`ext:${l.id}`, () => api(`/api/admin/demos/links/${l.id}`, { method: "PATCH", body: JSON.stringify({ action: "extend", days: 3 }) }), "3 more days added.")} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-muted hover:bg-mist"><Clock size={13} /> +3 days</button>}
               {l.maxViews > 0 && <button type="button" disabled={!!busy} onClick={() => act(`views:${l.id}`, () => api(`/api/admin/demos/links/${l.id}`, { method: "PATCH", body: JSON.stringify({ action: "views", views: 3 }) }), "3 more views added.")} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-muted hover:bg-mist"><Eye size={13} /> +3 views</button>}
-              <button type="button" disabled={!!busy} onClick={() => { if (confirm(`Delete the link for ${l.client}? It will stop working.`)) void act(`del:${l.id}`, () => api(`/api/admin/demos/links/${l.id}`, { method: "DELETE" }), "Link deleted."); }} className="grid h-7 w-7 place-items-center rounded-full text-muted hover:bg-red-50 hover:text-red-600" aria-label="Delete link"><Trash2 size={13} /></button>
+              <button type="button" disabled={!!busy} onClick={async () => { if (await ask(`Delete the link for ${l.client}? It will stop working.`)) void act(`del:${l.id}`, () => api(`/api/admin/demos/links/${l.id}`, { method: "DELETE" }), "Link deleted."); }} className="grid h-7 w-7 place-items-center rounded-full text-muted hover:bg-red-50 hover:text-red-600" aria-label="Delete link"><Trash2 size={13} /></button>
             </>
           )}
         </div>
@@ -259,7 +260,7 @@ export default function DemoVideosManager() {
                       {v.status === "ready" && <button type="button" onClick={() => setWatch(watch === v.id ? "" : v.id)} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted hover:bg-mist"><Play size={13} /> {watch === v.id ? "Close preview" : "Watch"}</button>}
                       {!ro && v.status === "ready" && <button type="button" onClick={() => newLinkFor(v.id)} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:border-ink"><Link2 size={13} /> New link</button>}
                       {!ro && (
-                        <button type="button" disabled={!!busy} onClick={() => { if (confirm(`Delete "${v.title}" and all ${links.length} client link(s)? They will stop working.`)) void act(`delv:${v.id}`, () => api(`/api/admin/demos/videos/${v.id}`, { method: "DELETE" }), "Video deleted."); }} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-red-50 hover:text-red-600" aria-label="Delete video">
+                        <button type="button" disabled={!!busy} onClick={async () => { if (await ask(`Delete "${v.title}" and all ${links.length} client link(s)? They will stop working.`)) void act(`delv:${v.id}`, () => api(`/api/admin/demos/videos/${v.id}`, { method: "DELETE" }), "Video deleted."); }} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-red-50 hover:text-red-600" aria-label="Delete video">
                           {busy === `delv:${v.id}` ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
                         </button>
                       )}

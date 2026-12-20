@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type JSX } from "react";
 import { animate, motion } from "framer-motion";
 import type { IntroSettings, IntroStyle } from "@/lib/content";
+import { PremiumIntro, PREMIUM_LEN } from "./PremiumIntros";
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const easeInOut: [number, number, number, number] = [0.76, 0, 0.24, 1];
@@ -10,6 +11,12 @@ export const SPEED: Record<IntroSettings["speed"], number> = { fast: 0.7, normal
 
 // How long each style stays on screen before it leaves, and how long leaving takes (seconds, at normal speed).
 const TIMING: Record<IntroStyle, { hold: number; out: number }> = {
+  particles: { hold: PREMIUM_LEN.particles / 1000, out: 0.9 },
+  warp: { hold: PREMIUM_LEN.warp / 1000, out: 0.9 },
+  agency: { hold: PREMIUM_LEN.agency / 1000, out: 0.9 },
+  ripple: { hold: PREMIUM_LEN.ripple / 1000, out: 0.9 },
+  spotlight: { hold: PREMIUM_LEN.spotlight / 1000, out: 0.9 },
+  pendraw: { hold: PREMIUM_LEN.pendraw / 1000, out: 0.9 },
   logo: { hold: 1.9, out: 0.8 },
   counter: { hold: 1.7, out: 0.8 },
   letters: { hold: 1.9, out: 0.9 },
@@ -22,6 +29,12 @@ const TIMING: Record<IntroStyle, { hold: number; out: number }> = {
 export const introLength = (cfg: Pick<IntroSettings, "style" | "speed">) => (TIMING[cfg.style].hold + TIMING[cfg.style].out) * SPEED[cfg.speed];
 
 export const STYLE_INFO: Record<IntroStyle, { name: string; about: string }> = {
+  particles: { name: "Particle logo", about: "Thousands of glowing particles fly in and form the logo, then melt into it. The name gets a light sweep." },
+  warp: { name: "Hyperspace", about: "Stars rush past at warp speed, slow down, and the logo comes out of a burst of light." },
+  agency: { name: "Agency loader", about: "A big 0 to 100 counter while words change in the middle, ending on your name. Panels lift away." },
+  ripple: { name: "Ripple grid", about: "A wave of light runs across a dark grid. On exit the squares vanish from the centre out." },
+  spotlight: { name: "Spotlight text", about: "Your name, huge and in outline. A spotlight passes over it and fills it with colour." },
+  pendraw: { name: "Logo draw", about: "A pen tool cursor draws the logo point by point, clicks a colour and the logo fills in." },
   logo: { name: "Logo reveal", about: "Logo grows in with a glow, the name rises letter by letter, then the screen lifts away." },
   counter: { name: "Loading counter", about: "A big 0 to 100% counter with a progress line, then a clean wipe up." },
   letters: { name: "Big letters", about: "Huge brand letters rise one by one with an underline, then fly up." },
@@ -53,7 +66,7 @@ export default function IntroAnimation({ cfg, logo, onDone, contained = false }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cfg.style, cfg.speed]);
 
-  const bg = cfg.background || "rgb(var(--c-ink))";
+  const bg = cfg.background || "#07060b";
   const accent = cfg.accent || "rgb(var(--c-lav-400))";
   const fg = cfg.text || "#ffffff";
   const box = `${contained ? "absolute" : "fixed"} inset-0 ${contained ? "z-10" : "z-[100]"} overflow-hidden`;
@@ -285,7 +298,15 @@ function MinimalStyle({ cfg, logo, s, out, outDur, bg, fg, box, contained }: P) 
   );
 }
 
+const Premium = (p: P) => <PremiumIntro cfg={p.cfg} logo={p.logo} s={p.s} bg={p.bg} accent={p.accent} fg={p.fg} box={p.box} contained={p.contained} />;
+
 const STYLES: Record<IntroStyle, (p: P) => JSX.Element> = {
+  particles: Premium,
+  warp: Premium,
+  agency: Premium,
+  ripple: Premium,
+  spotlight: Premium,
+  pendraw: Premium,
   logo: LogoStyle,
   counter: CounterStyle,
   letters: LettersStyle,
@@ -297,5 +318,5 @@ const STYLES: Record<IntroStyle, (p: P) => JSX.Element> = {
 };
 
 // The colour the screen starts with, for the plain cover shown before the page loads.
-export const introBackground = (cfg: Pick<IntroSettings, "background" | "style">) => cfg.background || "rgb(var(--c-ink))";
+export const introBackground = (cfg: Pick<IntroSettings, "background" | "style">) => cfg.background || "#07060b";
 export const useStyleList = () => useMemo(() => Object.entries(STYLE_INFO) as [IntroStyle, { name: string; about: string }][], []);

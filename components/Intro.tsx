@@ -69,7 +69,7 @@ export function IntroCover({ cfg: raw }: { cfg?: Partial<IntroSettings> }) {
   const script = `(function(){try{var r=${rules};if(!r.enabled||window.self!==window.top)return;if(r.pages==="home"&&location.pathname!=="/")return;if(r.when==="session"&&sessionStorage.getItem("${SEEN_KEY}"))return;if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;var c=document.getElementById("${COVER_ID}");if(c)c.style.display="block"}catch(e){}})()`;
   return (
     <>
-      <div id={COVER_ID} suppressHydrationWarning aria-hidden style={{ display: "none", background: cfg.background || "rgb(var(--c-ink))" }} className="fixed inset-0 z-[99]" />
+      <div id={COVER_ID} suppressHydrationWarning aria-hidden style={{ display: "none", background: cfg.background || "#07060b" }} className="fixed inset-0 z-[99]" />
       <script dangerouslySetInnerHTML={{ __html: script }} />
     </>
   );

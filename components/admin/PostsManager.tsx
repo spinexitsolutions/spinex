@@ -18,6 +18,7 @@ import { TagInput } from "./fields";
 import MediaLibrary from "./MediaLibrary";
 import Modal from "./Modal";
 import { SITE_URL } from "@/lib/site";
+import { ask } from "./toast";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -241,7 +242,7 @@ function PostEditor({ initial, onBack, onDirtyChange, readOnly = false }: { init
 
   const remove = async () => {
     if (!post.id) return onBack();
-    if (!confirm("Delete this post? This can't be undone.")) return;
+    if (!(await ask("Delete this post? This can't be undone."))) return;
     setError("");
     try {
       await api(`/api/admin/posts/${post.id}`, { method: "DELETE" });
@@ -283,7 +284,7 @@ function PostEditor({ initial, onBack, onDirtyChange, readOnly = false }: { init
   return (
     <div className="space-y-5">
       <div className="sticky top-[73px] z-10 -mx-5 flex flex-wrap items-center gap-2 border-b border-line bg-mist/95 px-5 py-3 backdrop-blur sm:-mx-8 sm:px-8">
-        <button onClick={() => { if (!dirty || confirm("Leave without saving your changes?")) onBack(); }} className="btn-ghost bg-white px-4 py-2 text-sm"><ArrowLeft size={15} /> All posts</button>
+        <button onClick={async () => { if (!dirty || (await ask("Leave without saving your changes?", { ok: "Leave", danger: true }))) onBack(); }} className="btn-ghost bg-white px-4 py-2 text-sm"><ArrowLeft size={15} /> All posts</button>
         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${isScheduled(post) ? "bg-amber-50 text-amber-800" : post.status === "published" ? "bg-emerald-50 text-emerald-800" : "bg-white text-muted"}`}>{isScheduled(post) ? `Scheduled for ${formatDate(post.publishedAt)}` : post.status === "published" ? "Published" : "Draft"}</span>
         {dirty && <span className="text-xs text-muted">Unsaved changes</span>}
         <AnimatePresence>{msg && <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-sm font-medium text-emerald-700" role="status">{msg}</motion.span>}</AnimatePresence>

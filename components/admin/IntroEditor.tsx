@@ -156,7 +156,7 @@ export default function IntroEditor({ value, onChange, cursor, onCursor, site, l
             {INTRO_STYLES.map((id) => (
               <button type="button" key={id} data-style={id} onClick={() => { set({ style: id }); replay(); }}
                 className={`rounded-2xl border p-3.5 text-left transition ${v.style === id ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>
-                <span className="block font-semibold">{STYLE_INFO[id].name}</span>
+                <span className="flex items-center gap-2 font-semibold">{STYLE_INFO[id].name}{["particles", "warp", "agency", "ripple", "spotlight", "pendraw"].includes(id) && <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${v.style === id ? "bg-white/15 text-white" : "bg-lav-100 text-lav-700"}`}>New</span>}</span>
                 <span className={`mt-0.5 block text-xs ${v.style === id ? "text-white/70" : "text-muted"}`}>{STYLE_INFO[id].about}</span>
               </button>
             ))}
@@ -382,7 +382,7 @@ export default function IntroEditor({ value, onChange, cursor, onCursor, site, l
 }
 
 function TransitionDemo({ kind, cfg, logo }: { kind: PageTransition; cfg: IntroSettings; logo: string }) {
-  const bg = cfg.background || "rgb(var(--c-ink))";
+  const bg = cfg.background || "#07060b";
   const accent = cfg.accent || "rgb(var(--c-lav-400))";
   const e: [number, number, number, number] = [0.76, 0, 0.24, 1];
   if (kind === "none") return null;

@@ -11,6 +11,7 @@ import LeadFollowupsSetup from "./LeadFollowupsSetup";
 import { useLive } from "./live";
 import { AddLeadForm, WaPicker, WaQuick } from "./LeadTools";
 import { checkPhone } from "@/lib/phone";
+import { notifyError, ask } from "./toast";
 
 const badge: Record<LeadStatus, string> = {
   new: "bg-lav-600 text-white",
@@ -470,7 +471,7 @@ function LeadDetail({ lead, team, myId, readOnly, onSave, onDelete, startLost = 
       const d = await api<{ id: string }>("/api/admin/billing", { method: "POST", body: JSON.stringify({ type: "quote", leadId: lead.id }) });
       window.location.href = `/admin/billing/${d.id}`;
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Couldn't make the quotation.");
+      notifyError(e instanceof Error ? e.message : "Couldn't make the quotation.");
       setMaking(false);
     }
   };
@@ -670,7 +671,7 @@ function History({ lead, readOnly, onLead }: { lead: Lead; readOnly: boolean; on
     }
   };
   const remove = async (entryId: string) => {
-    if (!confirm("Remove this entry from the history?")) return;
+    if (!(await ask("Remove this entry from the history?"))) return;
     try {
       onLead(await api<Lead>(`/api/admin/leads/${lead.id}`, { method: "POST", body: JSON.stringify({ action: "unlog", entryId }) }));
     } catch (e) {

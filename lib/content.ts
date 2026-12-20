@@ -133,7 +133,7 @@ export const defaultProcessExtras: ProcessExtras = {
   ctaLink: "/contact",
 };
 // Opening animation of the website (and the short transition between pages), set in Admin → Intro animation.
-export const INTRO_STYLES = ["logo", "counter", "letters", "split", "circle", "typing", "stripes", "minimal"] as const;
+export const INTRO_STYLES = ["particles", "warp", "agency", "ripple", "spotlight", "pendraw", "logo", "counter", "letters", "split", "circle", "typing", "stripes", "minimal"] as const;
 export type IntroStyle = (typeof INTRO_STYLES)[number];
 export const PAGE_TRANSITIONS = ["none", "fade", "curtain", "wipe", "logo"] as const;
 export type PageTransition = (typeof PAGE_TRANSITIONS)[number];

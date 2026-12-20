@@ -6,6 +6,7 @@ import { INDIAN_STATES, computeTotals, defaultProfile, docTitle, inr, statusLabe
 import ImageField from "./ImageField";
 import { MonthlyBills, PaymentRemindersCard } from "./RecurringBills";
 import { useLive } from "./live";
+import { notifyError } from "./toast";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -75,7 +76,7 @@ export default function BillingManager({ canEditProfile, readOnly = false }: { c
       const d = await api<BillDoc>("/api/admin/billing", { method: "POST", body: JSON.stringify({ type }) });
       window.location.href = `/admin/billing/${d.id}`;
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Couldn't create.");
+      notifyError(e instanceof Error ? e.message : "Couldn't create.");
       setCreating("");
     }
   };

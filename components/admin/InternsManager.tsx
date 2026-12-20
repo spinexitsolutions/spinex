@@ -7,6 +7,7 @@ import { LetterTypePicker } from "./LettersManager";
 import { STATUSES, statusLabel, blankIntern, parseApplication, formatDate, type Intern, type Status } from "@/lib/interns";
 import { useContent } from "../ContentProvider";
 import { useLive } from "./live";
+import { notifyError, ask } from "./toast";
 
 const badge: Record<Status, string> = {
   applied: "bg-mist text-ink",
@@ -69,7 +70,7 @@ export default function InternsManager({ mode, readOnly = false }: { mode: "inte
 
   const changeStatus = async (i: Intern, status: Status) => {
     const canMail = !!i.email && (status === "selected" || status === "rejected");
-    const notify = canMail && confirm(`Email ${i.name || "this person"} that they were ${status === "selected" ? (i.kind === "job" ? "shortlisted" : "selected") : "not selected"}?\n\nOK = change status and send email\nCancel = change status only`);
+    const notify = canMail && (await ask(`Email ${i.name || "this person"} that they were ${status === "selected" ? (i.kind === "job" ? "shortlisted" : "selected") : "not selected"}?`, { ok: "Send email", cancel: "Status only", danger: false }));
     replace({ ...i, status });
     try {
       const saved = await api<Intern & { emailed?: boolean }>(`/api/admin/interns/${i.id}`, { method: "PATCH", body: JSON.stringify({ status, notify }) });
@@ -82,7 +83,7 @@ export default function InternsManager({ mode, readOnly = false }: { mode: "inte
   };
 
   const del = async (i: Intern) => {
-    if (!confirm(`Delete ${i.name || "this intern"}? Their resume is deleted too. This can't be undone.`)) return;
+    if (!(await ask(`Delete ${i.name || "this intern"}? Their resume is deleted too. This can't be undone.`))) return;
     setBusy(i.id);
     try {
       await api(`/api/admin/interns/${i.id}`, { method: "DELETE" });
@@ -101,12 +102,12 @@ export default function InternsManager({ mode, readOnly = false }: { mode: "inte
       window.location.href = `/admin/certificate/${i.id}`;
       return;
     }
-    const notify = !!i.email && confirm(`Issue the certificate for ${i.name}?\n\nOK = issue and email them\nCancel = issue without email`);
+    const notify = !!i.email && (await ask(`Issue the certificate for ${i.name}? Choose whether to email it to them too.`, { ok: "Issue and email", cancel: "Issue without email", danger: false }));
     setBusy(i.id);
     try {
       const updated = await api<Intern & { emailed?: boolean }>(`/api/admin/interns/${i.id}/certificate`, { method: "POST", body: JSON.stringify({ notify }) });
       replace(updated);
-      if (notify && !updated.emailed) alert(`Certificate ${updated.certId} issued, but the email couldn't be sent. Check email settings.`);
+      if (notify && !updated.emailed) notifyError(`Certificate ${updated.certId} issued`, "But the email couldn't be sent. Check email settings.");
       window.location.href = `/admin/certificate/${updated.id}`;
     } catch (e) {
       flash(e instanceof Error ? e.message : "Couldn't issue certificate.");

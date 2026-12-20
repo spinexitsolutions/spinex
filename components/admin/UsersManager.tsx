@@ -5,6 +5,7 @@ import { KeyRound, Loader2, Plus, ShieldCheck, SlidersHorizontal, Trash2, UserRo
 import { AREAS, ROLES, ROLE_ACCESS, roleHelp, roleLabel, sameAccess, type Access, type Level, type Role } from "@/lib/roles";
 import type { AdminUser } from "@/lib/users";
 import Modal from "./Modal";
+import { ask } from "./toast";
 
 const SHORT: Partial<Record<(typeof AREAS)[number]["id"], string>> = {
   leads: "Leads", billing: "Invoices", billingDetails: "Bank and GST details", clients: "Client portal", content: "Website", blog: "Blog", media: "Images",
@@ -84,14 +85,14 @@ export default function UsersManager() {
                   {u.active ? "Active" : "Blocked"}
                 </button>
                 {u.twoStep ? (
-                  <button onClick={() => { if (confirm(`Turn off two-step login for ${u.name}? Do this only if they lost their phone and backup codes. They can turn it on again from My account.`)) patch(u, { reset2fa: true }); }} title="Two-step login is on. Click to turn it off (lost phone)." className="min-h-10 rounded-full bg-emerald-50 px-3 text-sm font-medium text-emerald-800">2-step on</button>
+                  <button onClick={async () => { if (await ask(`Turn off two-step login for ${u.name}? Do this only if they lost their phone and backup codes. They can turn it on again from My account.`)) patch(u, { reset2fa: true }); }} title="Two-step login is on. Click to turn it off (lost phone)." className="min-h-10 rounded-full bg-emerald-50 px-3 text-sm font-medium text-emerald-800">2-step on</button>
                 ) : (
                   <span title="This member hasn't turned on two-step login yet (My account)" className="min-h-10 rounded-full bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-800">2-step off</span>
                 )}
                 <button onClick={() => setResetFor(u)} aria-label="Reset password" title="Reset password" className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-mist hover:text-ink"><KeyRound size={16} /></button>
                 <button
                   onClick={async () => {
-                    if (!confirm(`Remove ${u.name}? They won't be able to log in.`)) return;
+                    if (!(await ask(`Remove ${u.name}? They won't be able to log in.`))) return;
                     try {
                       await api(`/api/admin/users/${u.id}`, { method: "DELETE" });
                       setError("");
