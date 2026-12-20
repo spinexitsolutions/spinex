@@ -14,6 +14,7 @@ import { SERVICE_ANIMS } from "@/lib/service-anims";
 import { FAQ_HELP, defaultContent, defaultMobileBar, defaultProcessExtras, mergeContent, LATER_SERVICES, PROJECT_DISPLAYS, type MobileBar, type ProcessExtras, type SiteContent, voiceSettings } from "@/lib/content";
 import { ListEditor, ObjectEditor, uid } from "./fields";
 import { AskHost, Toaster, notify, splitMessage, ask } from "./toast";
+import { AREA_ICON, Ph } from "./ph-icons";
 import InternsManager from "./InternsManager";
 import LeadsManager from "./LeadsManager";
 import MediaLibrary, { MediaDeleteContext } from "./MediaLibrary";
@@ -249,7 +250,6 @@ function AdminShell() {
   const [hub, setHub] = useState<string | null>(null);
   // Sidebar: which section's dropdown is open, which show all their entries, the slim (icons only) mode and your menu.
   const [openArea, setOpenArea] = useState<string | null>(null);
-  const [moreOpen, setMoreOpen] = useState<Record<string, boolean>>({});
   const [slim, setSlimState] = useState(false);
   useEffect(() => { try { setSlimState(localStorage.getItem("spinex-admin-slim") === "on"); } catch {} }, []);
   const setSlim = (on: boolean) => { setSlimState(on); try { localStorage.setItem("spinex-admin-slim", on ? "on" : "off"); } catch {} };
@@ -536,16 +536,16 @@ function AdminShell() {
             {draft.brand.logo ? <img src={draft.brand.logo} alt="" className="h-[22px] w-[22px] object-contain" /> : <span className="text-sm font-bold text-white">S</span>}
           </span>
           <p className={`truncate font-display text-[15px] font-semibold tracking-tight ${slim ? "lg:hidden" : ""}`}>{(draft.brand.name || "Spinex").split(" ")[0]} <span className="text-lav-600">Admin</span></p>
-          <button type="button" onClick={() => setSlim(!slim)} className={`ml-auto hidden h-8 w-8 place-items-center rounded-lg text-muted hover:bg-ink/5 hover:text-ink lg:grid ${slim ? "lg:hidden" : ""}`} aria-label="Collapse the menu" title="Collapse the menu" data-admin-collapse><PanelLeft size={17} /></button>
-          <button onClick={() => setNav(false)} className="ml-auto grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-ink/5 lg:hidden" aria-label="Close menu"><X size={18} /></button>
+          <button type="button" onClick={() => setSlim(!slim)} className={`ml-auto hidden h-8 w-8 place-items-center rounded-lg text-muted hover:bg-ink/5 hover:text-ink lg:grid ${slim ? "lg:hidden" : ""}`} aria-label="Collapse the menu" title="Collapse the menu" data-admin-collapse><Ph name="sidebar-simple" size={18} /></button>
+          <button onClick={() => setNav(false)} className="ml-auto grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-ink/5 lg:hidden" aria-label="Close menu"><Ph name="x" size={17} /></button>
         </div>
         {slim ? (
-          <button type="button" onClick={() => { setSlim(false); setTimeout(() => (document.querySelector("[data-admin-find]") as HTMLInputElement | null)?.focus(), 320); }} className="mx-auto mb-2 hidden h-10 w-10 place-items-center rounded-xl text-muted hover:bg-ink/5 hover:text-ink lg:grid" aria-label="Search"><Search size={17} /></button>
+          <button type="button" onClick={() => { setSlim(false); setTimeout(() => (document.querySelector("[data-admin-find]") as HTMLInputElement | null)?.focus(), 320); }} className="mx-auto mb-2 hidden h-10 w-10 place-items-center rounded-xl text-muted hover:bg-ink/5 hover:text-ink lg:grid" aria-label="Search"><Ph name="magnifying-glass" size={17} /></button>
         ) : null}
         <div className={`relative mx-3 mb-1.5 ${slim ? "lg:hidden" : ""}`}>
-          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <Ph name="magnifying-glass" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find anything…" aria-label="Search the admin" data-admin-find
-            className="h-[38px] w-full rounded-xl border border-line bg-white pl-9 pr-14 text-[13px] text-ink outline-none transition placeholder:text-muted focus:border-lav-300 focus:ring-4 focus:ring-lav-100" />
+            className="h-10 w-full rounded-xl border border-ink/[0.08] bg-white/70 pl-9 pr-14 text-[13.5px] text-ink outline-none transition placeholder:text-muted focus:border-lav-300 focus:ring-4 focus:ring-lav-100" />
           <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-md border border-line bg-mist px-1.5 py-px font-sans text-[10.5px] text-muted">Ctrl K</kbd>
         </div>
         <nav className={`flex-1 overflow-y-auto pb-2 [scrollbar-width:thin] ${slim ? "px-2.5 lg:px-3" : "px-2.5"}`} aria-label="Admin sections">
@@ -571,40 +571,35 @@ function AdminShell() {
               const isOpen = !single && !slim && openArea === a.id;
               const total = every.reduce((n, x) => n + badgeOf(x.id), 0);
               const newHead = a.head && a.head !== AREAS[i - 1]?.head;
-              const curIdx = items.findIndex((x) => x.id === section);
-              const showAll = moreOpen[a.id] || curIdx >= 4 || items.length <= 5;
-              const shown = showAll ? items : items.slice(0, 4);
+              const shown = items;
               const raised = single && here;
               return (
                 <div key={a.id}>
                   {newHead && (slim ? <div className="mx-3 my-2.5 hidden h-px bg-line lg:block" /> : null)}
-                  {newHead && <p className={`px-2.5 pb-1.5 pt-4 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted/80 ${slim ? "lg:hidden" : ""}`}>{a.head}</p>}
+                  {newHead && <p className={`px-2.5 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted/80 ${slim ? "lg:hidden" : ""}`}>{a.head}</p>}
                   <button type="button" data-admin-nav={a.id} aria-expanded={single ? undefined : isOpen} title={slim ? a.label : undefined}
                     onClick={() => {
                       if (single) { open(every[0].id); setNav(false); return; }
                       if (slim) { setSlim(false); setOpenArea(a.id); return; }
                       setOpenArea(isOpen ? null : a.id);
                     }}
-                    className={`relative my-px flex h-10 w-full items-center gap-2.5 rounded-xl px-2 text-left text-[13.5px] font-medium transition ${raised ? "bg-white text-ink shadow-[0_0_0_1px_rgba(20,16,40,0.06),0_1px_2px_rgba(20,16,40,0.06),0_6px_18px_-10px_rgba(30,20,70,0.3)]" : here || isOpen ? "text-ink hover:bg-ink/[0.03]" : "text-ink/70 hover:bg-ink/[0.03] hover:text-ink"} ${slim ? "lg:justify-center lg:px-0" : ""}`}>
-                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg transition ${raised ? "bg-gradient-to-br from-lav-500 to-lav-700 text-white shadow-[0_6px_14px_-6px_rgb(var(--c-lav-600))]" : here ? "bg-lav-100 text-lav-700" : "bg-ink/[0.045] text-ink/65"}`}><a.Icon size={15} /></span>
+                    className={`relative my-px flex h-10 w-full items-center gap-3 rounded-xl px-2 text-left text-[14px] font-medium transition-colors duration-200 ${raised ? "bg-white text-ink shadow-[0_0_0_1px_rgba(20,16,40,0.06),0_1px_2px_rgba(20,16,40,0.06),0_6px_18px_-10px_rgba(30,20,70,0.3)]" : isOpen ? "bg-ink/[0.03] text-ink" : here ? "text-ink hover:bg-ink/[0.03]" : "text-ink/70 hover:bg-ink/[0.03] hover:text-ink"} ${slim ? "lg:justify-center lg:px-0" : ""}`}>
+                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg transition ${raised ? "bg-gradient-to-br from-lav-500 to-lav-700 text-white shadow-[0_6px_14px_-6px_rgb(var(--c-lav-600))]" : here ? "bg-lav-100 text-lav-700" : "bg-ink/[0.045] text-ink/65"}`}><Ph name={AREA_ICON[a.id] ?? "squares-four"} size={16} /></span>
                     <span className={`min-w-0 flex-1 truncate ${slim ? "lg:hidden" : ""}`}>{a.label}</span>
                     {total > 0 && !isOpen && <span className={`h-1.5 w-1.5 shrink-0 rounded-full bg-lav-600 ${slim ? "lg:absolute lg:right-2.5 lg:top-2" : ""}`} title={`${total} new`} />}
-                    {!single && <ChevronDown size={15} className={`shrink-0 text-muted/70 transition-transform duration-200 ${isOpen ? "" : "-rotate-90"} ${slim ? "lg:hidden" : ""}`} />}
+                    {!single && <Ph name="caret-down" size={14} className={`text-muted/70 transition-transform duration-200 ${isOpen ? "" : "-rotate-90"} ${slim ? "lg:hidden" : ""}`} />}
                   </button>
                   <AnimatePresence initial={false}>
                     {isOpen && (
                       <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
-                        <div className="flex flex-col pb-1.5 pl-[46px] pt-0.5">
+                        <div className="relative mb-1.5 ml-[23px] mt-0.5 flex flex-col gap-px border-l border-ink/[0.09] pl-3">
                           {shown.map((x) => (
                             <button key={x.id} type="button" data-admin-nav={x.id} onClick={() => { open(x.id); setNav(false); }}
-                              className={`-ml-2.5 flex h-[33px] items-center gap-2 rounded-lg px-2.5 text-left text-[13px] transition ${section === x.id && !hub ? "bg-lav-600/[0.07] font-semibold text-ink" : "text-ink/60 hover:bg-ink/[0.03] hover:text-ink"}`}>
+                              className={`relative flex h-8 items-center gap-2 rounded-lg px-2.5 text-left text-[13.5px] transition-colors ${section === x.id && !hub ? "bg-lav-600/[0.08] font-semibold text-ink before:absolute before:-left-[13px] before:top-1.5 before:bottom-1.5 before:w-[2px] before:rounded-full before:bg-lav-600" : "text-ink/65 hover:bg-ink/[0.04] hover:text-ink"}`}>
                               <span className="min-w-0 flex-1 truncate">{x.label}</span>
                               {badgeOf(x.id) > 0 && <span title={`${badgeOf(x.id)} ${badgeTitle[x.id] ?? "new"}`} className="rounded-full bg-lav-600 px-1.5 text-[10.5px] font-semibold tabular-nums text-white">{badgeOf(x.id)}</span>}
                             </button>
                           ))}
-                          {!showAll && (
-                            <button type="button" onClick={() => setMoreOpen({ ...moreOpen, [a.id]: true })} className="-ml-2.5 flex h-[31px] items-center rounded-lg px-2.5 text-left text-[12.5px] font-semibold text-lav-700 hover:bg-lav-600/[0.06]">More ({items.length - 4})</button>
-                          )}
                         </div>
                       </motion.div>
                     )}
@@ -621,11 +616,11 @@ function AdminShell() {
               <motion.div initial={{ opacity: 0, y: 6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }} transition={{ duration: 0.16 }}
                 className={`absolute bottom-[calc(100%+6px)] z-10 rounded-2xl bg-white p-1.5 shadow-[0_0_0_1px_rgba(20,16,40,0.07),0_18px_40px_-14px_rgba(30,20,70,0.35)] ${slim ? "left-2.5 w-[230px]" : "inset-x-2.5"}`} data-admin-me-menu>
                 <p className="truncate px-2.5 pb-1.5 pt-1 text-[11.5px] text-muted">{me?.email}</p>
-                <a href="/" target="_blank" rel="noopener" data-admin-site className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-ink/80 hover:bg-ink/[0.04]"><ExternalLink size={15} className="text-muted" /> View website</a>
+                <a href="/" target="_blank" rel="noopener" data-admin-site className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-ink/80 hover:bg-ink/[0.04]"><Ph name="arrow-square-out" size={16} className="text-muted" /> View website</a>
                 {me && can(me, "leads", "view") && <LeadAlertToggle />}
-                <a href="/api/admin/guide" target="_blank" rel="noopener" data-admin-guide className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-ink/80 hover:bg-ink/[0.04]"><LifeBuoy size={15} className="text-muted" /> Help guide (PDF)</a>
+                <a href="/api/admin/guide" target="_blank" rel="noopener" data-admin-guide className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-ink/80 hover:bg-ink/[0.04]"><Ph name="lifebuoy" size={16} className="text-muted" /> Help guide (PDF)</a>
                 <div className="my-1 h-px bg-line" />
-                <button type="button" onClick={logout} data-admin-logout className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-semibold text-red-600 hover:bg-red-50"><LogOut size={15} /> Log out</button>
+                <button type="button" onClick={logout} data-admin-logout className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-semibold text-red-600 hover:bg-red-50"><Ph name="sign-out" size={16} /> Log out</button>
               </motion.div>
             )}
           </AnimatePresence>
@@ -638,9 +633,9 @@ function AdminShell() {
               <span className="block truncate text-[13px] font-semibold leading-tight">{me?.name ?? "Admin"}</span>
               <span className="block truncate text-[11.5px] text-muted">{me ? roleLabel[me.role] : ""}</span>
             </span>
-            <ChevronUp size={15} className={`shrink-0 text-muted transition-transform ${meOpen ? "" : "rotate-180"} ${slim ? "lg:hidden" : ""}`} />
+            <Ph name="caret-up" size={14} className={`text-muted transition-transform ${meOpen ? "" : "rotate-180"} ${slim ? "lg:hidden" : ""}`} />
           </button>
-          {slim && <button type="button" onClick={() => setSlim(false)} className="mt-1 hidden h-9 w-full place-items-center rounded-xl text-muted hover:bg-ink/[0.04] hover:text-ink lg:grid" aria-label="Expand the menu" title="Expand the menu"><PanelLeft size={16} /></button>}
+          {slim && <button type="button" onClick={() => setSlim(false)} className="mt-1 hidden h-9 w-full place-items-center rounded-xl text-muted hover:bg-ink/[0.04] hover:text-ink lg:grid" aria-label="Expand the menu" title="Expand the menu"><Ph name="sidebar-simple" size={17} /></button>}
         </div>
       </aside>
       {nav && <div className="fixed inset-0 z-30 bg-ink/50 lg:hidden" onClick={() => setNav(false)} />}
@@ -1566,7 +1561,7 @@ function LeadAlertToggle() {
     <button type="button" onClick={flip} data-lead-alert={on ? "on" : "off"} aria-pressed={on}
       title="Plays a sound and shows a notification when a new lead arrives while the admin is open"
       className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium text-ink/80 hover:bg-ink/[0.04]">
-      {on ? <Bell size={15} className="text-lav-600" /> : <BellOff size={15} className="text-muted" />}
+      {on ? <Ph name="bell-simple" size={16} className="text-lav-600" /> : <Ph name="bell-simple-slash" size={16} className="text-muted" />}
       <span className="flex-1">New-lead sound</span>
       <span className={`relative h-[18px] w-8 rounded-full transition ${on ? "bg-lav-600" : "bg-line"}`}><span className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow transition-all ${on ? "left-[16px]" : "left-[2px]"}`} /></span>
     </button>
