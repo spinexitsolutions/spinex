@@ -125,7 +125,7 @@ export default async function ProjectPage(props: Props) {
 
       {/* Key results */}
       {results.length > 0 && (
-        <section className="bg-ink py-14 text-white">
+        <section className="bg-night py-14 text-white">
           <div className="container-x grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {results.slice(0, 4).map((r) => {
               const { label, value } = splitResult(r);

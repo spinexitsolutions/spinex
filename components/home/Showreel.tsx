@@ -82,7 +82,7 @@ function ShowreelInner() {
   };
 
   return (
-    <section ref={ref} className="relative overflow-hidden bg-ink py-16 text-center text-white sm:py-28" aria-label={title.replace(/\*/g, "")} data-showreel-section>
+    <section ref={ref} className="relative overflow-hidden bg-night py-16 text-center text-white sm:py-28" aria-label={title.replace(/\*/g, "")} data-showreel-section>
       <div aria-hidden className="pointer-events-none absolute left-1/2 top-[58%] h-[700px] w-[1100px] max-w-[160vw] -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,rgba(110,89,217,0.45),transparent)]" />
       <div className="container-x relative">
         {eyebrow && <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-lav-300 sm:text-[13px]">{eyebrow}</p>}

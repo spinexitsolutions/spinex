@@ -22,7 +22,7 @@ export default function Faq() {
           <SplitHeading key={content.sections.faq.heading} text={content.sections.faq.heading} className="h-display text-4xl sm:text-6xl" />
           {sec.intro && <p className="mt-6 max-w-sm text-lg text-muted">{sec.intro}</p>}
           {help.title && (
-            <div className="relative mt-9 max-w-md overflow-hidden rounded-[26px] bg-ink p-6 text-white sm:p-7" data-faq-help>
+            <div className="relative mt-9 max-w-md overflow-hidden rounded-[26px] bg-night p-6 text-white sm:p-7" data-faq-help>
               <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full bg-[radial-gradient(circle,rgba(110,89,217,0.5),transparent_65%)]" />
               <h3 className="relative font-display text-xl font-semibold tracking-tight sm:text-2xl">{help.title}</h3>
               {help.text && <p className="relative mt-2 text-[15px] leading-relaxed text-white/65">{help.text}</p>}

@@ -99,7 +99,7 @@ export default function SeoText({ content }: { content: SiteContent }) {
           )}
 
           <Reveal delay={0.1} className="h-full">
-            <div className="relative h-full overflow-hidden rounded-[28px] bg-ink p-7 text-white sm:p-10">
+            <div className="relative h-full overflow-hidden rounded-[28px] bg-night p-7 text-white sm:p-10">
               <div aria-hidden className="pointer-events-none absolute -bottom-24 -right-24 h-64 w-64 rounded-full bg-lav-600/30 blur-3xl" />
               <h3 className="relative font-display text-2xl font-semibold tracking-tight sm:text-3xl">Wherever you are in India</h3>
               <p className="relative mt-2 text-white/60">Our team is in Jaipur. Our clients are all over the country.</p>

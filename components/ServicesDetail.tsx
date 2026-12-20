@@ -74,7 +74,7 @@ const COMBOS = [
 function Combos() {
   return (
     <div className="container-x pt-16 sm:pt-24">
-      <div className="relative grid gap-8 overflow-hidden rounded-[32px] bg-ink p-8 text-white sm:p-10 lg:grid-cols-[1fr_1.4fr]">
+      <div className="relative grid gap-8 overflow-hidden rounded-[32px] bg-night p-8 text-white sm:p-10 lg:grid-cols-[1fr_1.4fr]">
         <div aria-hidden className="pointer-events-none absolute -right-20 -top-28 h-[320px] w-[520px] rounded-full bg-lav-600/50 blur-[110px]" />
         <div className="relative">
           <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-lav-300">Popular combos</p>
@@ -108,7 +108,7 @@ function Card({ s, wide, span, delay }: { s: Service; wide: boolean; span: strin
       transition={{ duration: 0.7, ease, delay }}
       className={`group flex scroll-mt-28 flex-col rounded-[28px] border border-line bg-white p-3 transition hover:border-lav-300 hover:shadow-[0_24px_60px_-30px_rgba(87,69,181,0.45)] ${span}`}
     >
-      <Link href={href} aria-label={s.title} className={`svc-stage relative block overflow-hidden rounded-[22px] bg-ink bg-[radial-gradient(80%_90%_at_50%_15%,rgba(110,89,217,0.42),transparent)] text-white ${wide ? "h-[230px] sm:h-[290px]" : "h-[230px]"}`}>
+      <Link href={href} aria-label={s.title} className={`svc-stage relative block overflow-hidden rounded-[22px] bg-night bg-[radial-gradient(80%_90%_at_50%_15%,rgba(110,89,217,0.42),transparent)] text-white ${wide ? "h-[230px] sm:h-[290px]" : "h-[230px]"}`}>
         <span aria-hidden className="pointer-events-none absolute inset-0 [background-image:radial-gradient(rgba(255,255,255,.07)_1px,transparent_1px)] [background-size:18px_18px]" />
         {s.badge && <span className="absolute left-4 top-4 z-10 rounded-full bg-[#f0abfc] px-2.5 py-0.5 text-[11px] font-bold text-[#3b0a45]">{s.badge}</span>}
         <span aria-hidden className={`absolute left-1/2 top-1/2 h-[124px] w-[260px] -translate-x-1/2 -translate-y-1/2 transition-transform duration-500 group-hover:scale-[1.04] ${wide ? "scale-[1.45] sm:scale-[1.75]" : "scale-[1.45]"}`}>

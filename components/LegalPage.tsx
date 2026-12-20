@@ -40,7 +40,7 @@ export default function LegalPage({ slug }: { slug: keyof typeof legalDocs }) {
 
   return (
     <>
-      <section className="relative overflow-hidden bg-ink pb-14 pt-36 text-white sm:pb-20 sm:pt-44 grain">
+      <section className="relative overflow-hidden bg-night pb-14 pt-36 text-white sm:pb-20 sm:pt-44 grain">
         <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 h-[480px] w-[480px] rounded-full bg-lav-600/25 blur-[130px]" />
         <div className="container-x relative max-w-4xl">
           <nav aria-label="Breadcrumb">

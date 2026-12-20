@@ -118,7 +118,7 @@ export default function Process() {
           </div>
 
           {/* Detail panel */}
-          <div id="process-panel" role="tabpanel" className="mt-4 min-h-[340px] overflow-hidden rounded-[28px] bg-ink text-white">
+          <div id="process-panel" role="tabpanel" className="mt-4 min-h-[340px] overflow-hidden rounded-[28px] bg-night text-white">
             {/* A fresh panel for each step (no exit wait), so it is never left empty while switching. */}
               <motion.div
                 key={step.id}

@@ -11,7 +11,7 @@ export default function ErrorView({ error, reset, home = "/", homeLabel = "Go to
   }, [error]);
 
   return (
-    <section className="grid min-h-[80vh] place-items-center bg-ink px-6 py-20 text-center text-white">
+    <section className="grid min-h-[80vh] place-items-center bg-night px-6 py-20 text-center text-white">
       <div className="max-w-lg">
         <p className="h-display text-[6rem] leading-none text-lav-300 sm:text-[8rem]">Oops</p>
         <h1 className="mt-4 font-display text-3xl font-semibold">Something went wrong on our side.</h1>

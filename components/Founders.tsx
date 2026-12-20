@@ -26,7 +26,7 @@ export default function Founders() {
   if (!f?.show || !people.length) return null;
 
   return (
-    <section className="relative overflow-hidden bg-ink py-20 text-white sm:py-24" aria-label={f.heading || "The people behind Spinex"} data-founders>
+    <section className="relative overflow-hidden bg-night py-20 text-white sm:py-24" aria-label={f.heading || "The people behind Spinex"} data-founders>
       <div aria-hidden className="pointer-events-none absolute -left-40 top-0 h-[480px] w-[480px] rounded-full bg-lav-600/25 blur-[120px]" />
       <div aria-hidden className="pointer-events-none absolute -right-40 bottom-0 h-[420px] w-[420px] rounded-full bg-[#c56ad8]/15 blur-[120px]" />
       <div className="container-x relative">

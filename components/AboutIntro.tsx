@@ -42,7 +42,7 @@ export default function AboutIntro() {
             <Reveal delay={0.1}><p className="text-lg leading-relaxed text-muted sm:text-[19px] sm:leading-[1.75]">{content.about.body}</p></Reveal>
             {content.about.philosophy && (
               <Reveal delay={0.2}>
-                <div className="relative overflow-hidden rounded-[28px] bg-ink p-8 text-white sm:p-10">
+                <div className="relative overflow-hidden rounded-[28px] bg-night p-8 text-white sm:p-10">
                   <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-[260px] w-[320px] rounded-full bg-lav-600/50 blur-[90px]" />
                   <span aria-hidden className="relative block h-9 font-display text-7xl font-semibold leading-[0.8] text-lav-400">&ldquo;</span>
                   <p className="relative text-xl leading-relaxed sm:text-[22px]">{content.about.philosophy}</p>
@@ -71,7 +71,7 @@ export default function AboutIntro() {
         </div>
       </section>
 
-      <section className="bg-ink py-24 text-white sm:py-32">
+      <section className="bg-night py-24 text-white sm:py-32">
         <div className="container-x">
           <SplitHeading text="What we hold ourselves to." className="h-display mb-14 max-w-2xl text-4xl sm:text-6xl" />
           <div className="grid gap-px overflow-hidden rounded-[28px] bg-white/10 sm:grid-cols-2">
@@ -82,7 +82,7 @@ export default function AboutIntro() {
                 whileInView={{ opacity: 1 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1, duration: 0.6 }}
-                className="group bg-ink p-8 transition-colors duration-500 hover:bg-ink-2 sm:p-10"
+                className="group bg-night p-8 transition-colors duration-500 hover:bg-[#100d18] sm:p-10"
               >
                 <Icon size={28} className="text-lav-300 transition-transform duration-500 group-hover:-rotate-12 group-hover:scale-110" />
                 <h3 className="mt-8 font-display text-2xl font-semibold">{title}</h3>

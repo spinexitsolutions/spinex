@@ -203,7 +203,7 @@ export default function InternshipContent() {
       </section>
 
       {/* Perks and process */}
-      <section className="bg-ink py-24 text-white sm:py-28">
+      <section className="bg-night py-24 text-white sm:py-28">
         <div className="container-x grid gap-14 lg:grid-cols-2">
           <div>
             <SplitHeading text="What you get." className="h-display text-4xl sm:text-5xl" />
@@ -257,7 +257,7 @@ export default function InternshipContent() {
                 <p className="mt-5 max-w-sm text-lg text-muted">Fill the form and attach your resume. We read every application and reply within a few days.</p>
               </Reveal>
               <Reveal delay={0.2}>
-                <div className="relative mt-8 overflow-hidden rounded-[26px] bg-ink p-7 text-white lg:max-w-sm">
+                <div className="relative mt-8 overflow-hidden rounded-[26px] bg-night p-7 text-white lg:max-w-sm">
                   <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-[240px] w-[280px] rounded-full bg-lav-600/45 blur-[80px]" />
                   <h3 className="relative font-display text-2xl font-semibold tracking-tight">What happens next</h3>
                   <ol className="relative mt-5 space-y-4">

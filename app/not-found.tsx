@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <section className="grid min-h-[80vh] place-items-center bg-ink px-6 text-center text-white">
+    <section className="grid min-h-[80vh] place-items-center bg-night px-6 text-center text-white">
       <div>
         <p className="h-display text-[9rem] leading-none text-lav-300 sm:text-[12rem]">404</p>
         <h1 className="mt-4 font-display text-3xl font-semibold">This page doesn&apos;t exist.</h1>

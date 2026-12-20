@@ -52,7 +52,7 @@ export default function PageHeader({ page: pageProp, title: titleProp, intro: in
   const shown = badgeProp ?? (own ? { value: "", label: "" } : badge);
 
   return (
-    <section ref={ref} className="relative flex min-h-[78svh] items-end overflow-hidden bg-ink text-white">
+    <section ref={ref} className="relative flex min-h-[78svh] items-end overflow-hidden bg-night text-white">
       {/* Background banner */}
       <motion.div style={{ y: bgY }} className="absolute inset-0">
         <motion.img
@@ -67,8 +67,8 @@ export default function PageHeader({ page: pageProp, title: titleProp, intro: in
           className="h-full w-full object-cover"
         />
       </motion.div>
-      <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/75 to-ink/25" />
-      <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/50" />
+      <div className="absolute inset-0 bg-gradient-to-r from-night via-night/75 to-night/25" />
+      <div className="absolute inset-0 bg-gradient-to-t from-night via-transparent to-night/50" />
 
       <motion.div style={{ y: textY, opacity: textOpacity }} className="container-x relative w-full pb-16 pt-36 sm:pb-20">
         <motion.nav aria-label="Breadcrumb" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}>

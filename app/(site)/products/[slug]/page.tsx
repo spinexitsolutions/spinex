@@ -107,7 +107,7 @@ export default async function ProductPage(props: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       {/* Hero */}
-      <section className="relative overflow-hidden bg-ink pb-16 pt-32 text-white sm:pt-36">
+      <section className="relative overflow-hidden bg-night pb-16 pt-32 text-white sm:pt-36">
         <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-lav-600/30 blur-3xl" />
         <div className="container-x relative grid items-center gap-12 lg:grid-cols-[1fr_1.1fr]">
           <div>
@@ -165,7 +165,7 @@ export default async function ProductPage(props: Props) {
                 </ul>
               </div>
             )}
-            <div className="rounded-[24px] bg-ink p-6 text-white">
+            <div className="rounded-[24px] bg-night p-6 text-white">
               <p className="font-display text-xl font-semibold">See {p.name} in action</p>
               <p className="mt-2 text-sm text-white/65">A free walkthrough on call or WhatsApp, set up for your business.</p>
               <a href="#demo" className="btn-light mt-5 w-full py-3 text-sm">Book a demo <ArrowUpRight size={15} /></a>
@@ -181,7 +181,7 @@ export default async function ProductPage(props: Props) {
           <div className="container-x">
             <h2 className="h-display text-3xl sm:text-5xl">A look inside</h2>
             {video && (
-              <div className="mt-10 overflow-hidden rounded-[24px] bg-ink shadow-[0_30px_60px_-30px_rgba(18,15,27,0.5)]">
+              <div className="mt-10 overflow-hidden rounded-[24px] bg-night shadow-[0_30px_60px_-30px_rgba(18,15,27,0.5)]">
                 <div className="relative aspect-video">
                   <iframe src={video} title={`${p.name} video`} loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowFullScreen className="absolute inset-0 h-full w-full" />
                 </div>

@@ -38,7 +38,7 @@ export default function Testimonials() {
   };
 
   return (
-    <section className="relative overflow-hidden bg-ink py-24 text-white sm:py-32">
+    <section className="relative overflow-hidden bg-night py-24 text-white sm:py-32">
       <div className="pointer-events-none absolute -right-40 -top-40 h-[480px] w-[480px] rounded-full bg-lav-600/20 blur-[120px]" aria-hidden />
       <div className="container-x relative">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">

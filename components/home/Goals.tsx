@@ -28,7 +28,7 @@ export default function Goals() {
   const whatsapp = `https://wa.me/${content.contact.whatsapp}?text=${encodeURIComponent(`Hi Spinex, I want to ${goal.label}. Can you help?`)}`;
 
   return (
-    <section className="relative overflow-hidden bg-ink py-24 text-white sm:py-32">
+    <section className="relative overflow-hidden bg-night py-24 text-white sm:py-32">
       <div aria-hidden className="pointer-events-none absolute -right-40 top-0 h-[480px] w-[480px] rounded-full bg-lav-700/30 blur-[140px]" />
       <div className="container-x relative">
         <p className="text-lav-300">{content.sections.goals.heading}</p>

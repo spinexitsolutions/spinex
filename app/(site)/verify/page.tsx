@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Verify a certificate or letter", des
 // form (which reads ?id= from the URL) waits for the client.
 export default function VerifyPage() {
   return (
-    <section className="relative min-h-[85svh] overflow-hidden bg-ink pb-24 pt-36 text-white grain">
+    <section className="relative min-h-[85svh] overflow-hidden bg-night pb-24 pt-36 text-white grain">
       <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-lav-600/25 blur-[130px]" />
       <div className="container-x relative max-w-3xl">
         <span className="grid h-14 w-14 place-items-center rounded-2xl bg-lav-600"><ShieldCheck size={26} /></span>

@@ -23,7 +23,7 @@ export default async function PostPreviewPage() {
 
   if (!post) {
     return (
-      <section className="bg-ink pb-24 pt-40 text-white">
+      <section className="bg-night pb-24 pt-40 text-white">
         <div className="container-x max-w-2xl text-center">
           <h1 className="h-display text-4xl">Nothing to preview</h1>
           <p className="mt-4 text-white/65">Open a post in the admin panel and press Preview. You need to be logged in.</p>

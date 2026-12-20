@@ -47,7 +47,7 @@ export default async function CityPageView(props: Props) {
     <>
       <CityJsonLd c={c} content={content} />
 
-      <section className="relative overflow-hidden bg-ink pb-20 pt-36 text-white sm:pb-24 sm:pt-44">
+      <section className="relative overflow-hidden bg-night pb-20 pt-36 text-white sm:pb-24 sm:pt-44">
         <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-lav-600/25 blur-[130px]" />
         <div className="container-x relative">
           <nav aria-label="Breadcrumb" className="text-sm text-white/50">
@@ -117,7 +117,7 @@ export default async function CityPageView(props: Props) {
             {quotes.length > 0 && (
               <div className="mt-6 grid gap-5 md:grid-cols-2">
                 {quotes.map((q) => (
-                  <figure key={q.id} className="rounded-[24px] bg-ink p-7 text-white">
+                  <figure key={q.id} className="rounded-[24px] bg-night p-7 text-white">
                     <blockquote className="font-display text-lg leading-snug">“{q.quote.trim()}”</blockquote>
                     <figcaption className="mt-4 text-sm text-white/60"><b className="text-white">{q.name}</b>{q.role ? `, ${q.role}` : ""}</figcaption>
                   </figure>
@@ -131,7 +131,7 @@ export default async function CityPageView(props: Props) {
       <section className="bg-white py-20 sm:py-24">
         <div className="container-x grid gap-6 lg:grid-cols-[1.15fr_1fr]">
           {c.why.length > 0 && (
-            <div className="rounded-[28px] bg-ink p-8 text-white sm:p-10">
+            <div className="rounded-[28px] bg-night p-8 text-white sm:p-10">
               <p className="font-semibold uppercase tracking-[0.14em] text-lav-300">Why a local team</p>
               <SplitHeading text={`We know ${c.city}.`} className="h-display mt-3 text-3xl sm:text-4xl" />
               <ul className="mt-7 space-y-3">

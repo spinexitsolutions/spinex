@@ -82,10 +82,10 @@ export default async function ServicePage(props: Props) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
-      <section className="relative flex min-h-[70svh] items-end overflow-hidden bg-ink text-white">
+      <section className="relative flex min-h-[70svh] items-end overflow-hidden bg-night text-white">
         {s.image && <img src={sized(s.image, 1920)} srcSet={srcSetFor(s.image)} sizes="100vw" alt={`${s.title} by Spinex IT Solutions`} className="absolute inset-0 h-full w-full object-cover" />}
-        <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/80 to-ink/30" />
-        <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/50" />
+        <div className="absolute inset-0 bg-gradient-to-r from-night via-night/80 to-night/30" />
+        <div className="absolute inset-0 bg-gradient-to-t from-night via-transparent to-night/50" />
         <div className="container-x relative w-full pb-16 pt-36">
           <nav aria-label="Breadcrumb">
             <ol className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-white/15 bg-ink/40 px-4 py-2 text-sm text-white/70 backdrop-blur">
@@ -122,7 +122,7 @@ export default async function ServicePage(props: Props) {
                 </ul>
               </div>
             )}
-            <div className="rounded-[24px] bg-ink p-6 text-white">
+            <div className="rounded-[24px] bg-night p-6 text-white">
               <p className="font-display text-xl font-semibold">Talk to us about {lower(s.title)}</p>
               <p className="mt-2 text-sm text-white/65">Free call, clear written quote, usually within a day.</p>
               <a href="#quote" className="btn-light mt-5 w-full py-3 text-sm">Get a quote <ArrowUpRight size={15} /></a>

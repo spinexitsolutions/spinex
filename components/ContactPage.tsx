@@ -25,7 +25,7 @@ export function ContactMain({ booking }: { booking: Booking }) {
 
   return (
     <section className="bg-white px-3 py-3 sm:px-5 sm:py-5">
-      <div className="relative overflow-hidden rounded-[32px] bg-ink px-5 py-16 text-white sm:px-10 sm:py-24 grain">
+      <div className="relative overflow-hidden rounded-[32px] bg-night px-5 py-16 text-white sm:px-10 sm:py-24 grain">
         <div aria-hidden className="pointer-events-none absolute -left-32 -top-32 h-[420px] w-[420px] rounded-full bg-lav-600/30 blur-[120px]" />
         <div className="relative mx-auto grid w-full max-w-[1180px] gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
           <div className="flex flex-col">

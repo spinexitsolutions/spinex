@@ -51,7 +51,7 @@ export default function PostView({ post, all, content }: { post: Post; all: Post
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <section className="bg-ink pb-16 pt-36 text-white sm:pt-44">
+      <section className="bg-night pb-16 pt-36 text-white sm:pt-44">
         <div className="container-x max-w-4xl">
           <Link href="/blog" className="inline-flex items-center gap-2 text-sm text-white/60 hover:text-white"><ArrowLeft size={15} /> All articles</Link>
           {post.category && <p className="mt-8 text-lav-300">{post.category}</p>}
@@ -65,7 +65,7 @@ export default function PostView({ post, all, content }: { post: Post; all: Post
       </section>
 
       {(post.cover || content.banners?.blogCover) && (
-        <div className="bg-ink">
+        <div className="bg-night">
           <div className="container-x max-w-5xl translate-y-0 pb-0">
             <img src={post.cover || content.banners.blogCover} alt={post.coverAlt || post.title} className="aspect-[16/9] w-full rounded-t-[28px] object-cover" />
           </div>
@@ -89,7 +89,7 @@ export default function PostView({ post, all, content }: { post: Post; all: Post
               </nav>
             )}
             <ShareButtons url={url} title={post.title} />
-            <div className="rounded-[20px] bg-ink p-6 text-white">
+            <div className="rounded-[20px] bg-night p-6 text-white">
               <p className="font-display text-xl font-semibold">Need help with this?</p>
               <p className="mt-2 text-sm text-white/65">Tell us about your project and get a free quote.</p>
               <Link href="/contact" className="btn-light mt-5 w-full py-3 text-sm">Talk to us <ArrowUpRight size={15} /></Link>
