@@ -5,6 +5,7 @@ import { BellRing, CalendarClock, Loader2, Plus, Repeat, Save, Send, Trash2 } fr
 import { INDIAN_STATES, inr, type BillItem } from "@/lib/billing";
 import { fillItem, frequencyLabel, periodLabel, type Frequency, type Recurring } from "@/lib/recurring";
 import Modal from "./Modal";
+import { MsgToast } from "./ui";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -49,7 +50,7 @@ export function MonthlyBills({ readOnly, defaultGst, defaultSac }: { readOnly: b
         <p className="mr-auto text-sm text-muted">For clients you bill every month, like SEO, social media or AMC. On the chosen day the invoice is made, emailed to the client with a Pay now link, and payment reminders follow if it isn&apos;t paid.{monthly > 0 && <> Active: <b className="text-ink">{inr(monthly, 0)}</b> a month (before GST).</>}</p>
         {!readOnly && <button onClick={() => setEdit("new")} className="btn-dark px-5 py-2.5 text-sm"><Plus size={15} /> New monthly bill</button>}
       </div>
-      {msg && <p role="status" className={`rounded-2xl px-5 py-3 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>}
+      <MsgToast msg={msg} />
       {list.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-line bg-white p-10 text-center">
           <Repeat className="mx-auto text-lav-600" />

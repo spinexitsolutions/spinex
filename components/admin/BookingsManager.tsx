@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CalendarCheck, Check, Copy, ExternalLink, Link2, Loader2, Phone, Plus, Save, Trash2, Video, X } from "lucide-react";
 import { bookingStatusLabel, dateLabel, timeLabel, type Booking, type BookingSettings } from "@/lib/booking";
 import { useLive } from "./live";
+import { Avatar, listCard, listRow, softBtn, MsgToast } from "./ui";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -46,12 +47,12 @@ export default function BookingsManager({ goApiKeys }: { goApiKeys?: () => void 
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
-          <p className="text-sm text-muted">Visitors pick a free time on <b>/book</b> for a free consultation call. You get an alert, the call goes in your calendar with a Meet link, and both of you get reminders.</p>
+          <p className="max-w-xl text-[13px] text-muted">Visitors pick a free time on <b>/book</b> for a free consultation call. You get an alert, the call goes in your calendar with a Meet link, and both of you get reminders.</p>
         </div>
         <span className={`rounded-full px-3 py-1.5 text-sm font-bold ${s.enabled ? "bg-emerald-50 text-emerald-800" : "bg-mist text-muted"}`}>{s.enabled ? "Booking is on" : "Booking is off"}</span>
-        <a href="/book" target="_blank" rel="noreferrer" className="btn-ghost bg-white px-4 py-2.5 text-sm"><ExternalLink size={15} /> Open booking page</a>
+        <a href="/book" target="_blank" rel="noreferrer" className={softBtn}><ExternalLink size={14} /> Open booking page</a>
       </div>
-      {msg && <p role="status" className="rounded-2xl bg-lav-100/60 px-5 py-3 text-sm text-lav-700">{msg}</p>}
+      <MsgToast msg={msg} />
       <div className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-[14px] bg-ink/[0.045] p-1">
         {([["upcoming", `Upcoming (${data.upcoming})`], ["past", "Past and cancelled"], ["settings", "Settings"]] as const).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-[10px] px-3.5 py-1.5 text-[13px] font-semibold ${tab === k ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.1)]" : "text-ink/55 hover:text-ink"}`}>{l}</button>
@@ -92,39 +93,40 @@ function List({ data, past, reload }: { data: Data; past: boolean; reload: () =>
   }
   let lastDate = "";
   return (
-    <div className="space-y-2">
-      {error && <p className="rounded-2xl bg-red-50 px-5 py-3 text-sm text-red-700">{error}</p>}
+    <div className={listCard} data-bookings-list>
+      {error && <p className="bg-red-50 px-5 py-3 text-sm text-red-700">{error}</p>}
       {data.bookings.map((b) => {
         const head = b.date !== lastDate ? (lastDate = b.date) : "";
         const live = b.status === "confirmed" && Date.parse(b.end) > Date.now();
         return (
           <div key={b.id}>
-            {head && <p className="mb-2 mt-4 text-xs font-bold uppercase tracking-[0.12em] text-muted">{dateLabel(b.date)}</p>}
-            <div className={`rounded-2xl border bg-white px-5 py-4 ${live && Date.parse(b.start) - Date.now() < 3 * 3600e3 ? "border-lav-400" : "border-line"}`}>
+            {head && <p className="border-t border-ink/[0.06] bg-ink/[0.02] px-5 py-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted first:border-t-0">{dateLabel(b.date)}</p>}
+            <div className={`${listRow} px-5 py-4 ${live && Date.parse(b.start) - Date.now() < 3 * 3600e3 ? "bg-lav-100/40" : ""}`}>
               <div className="flex flex-wrap items-start gap-3">
-                <span className="w-[86px] shrink-0 font-display text-lg font-semibold">{timeLabel(b.time)}</span>
+                <span className="w-[74px] shrink-0 pt-1.5 font-display text-[15px] font-semibold tabular-nums">{timeLabel(b.time)}</span>
+                <Avatar name={b.name} />
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{b.name}{b.company && <span className="font-normal text-muted"> · {b.company}</span>}</p>
-                  <p className="text-sm text-muted">{[b.topic, b.phone, b.email].filter(Boolean).join(" · ")}</p>
-                  {b.message && <p className="mt-1 text-sm">“{b.message}”</p>}
+                  <p className="text-[13.5px] font-semibold">{b.name}{b.company && <span className="font-normal text-muted"> · {b.company}</span>}</p>
+                  <p className="text-[12.5px] text-muted">{[b.topic, b.phone, b.email].filter(Boolean).join(" · ")}</p>
+                  {b.message && <p className="mt-1 text-[13px]">“{b.message}”</p>}
                   {b.cancelledBy && <p className="mt-1 text-xs text-muted">Cancelled by {b.cancelledBy === "client" ? "the client" : b.cancelledBy}</p>}
                 </div>
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${tone[b.status]}`}>{bookingStatusLabel[b.status]}</span>
+                <span className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${tone[b.status]}`}>{bookingStatusLabel[b.status]}</span>
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2 pl-0 sm:pl-[98px]">
-                {b.meetLink && b.status === "confirmed" && <a href={b.meetLink} target="_blank" rel="noreferrer" className="btn-dark px-4 py-2 text-sm"><Video size={14} /> Join Meet</a>}
-                <a href={`tel:${b.phone}`} className="btn-ghost px-3 py-2 text-sm"><Phone size={14} /> Call</a>
-                <a href={`https://wa.me/${waNumber(b.phone)}?text=${encodeURIComponent(`Hi ${b.name.split(" ")[0]}, this is about our call on ${dateLabel(b.date, { day: "numeric", month: "short" })} at ${timeLabel(b.time)}.`)}`} target="_blank" rel="noreferrer" className="btn-ghost px-3 py-2 text-sm">WhatsApp</a>
-                {data.canEdit && b.status === "confirmed" && !live && <button onClick={() => act(b, "done")} disabled={!!busy} className="btn-ghost px-3 py-2 text-sm"><Check size={14} /> Call done</button>}
-                {data.canEdit && b.status === "confirmed" && !live && <button onClick={() => act(b, "noshow")} disabled={!!busy} className="btn-ghost px-3 py-2 text-sm">Didn&apos;t join</button>}
+              <div className="mt-3 flex flex-wrap items-center gap-1.5 pl-0 sm:pl-[132px]">
+                {b.meetLink && b.status === "confirmed" && <a href={b.meetLink} target="_blank" rel="noreferrer" className="btn-dark h-9 px-4 py-0 text-[12.5px]"><Video size={14} /> Join Meet</a>}
+                <a href={`tel:${b.phone}`} className={softBtn}><Phone size={14} /> Call</a>
+                <a href={`https://wa.me/${waNumber(b.phone)}?text=${encodeURIComponent(`Hi ${b.name.split(" ")[0]}, this is about our call on ${dateLabel(b.date, { day: "numeric", month: "short" })} at ${timeLabel(b.time)}.`)}`} target="_blank" rel="noreferrer" className={softBtn}>WhatsApp</a>
+                {data.canEdit && b.status === "confirmed" && !live && <button onClick={() => act(b, "done")} disabled={!!busy} className={softBtn}><Check size={14} /> Call done</button>}
+                {data.canEdit && b.status === "confirmed" && !live && <button onClick={() => act(b, "noshow")} disabled={!!busy} className={softBtn}>Didn&apos;t join</button>}
                 {data.canEdit && b.status === "confirmed" && live && (ask === b.id ? (
                   <span className="flex items-center gap-2 text-sm">Cancel and email {b.name.split(" ")[0]}? <button onClick={() => act(b, "cancel")} disabled={!!busy} className="rounded-full bg-red-600 px-3 py-1.5 font-semibold text-white">{busy === `cancel:${b.id}` ? <Loader2 size={13} className="animate-spin" /> : null} Yes</button><button onClick={() => setAsk("")} className="rounded-full px-3 py-1.5 text-muted hover:bg-mist">No</button></span>
                 ) : <button onClick={() => setAsk(b.id)} className="rounded-full px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50"><X size={14} className="inline" /> Cancel</button>)}
                 {data.canEdit && (b.status === "done" || b.status === "noshow") && <button onClick={() => act(b, "reopen")} disabled={!!busy} className="rounded-full px-3 py-2 text-xs font-semibold text-muted hover:bg-mist">Undo</button>}
               </div>
               {data.canEdit && (
-                <div className="mt-3 flex gap-2 sm:pl-[98px]">
-                  <input className="input h-10 flex-1 text-sm" placeholder="Private note (what was discussed, next step)" value={notes[b.id] ?? b.note} onChange={(e) => setNotes({ ...notes, [b.id]: e.target.value })} />
+                <div className="mt-2.5 flex gap-2 sm:pl-[132px]">
+                  <input className="h-9 flex-1 rounded-full bg-ink/[0.03] px-4 text-[13px] outline-none focus:bg-white focus:shadow-[inset_0_0_0_1px_rgb(var(--c-lav-300))]" placeholder="Private note (what was discussed, next step)" value={notes[b.id] ?? b.note} onChange={(e) => setNotes({ ...notes, [b.id]: e.target.value })} />
                   {(notes[b.id] ?? b.note) !== b.note && <button onClick={() => act(b, "note")} disabled={!!busy} className="btn-ghost px-3 text-sm"><Save size={14} /> Save</button>}
                 </div>
               )}

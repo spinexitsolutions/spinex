@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ExternalLink, Loader2, Plus, RefreshCw, Save, Send, Star, Trash2, X } from "lucide-react";
 import { requestStatusLabel, type ReviewRequest, type ReviewSettings, type SiteReview } from "@/lib/reviews";
 import { useLive } from "./live";
+import { MsgToast } from "./ui";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -91,7 +92,7 @@ export default function ReviewsManager({ goApiKeys }: { goApiKeys?: () => void }
           <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-[10px] px-3.5 py-1.5 text-[13px] font-semibold ${tab === k ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.1)]" : "text-ink/55 hover:text-ink"}`}>{l}</button>
         ))}
       </div>
-      {msg && <p role="status" className={`rounded-2xl px-5 py-3 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>}
+      <MsgToast msg={msg} />
 
       {tab === "site" ? (
         <fieldset disabled={ro} className="space-y-5">

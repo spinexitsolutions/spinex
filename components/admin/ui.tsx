@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
+import { notify, splitMessage } from "./toast";
+
 // Small building blocks shared by the admin list screens (Seller Desk style).
 
 // A row of filter chips with a count on each, scrolls sideways on phones.
@@ -37,4 +40,37 @@ export function StatCards({ items }: { items: { label: string; value: string | n
       })}
     </div>
   );
+}
+
+const AVATAR_COLORS = ["#8b77f0", "#f59e0b", "#10b981", "#ef4444", "#3b82f6", "#ec4899", "#14b8a6", "#6366f1"];
+// A round letter badge for a person or company, same colour every time for the same name.
+export function Avatar({ name, size = 34 }: { name: string; size?: number }) {
+  const n = (name || "?").trim();
+  let h = 0;
+  for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
+  return (
+    <span aria-hidden className="grid shrink-0 place-items-center rounded-full font-semibold uppercase text-white" style={{ width: size, height: size, fontSize: size * 0.38, background: AVATAR_COLORS[h % AVATAR_COLORS.length] }}>
+      {n.slice(0, 1)}
+    </span>
+  );
+}
+
+// The white card a list sits in, with its toolbar on top.
+export const listCard = "overflow-clip rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_1px_2px_rgba(20,16,40,0.03),0_18px_40px_-32px_rgba(30,20,70,0.3)]";
+export const listRow = "border-t border-ink/[0.06] transition-colors hover:bg-lav-100/30";
+export const listHead = "hidden border-t border-ink/[0.06] bg-ink/[0.015] text-[11px] font-semibold uppercase tracking-[0.08em] text-muted/80";
+export const softBtn = "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 text-[12.5px] font-medium text-ink/75 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.1)] hover:text-lav-700";
+export const iconBtn = "grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/[0.05] hover:text-ink";
+export const searchBox = "flex h-9 min-w-[200px] items-center gap-2 rounded-full bg-white px-3.5 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.1)] focus-within:shadow-[inset_0_0_0_1px_rgb(var(--c-lav-400)),0_0_0_3px_rgb(var(--c-lav-100))]";
+
+// Shows a screen's message as a notification (bottom right) instead of a line on the page.
+export function MsgToast({ msg }: { msg: { ok: boolean; text: string } | string | null | undefined }) {
+  useEffect(() => {
+    if (!msg) return;
+    const text = typeof msg === "string" ? msg : msg.text;
+    if (!text) return;
+    const ok = typeof msg === "string" ? !/couldn|can't|not |fail|error|wrong/i.test(msg) : msg.ok;
+    notify({ kind: ok ? "success" : "error", ...splitMessage(text) });
+  }, [msg]);
+  return null;
 }

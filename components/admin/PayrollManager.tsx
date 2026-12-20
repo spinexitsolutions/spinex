@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, FilePlus2, Loader2, Mail, Plus, RefreshCw, Save, Trash2, UserPlus, Wallet } from "lucide-react";
 import { blankEmployee, daysIn, fullGross, lastMonth, monthLabel, slipStatusLabel, slipTotals, splitGross, type Employee, type Payslip } from "@/lib/payroll";
 import Modal from "./Modal";
+import { MsgToast } from "./ui";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -94,7 +95,7 @@ export default function PayrollManager({ readOnly = false }: { readOnly?: boolea
         </div>
       </div>
 
-      {msg && <p role="status" className={`rounded-2xl px-5 py-3 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>}
+      <MsgToast msg={msg} />
 
       {tab === "month" ? (
         <>

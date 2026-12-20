@@ -5,7 +5,7 @@ import { AlertTriangle, CalendarClock, FileSpreadsheet, Loader2, MessageSquare, 
 import { amcState, amcStateLabel, mainAmc, projectProgress, shortDate, ticketKindLabel, ticketStatusLabel, type PortalClient, type Ticket } from "@/lib/portal";
 import Modal from "./Modal";
 import { useLive } from "./live";
-import { FilterChips, StatCards } from "./ui";
+import { Avatar, FilterChips, StatCards, listCard, listHead, listRow } from "./ui";
 
 type Row = PortalClient & { openTickets: number; unreadTickets: number };
 type OpenTicket = Omit<Ticket, "messages"> & { messages: number; last: string; lastFrom: string };
@@ -120,10 +120,10 @@ export default function ClientsManager({ readOnly = false }: { readOnly?: boolea
         (tickets ?? []).length === 0 ? (
           <p className="rounded-3xl border border-dashed border-line bg-white p-10 text-center text-muted">No open support requests. All caught up.</p>
         ) : (
-          <ul className="space-y-2">
+          <ul className={listCard}>
             {(tickets ?? []).map((t) => (
               <li key={t.id}>
-                <a href={`/admin/clients/${t.clientId}?tab=support`} className={`block rounded-2xl border bg-white px-5 py-4 transition hover:border-ink ${t.urgent && t.status === "open" ? "border-red-300" : "border-line"}`}>
+                <a href={`/admin/clients/${t.clientId}?tab=support`} className={`${listRow} block px-5 py-3.5 ${t.urgent && t.status === "open" ? "bg-red-50/50" : ""}`}>
                   <span className="flex flex-wrap items-center gap-2">
                     {t.urgent && <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-bold text-white">Urgent</span>}
                     <b className="min-w-0 truncate">{t.subject}</b>
@@ -149,16 +149,20 @@ export default function ClientsManager({ readOnly = false }: { readOnly?: boolea
           <p className="mt-1 text-sm text-muted">{rows.length ? "Try another search." : "Add a client, add their project, then send them the portal invite."}</p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className={listCard} data-clients-list>
+          <div className={`${listHead} gap-4 px-5 py-2.5 sm:grid sm:grid-cols-[1.3fr_1fr_auto]`}><span>Client</span><span>Project</span><span className="text-right">Portal</span></div>
           {list.map((c) => {
             const active = c.projects.filter((p) => p.status !== "completed");
             const main = active[0] ?? c.projects[0];
             return (
-              <a key={c.id} href={`/admin/clients/${c.id}`} className="grid items-center gap-x-4 gap-y-1 rounded-2xl border border-line bg-white px-5 py-4 transition hover:border-ink sm:grid-cols-[1.3fr_1fr_auto]">
+              <a key={c.id} href={`/admin/clients/${c.id}`} className={`${listRow} grid items-center gap-x-4 gap-y-1 px-5 py-3.5 sm:grid-cols-[1.3fr_1fr_auto]`}>
+                <span className="flex min-w-0 items-center gap-3">
+                <Avatar name={c.company || c.name} />
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold">{c.company || c.name}{!c.active && <span className="ml-2 rounded-full bg-mist px-2 py-0.5 text-[11px] font-semibold text-muted">Login off</span>}</span>
-                  <span className="block truncate text-sm text-muted">{[c.company ? c.name : "", c.email].filter(Boolean).join(" · ")}</span>
+                  <span className="block truncate text-[13.5px] font-semibold">{c.company || c.name}{!c.active && <span className="ml-2 rounded-full bg-mist px-2 py-0.5 text-[11px] font-semibold text-muted">Login off</span>}</span>
+                  <span className="block truncate text-[12px] text-muted">{[c.company ? c.name : "", c.email].filter(Boolean).join(" · ")}</span>
                   {(() => { const a = mainAmc(c.amcs); return a ? <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${amcChip[amcState(a)]}`}>{a.title}: {amcStateLabel(a)}</span> : null; })()}
+                </span>
                 </span>
                 <span className="min-w-0 text-sm">
                   {main ? (

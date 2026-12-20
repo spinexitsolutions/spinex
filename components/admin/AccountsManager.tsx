@@ -6,6 +6,7 @@ import { inr, todayIST } from "@/lib/billing";
 import { EXPENSE_CATEGORIES, PAID_VIA, fyMonths, fyOf, monthName, type Expense, type MonthRow } from "@/lib/accounts";
 import Modal from "./Modal";
 import { ask } from "./toast";
+import { MsgToast } from "./ui";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -183,7 +184,7 @@ function Expenses({ month, setMonth, readOnly }: { month: string; setMonth: (m: 
         </select>
         {!readOnly && <button onClick={() => setEdit(blank(month === today.slice(0, 7) ? today : `${month}-01`))} className="btn-dark ml-auto px-5 py-2.5 text-sm"><Plus size={15} /> Add expense</button>}
       </div>
-      {msg && <p role="status" className="rounded-2xl bg-emerald-50 px-5 py-3 text-sm text-emerald-800">{msg}</p>}
+      <MsgToast msg={msg} />
       {!list ? (
         <div className="grid place-items-center py-16 text-muted"><Loader2 className="animate-spin" /></div>
       ) : shown.length === 0 ? (

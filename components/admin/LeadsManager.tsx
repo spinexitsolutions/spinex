@@ -6,7 +6,7 @@ import { BarChart3, BellRing, Plus, Undo2, X as XIcon, MailPlus, FilePlus2, Mega
 import { LEAD_SOURCES, LEAD_STATUSES, LOST_REASONS, NOTE_OUTCOMES, NOTE_TYPES, leadStatusLabel, type Lead, type LeadStatus } from "@/lib/leads";
 import { formatDate } from "@/lib/interns";
 import Modal from "./Modal";
-import { FilterChips, StatCards } from "./ui";
+import { Avatar, FilterChips, StatCards, iconBtn, listCard, listHead, listRow, searchBox, softBtn } from "./ui";
 import AdLeadsSetup from "./AdLeadsSetup";
 import LeadFollowupsSetup from "./LeadFollowupsSetup";
 import { useLive } from "./live";
@@ -263,29 +263,29 @@ export default function LeadsManager({ onNewCount, readOnly = false, goApiKeys, 
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-3">
-        {!readOnly && <button onClick={() => setAdding(true)} className="btn-dark shrink-0 px-4 py-2.5 text-sm" data-add-lead-btn><Plus size={16} /> Add lead</button>}
-        <label className="flex min-w-[220px] flex-1 items-center gap-2 rounded-xl bg-mist px-3">
-          <Search size={16} className="text-muted" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, phone or message" className="h-11 w-full bg-transparent text-sm outline-none" aria-label="Search leads" />
+      <div className={listCard} data-leads-card>
+      <div className="flex flex-wrap items-center gap-2 p-3 sm:p-4">
+        <label className={`${searchBox} flex-1`}>
+          <Search size={15} className="text-muted" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, phone or message" className="h-full w-full bg-transparent text-[13px] outline-none" aria-label="Search leads" />
         </label>
-        <select value={channel} onChange={(e) => setChannel(e.target.value)} aria-label="Filter by source" className="h-11 rounded-full border border-line bg-white px-4 text-sm">
+        <select value={channel} onChange={(e) => setChannel(e.target.value)} aria-label="Filter by source" className="h-9 rounded-full bg-white px-3 text-[12.5px] shadow-[inset_0_0_0_1px_rgba(20,16,40,0.1)] outline-none">
           <option value="all">All sources</option>
           {bySource.map((r) => <option key={r.name} value={r.name}>{r.name} ({r.total})</option>)}
         </select>
-        {/* On phones these slide sideways in one row instead of stacking. */}
-        <div className="-mx-3 flex w-[calc(100%+1.5rem)] gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:contents [&::-webkit-scrollbar]:hidden">
-          <button onClick={() => setShowReport((v) => !v)} aria-pressed={showReport} className="btn-ghost shrink-0 whitespace-nowrap px-4 py-2.5 text-sm"><BarChart3 size={16} /> Where leads come from</button>
-          <button onClick={() => setShowAds(true)} className="btn-ghost shrink-0 whitespace-nowrap px-4 py-2.5 text-sm"><Megaphone size={16} /> Get leads from ads</button>
-          <button onClick={() => setShowFollowups(true)} className="btn-ghost shrink-0 whitespace-nowrap px-4 py-2.5 text-sm"><MailPlus size={16} /> Follow-up emails</button>
+        {!readOnly && <button onClick={() => setAdding(true)} className="btn-dark h-9 shrink-0 px-4 py-0 text-[13px]" data-add-lead-btn><Plus size={15} /> Add a lead</button>}
+        <div className="-mx-3 flex w-[calc(100%+1.5rem)] gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button onClick={() => setShowReport((v) => !v)} aria-pressed={showReport} className={softBtn}><BarChart3 size={14} /> Where leads come from</button>
+          <button onClick={() => setShowAds(true)} className={softBtn}><Megaphone size={14} /> Get leads from ads</button>
+          <button onClick={() => setShowFollowups(true)} className={softBtn}><MailPlus size={14} /> Follow-up emails</button>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download from an API route */}
-          <a href="/api/admin/leads/export" className="btn-ghost shrink-0 whitespace-nowrap px-4 py-2.5 text-sm"><FileSpreadsheet size={16} /> Download Excel</a>
-          <button onClick={() => load()} aria-label="Refresh" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line hover:border-ink"><RefreshCw size={16} /></button>
+          <a href="/api/admin/leads/export" className={softBtn}><FileSpreadsheet size={14} /> Download Excel</a>
+          <button onClick={() => load()} aria-label="Refresh" className={softBtn}><RefreshCw size={14} /></button>
         </div>
       </div>
 
       {showReport && (
-        <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+        <div className="overflow-x-auto border-t border-ink/[0.06] bg-ink/[0.01]">
           <table className="w-full min-w-[560px] text-sm">
             <thead className="bg-mist text-left text-[13px] text-muted">
               <tr><th className="px-4 py-3 font-semibold">Came via</th><th className="px-4 py-3 text-right font-semibold">Leads</th><th className="px-4 py-3 text-right font-semibold">Won</th><th className="px-4 py-3 text-right font-semibold">Won value</th><th className="px-4 py-3 font-semibold">Top campaigns</th></tr>
@@ -307,7 +307,7 @@ export default function LeadsManager({ onNewCount, readOnly = false, goApiKeys, 
       )}
 
       {!readOnly && picked.length > 0 && (
-        <div className="sticky top-[76px] z-10 flex flex-wrap items-center gap-2 rounded-2xl bg-ink px-4 py-3 text-sm text-white shadow-lg" data-bulk-bar>
+        <div className="sticky top-[84px] z-10 mx-3 mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-ink px-4 py-3 text-sm text-white shadow-lg" data-bulk-bar>
           <span className="mr-1 font-semibold">{picked.length} selected</span>
           <select disabled={bulkBusy} value="" onChange={(e) => { const v = e.target.value; if (!v) return; if (v === "spam") void bulk({ status: "lost", lostReason: "Not a real enquiry / spam" }, "Marked as lost (spam)"); else void bulk({ status: v }, "Status changed"); }} className="h-9 rounded-full border border-white/20 bg-white/10 px-3 text-white" aria-label="Change status">
             <option value="" className="text-ink">Change status…</option>
@@ -325,51 +325,56 @@ export default function LeadsManager({ onNewCount, readOnly = false, goApiKeys, 
         </div>
       )}
 
-      <div className="space-y-2">
-        {!readOnly && list.length > 1 && (
-          <label className="flex w-fit items-center gap-2 px-1 text-sm text-muted">
-            <input type="checkbox" className="h-4 w-4 accent-lav-600" checked={list.length > 0 && list.every((l) => picked.includes(l.id))} onChange={(e) => setPicked(e.target.checked ? list.map((l) => l.id) : [])} />
-            Select all {list.length}
-          </label>
-        )}
+      <div>
+        <div className={`${listHead} items-center gap-4 px-4 py-2.5 md:grid md:grid-cols-[18px_minmax(0,1.6fr)_minmax(0,1.2fr)_130px_110px_84px]`}>
+          {!readOnly ? <input type="checkbox" aria-label="Select all" className="h-4 w-4 accent-lav-600" checked={list.length > 0 && list.every((l) => picked.includes(l.id))} onChange={(e) => setPicked(e.target.checked ? list.map((l) => l.id) : [])} /> : <span />}
+          <span>Name</span><span>Wants</span><span>Status</span><span>Next call</span><span className="text-right">Contact</span>
+        </div>
         {leads.length === 0 && (
-
-          <div className="rounded-3xl border border-dashed border-line bg-white p-10 text-center">
-            <Inbox className="mx-auto text-lav-600" size={32} />
+          <div className="border-t border-ink/[0.06] p-10 text-center">
+            <Inbox className="mx-auto text-lav-600" size={30} />
             <p className="mt-3 font-semibold">No enquiries yet</p>
             <p className="mt-1 text-sm text-muted">Messages from the contact form, home page and project planner will show up here.</p>
           </div>
         )}
-        {leads.length > 0 && list.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-muted">Nothing here.</p>}
-
+        {leads.length > 0 && list.length === 0 && <p className="border-t border-ink/[0.06] p-8 text-center text-sm text-muted">Nothing here.</p>}
         <AnimatePresence initial={false}>
-          {list.map((l) => (
-            <motion.div key={l.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -20 }} className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border bg-white p-4 ${l.status === "new" ? "border-lav-300" : "border-line"}`}>
-              {!readOnly && <input type="checkbox" aria-label={`Select ${l.name}`} className="h-4 w-4 shrink-0 accent-lav-600" checked={picked.includes(l.id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, l.id] : p.filter((x) => x !== l.id)))} />}
-              <button onClick={() => setOpen(l)} className="min-w-[200px] flex-1 text-left">
-                <span className="flex flex-wrap items-center gap-2 font-semibold">
-                  {l.status === "new" && <span className="h-2 w-2 rounded-full bg-lav-600" aria-label="New" />}
-                  {l.name}
-                  <span className="rounded-full bg-mist px-2 py-0.5 text-[11px] font-medium text-muted">{LEAD_SOURCES[l.source] ?? l.source}</span>
-                  {l.track?.channel && <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800" title={l.track.utmCampaign ? `Campaign: ${l.track.utmCampaign}` : undefined}><Megaphone size={11} /> {l.track.channel}</span>}
-                  {isDue(l) && <span className="flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700"><BellRing size={11} /> Follow up{l.followUp < today() ? " (late)" : " today"}</span>}
-                  {!isDue(l) && l.followUp && l.status !== "won" && l.status !== "lost" && <span className="rounded-full bg-mist px-2 py-0.5 text-[11px] font-medium text-muted">Follow up {formatDate(l.followUp)}</span>}
-                  {l.status === "lost" && l.lostReason && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700">{l.lostReason}</span>}
-                  {l.assignedName && <span className="flex items-center gap-1 rounded-full bg-lav-100 px-2 py-0.5 text-[11px] font-medium text-lav-700"><UserRound size={11} /> {l.assignedTo === myId ? "You" : l.assignedName}</span>}
+          {list.map((l) => {
+            const last = l.history?.length ? l.history[l.history.length - 1] : null;
+            const due = isDue(l);
+            return (
+              <motion.div key={l.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: -20 }}
+                className={`${listRow} grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 md:grid-cols-[18px_minmax(0,1.6fr)_minmax(0,1.2fr)_130px_110px_84px] md:gap-x-4 ${picked.includes(l.id) ? "bg-lav-100/40" : ""}`}>
+                {!readOnly ? <input type="checkbox" aria-label={`Select ${l.name}`} className="h-4 w-4 shrink-0 accent-lav-600" checked={picked.includes(l.id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, l.id] : p.filter((x) => x !== l.id)))} /> : <span />}
+                <button type="button" onClick={() => setOpen(l)} className="flex min-w-0 items-center gap-3 text-left">
+                  <Avatar name={l.name} />
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-1.5 truncate text-[13.5px] font-semibold">
+                      {l.name}
+                      {l.status === "new" && <span className="h-2 w-2 shrink-0 rounded-full bg-lav-600" aria-label="New" />}
+                    </span>
+                    <span className="block truncate text-[12px] text-muted">{LEAD_SOURCES[l.source] ?? l.source} · {ago(l.createdAt)}{l.track?.channel ? ` · ${l.track.channel}` : ""}{l.assignedName ? ` · ${l.assignedTo === myId ? "You" : l.assignedName}` : ""}</span>
+                  </span>
+                </button>
+                <button type="button" onClick={() => setOpen(l)} className="col-span-3 min-w-0 text-left md:col-span-1">
+                  <span className="block truncate text-[13px]">{[l.services, l.budget].filter(Boolean).join(" · ") || l.message || "—"}</span>
+                  {(last || (l.status === "lost" && l.lostReason)) && <span className="block truncate text-[12px] text-muted">{l.status === "lost" && l.lostReason ? l.lostReason : last ? `${ago(last.at)}: ${[last.outcome, last.note].filter(Boolean).join(" · ")}` : ""}</span>}
+                </button>
+                <select value={l.status} disabled={readOnly} onChange={(e) => pickStatus(l, e.target.value as LeadStatus)} aria-label={`Status for ${l.name}`} className={`h-8 w-fit max-w-[130px] rounded-full border-0 px-3 text-[12px] font-semibold outline-none disabled:opacity-100 ${badge[l.status]}`}>
+                  {LEAD_STATUSES.map((s) => <option key={s} value={s}>{leadStatusLabel[s]}</option>)}
+                </select>
+                <span className={`text-[12.5px] ${due ? "font-semibold text-red-600" : "text-muted"}`} title={l.followUpNote || undefined}>
+                  {due ? (l.followUp < today() ? `Late · ${formatDate(l.followUp)}` : "Today") : l.followUp && l.status !== "won" && l.status !== "lost" ? formatDate(l.followUp) : "—"}
                 </span>
-                <span className="mt-0.5 block truncate text-sm text-muted">{isDue(l) && l.followUpNote ? `⏰ ${l.followUpNote}` : l.history?.length ? `💬 ${ago(l.history[l.history.length - 1].at)}: ${[l.history[l.history.length - 1].outcome, l.history[l.history.length - 1].note].filter(Boolean).join(" · ")}` : [l.services, l.budget, l.message].filter(Boolean).join(" · ") || l.phone}</span>
-              </button>
-              <span className="text-sm text-muted">{ago(l.createdAt)}</span>
-              <select value={l.status} disabled={readOnly} onChange={(e) => pickStatus(l, e.target.value as LeadStatus)} aria-label={`Status for ${l.name}`} className={`min-h-10 rounded-full border-0 px-3 text-sm font-semibold outline-none disabled:opacity-100 ${badge[l.status]}`}>
-                {LEAD_STATUSES.map((s) => <option key={s} value={s}>{leadStatusLabel[s]}</option>)}
-              </select>
-              <div className="flex items-center gap-1">
-                <a href={`tel:${l.phone}`} onClick={() => touched(l)} aria-label={`Call ${l.name}`} title="Call" className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-mist hover:text-ink"><Phone size={16} /></a>
-                <WaPicker lead={l} compact onSent={() => touched(l)} />
-              </div>
-            </motion.div>
-          ))}
+                <span className="flex items-center justify-end gap-0.5">
+                  <a href={`tel:${l.phone}`} onClick={() => touched(l)} aria-label={`Call ${l.name}`} title="Call" className={iconBtn}><Phone size={15} /></a>
+                  <WaPicker lead={l} compact onSent={() => touched(l)} />
+                </span>
+              </motion.div>
+            );
+          })}
         </AnimatePresence>
+      </div>
       </div>
 
       <Modal open={!!open} title={open?.name ?? ""} onClose={() => { setOpen(null); setOpenAsLost(false); }} wide side>

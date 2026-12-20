@@ -10,6 +10,7 @@ import { monthLabel } from "@/lib/payroll";
 import { dayTone } from "@/components/staff/StaffHome";
 import Modal from "./Modal";
 import { useLive } from "./live";
+import { MsgToast } from "./ui";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -95,7 +96,7 @@ function LeaveRequests({ readOnly, onPending }: { readOnly: boolean; onPending: 
         <button onClick={load} aria-label="Refresh" className="grid h-9 w-9 place-items-center rounded-full border border-line bg-white hover:border-ink"><RefreshCw size={14} /></button>
         {!readOnly && <button onClick={() => setAdding(true)} className="btn-dark ml-auto px-4 py-2 text-sm"><Plus size={15} /> Add leave for someone</button>}
       </div>
-      {msg && <p role="status" className={`rounded-2xl px-5 py-3 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>}
+      <MsgToast msg={msg} />
       {data.leaves.length === 0 ? <p className="rounded-3xl border border-dashed border-line bg-white p-10 text-center text-muted">No leave requests{filter ? " here" : " yet"}.</p> : (
         <ul className="space-y-2">
           {data.leaves.map((l) => {

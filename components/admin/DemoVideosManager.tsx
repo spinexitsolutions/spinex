@@ -5,6 +5,7 @@ import { AlertTriangle, Check, Clock, Copy, Eye, Film, HardDrive, Link2, Loader2
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { DEMO_DAYS, DEMO_VIEWS, KEEP_DAYS, MAX_DEMO_BYTES, keepLabel, linkState, linkStateLabel, type DemoLink, type DemoSettings, type DemoStorage, type DemoVideo } from "@/lib/demos";
 import { ask } from "./toast";
+import { MsgToast, StatCards } from "./ui";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -172,7 +173,7 @@ export default function DemoVideosManager() {
     <div className="space-y-6" data-demo-videos>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
-          <p className="text-[15px] text-muted">Upload a sample video and make a private link for each client. The link is not on your website or Google. Clients can watch but can&apos;t download, and the Spinex watermark is printed into the video. Videos are removed from the server on their own after the time you choose, so space doesn&apos;t fill up.</p>
+          <p className="text-[13px] text-muted">Upload a sample video and make a private link for each client. The link is not on your website or Google. Clients can watch but can&apos;t download, and the Spinex watermark is printed into the video. Videos are removed from the server on their own after the time you choose, so space doesn&apos;t fill up.</p>
         </div>
         {!ro && (
           <>
@@ -189,7 +190,14 @@ export default function DemoVideosManager() {
           <p className="mt-2 text-xs text-muted">Keep this page open until the upload finishes.</p>
         </div>
       )}
-      {msg && <p role="status" className={`rounded-2xl px-5 py-3 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>}
+      <MsgToast msg={msg} />
+
+      <StatCards items={[
+        { label: "Demo videos", value: data.videos.length, sub: `${data.videos.filter((v) => v.status === "ready").length} ready to share` },
+        { label: "Client links", value: data.links.length, sub: "private links made" },
+        { label: "Space used", value: size(data.storage.usedBytes), sub: "on your server" },
+        { label: "Free on server", value: data.storage.freeBytes ? size(data.storage.freeBytes) : "—" },
+      ]} />
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-3xl border border-line bg-white px-5 py-4 text-sm">
         <span className="flex items-center gap-2"><HardDrive size={16} className="text-lav-600" /> Saved as files on your server, <b>not in the database</b></span>

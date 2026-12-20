@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Eye, Loader2, Plus, Save, Send, Trash2, TriangleAlert } from "lucide-react";
 import type { FollowupSettings } from "@/lib/lead-followups";
+import { MsgToast } from "./ui";
 
 type Status = { settings: FollowupSettings; emailReady: boolean; bookingOn: boolean; sent30: number; stopped: number; canEdit: boolean };
 type Preview = { subject: string; paras: string[]; button: { label: string; url: string } };
@@ -96,7 +97,7 @@ export default function LeadFollowupsSetup() {
         <label className="block"><span className="mb-1.5 block text-[13px] font-semibold">Until</span><select className="input" value={s.toHour} disabled={ro} onChange={(e) => setS({ ...s, toHour: Number(e.target.value) })}>{[...hours.slice(1), 24].map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}</select></label>
       </div>
 
-      {msg && <p role="status" className={`rounded-2xl px-4 py-3 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>}
+      <MsgToast msg={msg} />
       {!ro && <button onClick={() => save()} disabled={!!busy} className="btn-dark px-5 py-2.5 text-sm">{busy === "save" ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Save</button>}
 
       {preview && (

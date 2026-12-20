@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, EyeOff, Loader2, MessageSquareHeart, Save, Send, Star, Undo2, X } from "lucide-react";
 import { feedbackStatusLabel, type Feedback, type FeedbackSettings } from "@/lib/feedback";
 import { useLive } from "./live";
+import { Avatar, StatCards, listCard, listRow, MsgToast } from "./ui";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -90,39 +91,41 @@ export default function FeedbackManager() {
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-sm text-muted">When a project is done, the client gets a short form: a star rating and a few words. Good feedback goes to Testimonials on the home page after you approve it. Low ratings alert you at once.</p>
+        <p className="max-w-2xl text-[13px] text-muted">When a project is done, the client gets a short form: a star rating and a few words. Good feedback goes to Testimonials on the home page after you approve it. Low ratings alert you at once.</p>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[["Asked", String(data.stats.asked)], ["Answered", String(data.stats.answered)], ["Average rating", data.stats.avg ? `${data.stats.avg.toFixed(1)} ★` : "—"], ["Waiting for your approval", String(data.stats.waitingApproval)]].map(([k, v]) => (
-          <div key={k} className="rounded-3xl border border-line bg-white p-5"><p className="text-sm text-muted">{k}</p><p className="mt-1 font-display text-2xl font-semibold">{v}</p></div>
-        ))}
-      </div>
+      <StatCards items={[
+        { label: "Asked", value: data.stats.asked, sub: "clients asked for feedback" },
+        { label: "Answered", value: data.stats.answered, sub: data.stats.asked ? `${Math.round((data.stats.answered / data.stats.asked) * 100)}% replied` : undefined },
+        { label: "Average rating", value: data.stats.avg ? `${data.stats.avg.toFixed(1)} ★` : "—", tone: "up" },
+        { label: "Waiting for approval", value: data.stats.waitingApproval, sub: "to show on the website", tone: data.stats.waitingApproval ? "warn" : undefined },
+      ]} />
       <div className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-[14px] bg-ink/[0.045] p-1">
         {([["answers", `Answers (${answers.length})`], ["ask", "Ask and settings"]] as const).map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-[10px] px-3.5 py-1.5 text-[13px] font-semibold ${tab === k ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.1)]" : "text-ink/55 hover:text-ink"}`}>{l}</button>)}
       </div>
-      {msg && <p role="status" className={`rounded-2xl px-5 py-3 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>}
+      <MsgToast msg={msg} />
 
       {tab === "answers" ? (
         answers.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-line bg-white p-10 text-center"><MessageSquareHeart className="mx-auto text-lav-600" /><p className="mt-3 font-semibold">No feedback yet</p><p className="mt-1 text-sm text-muted">Mark a project Completed in Client portal, or ask a client from “Ask and settings”.</p></div>
         ) : (
-          <ul className="space-y-3">
+          <ul className={listCard}>
             {answers.map((fb) => {
               const r = fb.response!;
               const canShow = r.publish && !!r.liked;
               return (
-                <li key={fb.id} className={`rounded-3xl border bg-white p-5 ${r.rating <= 3 ? "border-red-200" : fb.approval === "approved" ? "border-emerald-200" : "border-line"}`}>
+                <li key={fb.id} className={`${listRow} px-5 py-4 first:border-t-0 ${r.rating <= 3 ? "bg-red-50/40" : ""}`}>
                   <div className="flex flex-wrap items-start gap-3">
+                    <Avatar name={r.displayName || fb.name} />
                     <div className="min-w-0 flex-1">
-                      <p className="flex flex-wrap items-center gap-2 font-semibold"><Stars n={r.rating} /> {r.displayName || fb.name}{r.company && <span className="font-normal text-muted">· {[r.role, r.company].filter(Boolean).join(", ")}</span>}</p>
+                      <p className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold"><Stars n={r.rating} /> {r.displayName || fb.name}{r.company && <span className="font-normal text-muted">· {[r.role, r.company].filter(Boolean).join(", ")}</span>}</p>
                       <p className="text-xs text-muted">{fb.project || "Project"} · answered {when(r.at)} · {fb.email}</p>
                     </div>
-                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${fb.approval === "approved" ? "bg-emerald-50 text-emerald-800" : fb.approval === "hidden" ? "bg-mist text-muted" : r.rating <= 3 ? "bg-red-50 text-red-700" : canShow ? "bg-amber-50 text-amber-800" : "bg-mist text-muted"}`}>{fb.approval === "approved" ? "On the website" : fb.approval === "hidden" ? "Private" : r.rating <= 3 ? "Needs a call" : canShow ? "Waiting for approval" : "Private (not allowed on website)"}</span>
+                    <span className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${fb.approval === "approved" ? "bg-emerald-50 text-emerald-800" : fb.approval === "hidden" ? "bg-mist text-muted" : r.rating <= 3 ? "bg-red-50 text-red-700" : canShow ? "bg-amber-50 text-amber-800" : "bg-mist text-muted"}`}>{fb.approval === "approved" ? "On the website" : fb.approval === "hidden" ? "Private" : r.rating <= 3 ? "Needs a call" : canShow ? "Waiting for approval" : "Private (not allowed on website)"}</span>
                   </div>
-                  {r.liked && <p className="mt-3 text-sm"><b className="text-muted">Liked:</b> {r.liked}</p>}
-                  {r.better && <p className="mt-1 text-sm"><b className="text-muted">Could be better (private):</b> {r.better}</p>}
+                  {r.liked && <p className="mt-2 text-[13px] sm:pl-[46px]"><b className="text-muted">Liked:</b> {r.liked}</p>}
+                  {r.better && <p className="mt-1 text-[13px] sm:pl-[46px]"><b className="text-muted">Could be better (private):</b> {r.better}</p>}
                   {!ro && canShow && fb.approval !== "approved" && (
-                    <div className="mt-3 space-y-2">
+                    <div className="mt-3 space-y-2 sm:pl-[46px]">
                       <textarea className="input min-h-[70px] text-sm" value={quotes[fb.id] ?? fb.quote ?? r.liked} onChange={(e) => setQuotes({ ...quotes, [fb.id]: e.target.value })} aria-label="Text for the website" />
                       <p className="text-xs text-muted">You can fix spelling, but keep the client&apos;s meaning.</p>
                       <div className="flex flex-wrap gap-2">
