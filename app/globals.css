@@ -165,6 +165,7 @@ html.custom-cursor :is(input:not([type="checkbox"]):not([type="radio"]):not([typ
   html.spx-admin { zoom: 0.9; }
   html.spx-admin .min-h-screen { min-height: calc(100vh / 0.9); }
   html.spx-admin .lg\:h-screen { height: calc(100vh / 0.9); }
+  html.spx-admin [data-admin-sidebar] { height: calc(100vh / 0.9 - 28px); }
   html.spx-admin [data-live-preview] { height: calc(100vh / 0.9 - 73px); }
 }
 
