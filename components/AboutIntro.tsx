@@ -38,19 +38,19 @@ export default function AboutIntro() {
     <>
       {/* Who we are: team photo (Admin → About → Image) and the four skills joining in the middle */}
       <section className="overflow-hidden bg-white py-24 sm:py-32" data-about-who>
-        <div className="container-x grid items-center gap-12 lg:grid-cols-[minmax(0,520px)_1fr] lg:gap-20">
+        <div className="container-x grid items-center gap-14 xl:grid-cols-[minmax(0,480px)_1fr] xl:gap-16">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-80px 0px" }}
             transition={{ duration: 0.7 }}
-            className="relative [perspective:1000px]"
+            className="relative mx-auto w-full max-w-xl [perspective:1000px] xl:max-w-none"
           >
             <motion.div
               whileHover={{ rotateY: 0, rotateX: 0 }}
               initial={{ rotateY: 8 }}
               transition={{ type: "spring", stiffness: 120, damping: 16 }}
-              className="aspect-[4/5] overflow-hidden rounded-[28px] bg-mist shadow-[0_40px_80px_-35px_rgba(60,40,140,0.45)] sm:aspect-[1/1] lg:aspect-[26/25]"
+              className="aspect-[4/5] overflow-hidden rounded-[28px] bg-mist shadow-[0_40px_80px_-35px_rgba(60,40,140,0.45)] sm:aspect-[4/3] xl:aspect-[26/25]"
             >
               {content.about.image ? (
                 <img src={content.about.image} alt={`${content.brand.name || "Spinex"} team`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -71,7 +71,7 @@ export default function AboutIntro() {
 
           <div>
             <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-lav-700">Who we are</p>
-            <SplitHeading text={softTail(content.about.title)} markClass="text-ink/25" className="h-display mt-4 text-[2.4rem] sm:text-5xl lg:text-[3.6rem]" />
+            <SplitHeading text={softTail(content.about.title)} markClass="text-ink/25" className="h-display mt-4 text-[2.4rem] sm:text-5xl xl:text-[3.4rem]" />
             <Reveal delay={0.1}><p className="mt-5 text-lg leading-relaxed text-muted">{content.about.body}</p></Reveal>
             {content.about.philosophy && (
               <Reveal delay={0.15}><p className="mt-5 border-l-2 border-lav-500 pl-4 text-[15.5px] italic leading-relaxed text-ink/75">{content.about.philosophy}</p></Reveal>
