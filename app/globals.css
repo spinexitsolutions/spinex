@@ -192,3 +192,52 @@ html.custom-cursor :is(input:not([type="checkbox"]):not([type="radio"]):not([typ
 }
 [data-admin-main] .rounded-2xl.border.border-line.bg-white:not(.border-dashed):hover { border-color: transparent; }
 [data-admin-main] .bg-mist { background-color: rgb(var(--c-mist) / 0.7); }
+
+/* ---------- Admin: one Seller Desk look for every screen ---------- */
+/* Lists of separate white boxes become one white card with thin lines between rows. */
+[data-admin-main] :is(.space-y-2, .space-y-3):has(> :is(.rounded-2xl, .rounded-3xl).border.border-line.bg-white:not(.border-dashed)) {
+  overflow: clip;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(20, 16, 40, 0.05), 0 1px 2px rgba(20, 16, 40, 0.03), 0 18px 40px -32px rgba(30, 20, 70, 0.3);
+}
+[data-admin-main] :is(.space-y-2, .space-y-3):has(> :is(.rounded-2xl, .rounded-3xl).border.border-line.bg-white:not(.border-dashed)) > * {
+  margin-top: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border-width: 0 !important;
+}
+[data-admin-main] :is(.space-y-2, .space-y-3):has(> :is(.rounded-2xl, .rounded-3xl).border.border-line.bg-white:not(.border-dashed)) > * + * {
+  border-top: 1px solid rgba(20, 16, 40, 0.06) !important;
+}
+[data-admin-main] :is(.space-y-2, .space-y-3):has(> :is(.rounded-2xl, .rounded-3xl).border.border-line.bg-white:not(.border-dashed)) > :is(.rounded-2xl, .rounded-3xl).bg-white:hover {
+  background: rgb(var(--c-lav-100) / 0.3);
+}
+/* Form fields: calmer border, Seller Desk focus ring. */
+[data-admin-main] .input, [data-admin-panel] .input {
+  border-radius: 12px;
+  border-color: rgba(20, 16, 40, 0.12);
+  padding: 0.62rem 0.9rem;
+  font-size: 14px;
+}
+[data-admin-main] .input:focus, [data-admin-panel] .input:focus { border-color: rgb(var(--c-lav-400)); box-shadow: 0 0 0 3px rgb(var(--c-lav-100)); }
+/* Buttons: smaller pills, like the rest of the admin. */
+[data-admin-main] .btn, [data-admin-panel] .btn { padding: 0.55rem 1.05rem; font-size: 13.5px; }
+[data-admin-main] .btn-ghost, [data-admin-panel] .btn-ghost { background: #fff; border-color: rgba(20, 16, 40, 0.1); }
+[data-admin-main] .btn-ghost:hover, [data-admin-panel] .btn-ghost:hover { border-color: rgb(var(--c-lav-300)); color: rgb(var(--c-lav-700)); }
+/* Card headings: plain and clear, not big display type. */
+[data-admin-main] :is(section, form, div).rounded-3xl > h2.font-display,
+[data-admin-main] :is(section, form, div).rounded-3xl > h3.font-display,
+[data-admin-main] :is(section, form, div).rounded-3xl > div > h2.font-display,
+[data-admin-main] :is(section, form, div).rounded-3xl > div > h3.font-display {
+  font-family: inherit;
+  font-size: 15.5px;
+  letter-spacing: -0.01em;
+}
+/* Tables inside admin cards. */
+[data-admin-main] thead.bg-mist { background: rgba(20, 16, 40, 0.015); }
+[data-admin-main] thead.bg-mist th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
+[data-admin-main] tbody.divide-line > * + * { border-color: rgba(20, 16, 40, 0.06); }
+/* Old black "selected" tiles and pills become the soft lavender selection. */
+[data-admin-main] button.border-ink.bg-ink.text-white:not(.btn) { background: #fff; color: rgb(var(--c-ink)); border-color: rgb(var(--c-lav-500)); box-shadow: 0 0 0 3px rgb(var(--c-lav-100)); }
+[data-admin-main] button.border-ink.bg-ink.text-white:not(.btn) :is(.text-white\/70, .text-white\/60) { color: rgb(var(--c-muted)); }
