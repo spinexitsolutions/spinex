@@ -7,6 +7,7 @@ import WhatsAppIcon from "@/components/WhatsAppIcon";
 import ContactForm from "./ContactForm";
 import { useContent } from "./ContentProvider";
 import { SplitHeading, ease } from "./Reveal";
+import DarkBackdrop from "./DarkBackdrop";
 
 type Booking = { duration: number; meetMode: string } | null;
 
@@ -24,9 +25,10 @@ export function ContactMain({ booking }: { booking: Booking }) {
   ];
 
   return (
-    <section className="bg-white px-3 py-3 sm:px-5 sm:py-5">
-      <div className="relative overflow-hidden rounded-[32px] bg-night px-5 py-16 text-white sm:px-10 sm:py-24 grain">
-        <div aria-hidden className="pointer-events-none absolute -left-32 -top-32 h-[420px] w-[420px] rounded-full bg-lav-600/30 blur-[120px]" />
+    <section className="relative overflow-hidden bg-night text-white">
+      <div className="relative px-5 py-20 sm:px-10 sm:py-28">
+        <DarkBackdrop glow="left" beams={[14, 30, 46]} />
+        <div aria-hidden className="pointer-events-none absolute -left-40 -top-72 h-[1100px] w-[520px] -rotate-[40deg] bg-[radial-gradient(50%_50%_at_50%_50%,rgba(136,115,238,.20),rgba(136,115,238,.04)_55%,transparent_80%)]" />
         <div className="relative mx-auto grid w-full max-w-[1180px] gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
           <div className="flex flex-col">
             {p.eyebrow && <p className="text-[13px] font-medium uppercase tracking-[0.16em] text-lav-300">{p.eyebrow}</p>}
@@ -76,7 +78,10 @@ export function ContactMain({ booking }: { booking: Booking }) {
           </div>
 
           <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px 0px" }} transition={{ duration: 0.7, ease }}>
-            <ContactForm className="h-full border-0 sm:p-8" tall />
+            <div className="relative h-full rounded-[28px] shadow-[0_30px_80px_-30px_rgba(136,115,238,0.55)]">
+              <span aria-hidden className="glow-border pointer-events-none absolute -inset-px z-10 rounded-[28px]" />
+              <ContactForm className="h-full border-0 sm:p-8" tall />
+            </div>
           </motion.div>
         </div>
       </div>
