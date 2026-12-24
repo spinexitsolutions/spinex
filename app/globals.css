@@ -272,3 +272,10 @@ html.spx-admin [data-admin-main] { color: rgb(20 23 27); }
 [data-admin-main] input[type="checkbox"]:not([class*="accent-"]) { accent-color: rgb(var(--c-lav-600)); }
 /* Boxes inside admin cards (footer columns, grouped fields…): a soft outline instead of a hard line. */
 [data-admin-main] :is(.rounded-2xl, .rounded-xl).border.border-line:not(.bg-white):not(.input) { border-color: rgba(20, 16, 40, 0.08); background-color: rgba(20, 16, 40, 0.012); }
+
+/* Admin on big screens: settings cards sit in two columns so the page is used edge to edge. */
+@media (min-width: 1700px) {
+  [data-admin-main][data-cols="auto"] .space-y-6:has(> [data-admin-sec] + [data-admin-sec]) { columns: 2; column-gap: 24px; }
+  [data-admin-main][data-cols="auto"] .space-y-6:has(> [data-admin-sec] + [data-admin-sec]) > * { break-inside: avoid; margin-top: 0 !important; margin-bottom: 24px; }
+  [data-admin-main][data-cols="auto"] .space-y-6:has(> [data-admin-sec] + [data-admin-sec]) > :not([data-admin-sec]) { column-span: all; }
+}

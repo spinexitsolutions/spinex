@@ -695,7 +695,7 @@ function AdminShell() {
         {/* Lists you work through (leads, clients, invoices…) get a wider page than the forms. */}
         <div className="xl:flex">
         <div className="min-w-0 flex-1">
-        <main data-admin-main className={`mx-auto p-4 pb-28 sm:px-9 sm:pt-8 sm:pb-28 ${(["overview", "leads", "followups", "recurring", "system", "clients", "billing", "bookings", "interns", "accounts", "attendance", "payslips", "letters", "activity", "history", "backup"] as string[]).includes(section) || hubArea ? "max-w-[1240px]" : tabs.length > 1 ? "max-w-[1120px]" : "max-w-4xl"}`}>
+        <main data-admin-main data-cols={contentSection && !hubArea && live ? undefined : "auto"} className="mx-auto w-full max-w-[1720px] p-4 pb-28 sm:px-9 sm:pt-8 sm:pb-28">
           {loadFailed && !conflict && (
             <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
               <p className="min-w-[200px] flex-1">Couldn&apos;t load the latest saved content. Reload before saving.</p>
@@ -1503,7 +1503,7 @@ function AdminShell() {
         </main>
         {contentSection && dirty && (
           <div className="pointer-events-none sticky bottom-0 z-20 px-4 pb-4 sm:px-8" data-unsaved-bar>
-            <div className="pointer-events-auto mx-auto flex max-w-4xl flex-wrap items-center gap-3 rounded-2xl bg-ink px-5 py-3 text-white shadow-[0_20px_50px_-20px_rgba(18,15,27,0.7)]">
+            <div className="pointer-events-auto mx-auto flex max-w-5xl flex-wrap items-center gap-3 rounded-2xl bg-ink px-5 py-3 text-white shadow-[0_20px_50px_-20px_rgba(18,15,27,0.7)]">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400 shadow-[0_0_0_4px_rgba(251,191,36,0.2)]" />
               <p className="min-w-[160px] flex-1 text-sm"><b>{changed.length} unsaved {changed.length === 1 ? "change" : "changes"}</b><span className="text-white/60"> in {changed.slice(0, 3).join(", ")}{changed.length > 3 ? ` and ${changed.length - 3} more` : ""}</span></p>
               <button onClick={() => setDraft(content)} className="inline-flex min-h-10 items-center rounded-full border border-white/25 px-4 text-sm font-semibold hover:bg-white/10">Discard</button>
