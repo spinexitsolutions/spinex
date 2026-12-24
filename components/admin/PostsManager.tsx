@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowLeft, Bold, Eye, FilePlus2, Heading2, Heading3, ImagePlus, Italic, Link2, List, ListOrdered, Loader2, Minus,
-  Newspaper, Pencil, CalendarClock, Quote, RefreshCw, Search, Trash2, ExternalLink,
+  ArrowLeft, Bold, CalendarClock, Columns2, ExternalLink, Eye, FilePlus2, Heading2, Heading3, ImagePlus, Italic, LayoutGrid, Link2, List, ListOrdered, Loader2, Minus, Newspaper, Pencil, Quote, RefreshCw, Search, Trash2,
 } from "lucide-react";
 import { blankPost, readingMinutes, renderMarkdown, slugify, type Post } from "@/lib/posts";
 import { formatDate } from "@/lib/interns";
@@ -19,7 +18,7 @@ import MediaLibrary from "./MediaLibrary";
 import Modal from "./Modal";
 import { SITE_URL } from "@/lib/site";
 import { ask } from "./toast";
-import { FilterChips, StatCards } from "./ui";
+import { FilterChips, StatCards, iconBtn, listCard, listHead, listRow, searchBox, softBtn } from "./ui";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -40,6 +39,7 @@ export default function PostsManager({ onDirtyChange, readOnly = false }: { onDi
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Post | null>(null);
   const [opening, setOpening] = useState("");
+  const [view, setView] = useState<"list" | "grid">("list");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -93,48 +93,76 @@ export default function PostsManager({ onDirtyChange, readOnly = false }: { onDi
         { label: "Drafts", value: count("draft"), sub: "not live yet", onClick: () => setFilter("draft") },
         { label: "All posts", value: posts.length, onClick: () => setFilter("all") },
       ]} />
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1"><FilterChips label="Show" value={filter} onChange={setFilter} items={[
-          { id: "all" as const, label: "All", count: posts.length },
-          { id: "published" as const, label: "Published", count: count("published") },
-          { id: "draft" as const, label: "Drafts", count: count("draft") },
-        ]} /></div>
-        <label className="flex h-10 min-w-[200px] items-center gap-2 rounded-xl bg-white px-3 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.09)]">
-          <Search size={16} className="text-muted" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts" className="h-10 w-full bg-transparent text-sm outline-none" aria-label="Search posts" />
-        </label>
-        <button onClick={load} aria-label="Refresh" className="grid h-10 w-10 place-items-center rounded-full bg-white shadow-[inset_0_0_0_1px_rgba(20,16,40,0.09)] hover:text-lav-700"><RefreshCw size={15} /></button>
-        {!readOnly && <button onClick={() => setEditing(blankPost())} className="btn-dark px-4 py-2.5 text-sm"><FilePlus2 size={16} /> New post</button>}
-      </div>
-
       {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>}
 
-      {loading ? (
-        <div className="grid place-items-center rounded-3xl border border-line bg-white p-16 text-muted"><Loader2 className="animate-spin" /></div>
-      ) : posts.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-line bg-white p-12 text-center">
-          <Newspaper className="mx-auto text-lav-600" size={32} />
-          <p className="mt-3 font-semibold">No posts yet</p>
-          <p className="mt-1 text-sm text-muted">Articles help people find you on Google. Write your first one.</p>
-          {!readOnly && <button onClick={() => setEditing(blankPost())} className="btn-dark mt-5"><FilePlus2 size={16} /> Write a post</button>}
+      <div className={listCard}>
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+          <div className="min-w-0 flex-1"><FilterChips label="Show" value={filter} onChange={setFilter} items={[
+            { id: "all" as const, label: "All", count: posts.length },
+            { id: "published" as const, label: "Published", count: count("published") },
+            { id: "draft" as const, label: "Drafts", count: count("draft") },
+          ]} /></div>
+          <label className={searchBox}>
+            <Search size={15} className="text-muted" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted" aria-label="Search posts" />
+          </label>
+          <div className="flex gap-0.5 rounded-full bg-ink/[0.045] p-0.5" role="tablist" aria-label="View">
+            {(["list", "grid"] as const).map((v) => (
+              <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} title={v === "list" ? "List" : "Cards"} className={`grid h-8 w-8 place-items-center rounded-full ${view === v ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.12)]" : "text-ink/50 hover:text-ink"}`}>{v === "list" ? <List size={15} /> : <LayoutGrid size={15} />}</button>
+            ))}
+          </div>
+          <button onClick={load} aria-label="Refresh" title="Refresh" className={iconBtn}><RefreshCw size={15} /></button>
+          {!readOnly && <button onClick={() => setEditing(blankPost())} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-semibold text-white hover:bg-lav-700"><FilePlus2 size={15} /> New post</button>}
         </div>
-      ) : (
-        <div className="space-y-2">
-          {list.map((p) => (
-            <div key={p.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white p-3 pr-4">
-              <div className="h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-mist">{p.cover && <img src={p.cover} alt="" className="h-full w-full object-cover" />}</div>
-              <button onClick={() => open(p)} className="min-w-[200px] flex-1 text-left">
-                <span className="block font-semibold">{p.title}</span>
-                <span className="text-sm text-muted">{[p.category, isScheduled(p) ? `Goes live on ${formatDate(p.publishedAt)}` : p.status === "published" ? `Published ${formatDate(p.publishedAt)}` : `Edited ${formatDate(p.updatedAt.slice(0, 10))}`].filter(Boolean).join(" · ")}</span>
+
+        {loading ? (
+          <div className="grid place-items-center border-t border-ink/[0.06] p-16 text-muted"><Loader2 className="animate-spin" /></div>
+        ) : posts.length === 0 ? (
+          <div className="border-t border-ink/[0.06] p-12 text-center">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-lav-100 text-lav-700"><Newspaper size={22} /></span>
+            <p className="mt-3 font-semibold">No posts yet</p>
+            <p className="mt-1 text-sm text-muted">Articles help people find you on Google. Write your first one.</p>
+            {!readOnly && <button onClick={() => setEditing(blankPost())} className="btn-dark mt-5"><FilePlus2 size={16} /> Write a post</button>}
+          </div>
+        ) : list.length === 0 ? (
+          <p className="border-t border-ink/[0.06] p-10 text-center text-[13.5px] text-muted">No posts match.</p>
+        ) : view === "grid" ? (
+          <div className="grid gap-4 border-t border-ink/[0.06] bg-ink/[0.012] p-4 sm:grid-cols-2 xl:grid-cols-3">
+            {list.map((p) => (
+              <button key={p.id} type="button" onClick={() => open(p)} className="group overflow-hidden rounded-2xl bg-white text-left shadow-[0_0_0_1px_rgba(20,16,40,0.06),0_12px_28px_-22px_rgba(30,20,70,0.4)] transition hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgb(var(--c-lav-300)),0_18px_34px_-22px_rgba(30,20,70,0.45)]">
+                <span className="relative block aspect-[16/9] overflow-hidden bg-gradient-to-br from-lav-100 to-white">
+                  {p.cover ? <img src={p.cover} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : <Newspaper className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-lav-300" size={34} />}
+                  <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold backdrop-blur ${isScheduled(p) ? "bg-amber-50/95 text-amber-800" : p.status === "published" ? "bg-emerald-50/95 text-emerald-800" : "bg-white/95 text-muted"}`}>{isScheduled(p) ? "Scheduled" : p.status === "published" ? "Published" : "Draft"}</span>
+                </span>
+                <span className="block p-4">
+                  <span className="line-clamp-2 block text-[14.5px] font-semibold leading-snug">{p.title}</span>
+                  <span className="mt-1.5 block truncate text-[12px] text-muted">{[p.category, isScheduled(p) ? `Goes live ${formatDate(p.publishedAt)}` : p.status === "published" ? formatDate(p.publishedAt) : `Edited ${formatDate(p.updatedAt.slice(0, 10))}`].filter(Boolean).join(" · ")}</span>
+                </span>
               </button>
-              <span className={`rounded-full px-3 py-1 text-xs font-semibold ${isScheduled(p) ? "bg-amber-50 text-amber-800" : p.status === "published" ? "bg-emerald-50 text-emerald-800" : "bg-mist text-muted"}`}>{isScheduled(p) ? `Scheduled · ${formatDate(p.publishedAt)}` : p.status === "published" ? "Published" : "Draft"}</span>
-              {p.status === "published" && !isScheduled(p) && <a href={`/blog/${p.slug}`} target="_blank" rel="noreferrer" aria-label="View on website" className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-mist hover:text-ink"><ExternalLink size={16} /></a>}
-              <button onClick={() => open(p)} aria-label={`Edit ${p.title}`} className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-mist hover:text-ink">{opening === p.id ? <Loader2 size={16} className="animate-spin" /> : <Pencil size={16} />}</button>
+            ))}
+          </div>
+        ) : (
+          <>
+          <div className={`${listHead} gap-4 px-5 py-2.5 sm:grid sm:grid-cols-[minmax(0,1fr)_150px_auto]`}><span>Post</span><span>Status</span><span className="w-[84px]" /></div>
+          {list.map((p) => (
+            <div key={p.id} className={`${listRow} grid items-center gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_150px_auto] sm:px-5`}>
+              <button onClick={() => open(p)} className="flex min-w-0 items-center gap-3.5 text-left">
+                <span className="h-12 w-[72px] shrink-0 overflow-hidden rounded-[10px] bg-gradient-to-br from-lav-100 to-white ring-1 ring-ink/[0.06]">{p.cover && <img src={p.cover} alt="" loading="lazy" className="h-full w-full object-cover" />}</span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[14px] font-semibold">{p.title}</span>
+                  <span className="block truncate text-[12px] text-muted">{[p.category, p.status === "published" && !isScheduled(p) ? `Published ${formatDate(p.publishedAt)}` : `Edited ${formatDate(p.updatedAt.slice(0, 10))}`].filter(Boolean).join(" · ")}</span>
+                </span>
+              </button>
+              <span className={`w-fit rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${isScheduled(p) ? "bg-amber-50 text-amber-800" : p.status === "published" ? "bg-emerald-50 text-emerald-800" : "bg-ink/[0.05] text-muted"}`}>{isScheduled(p) ? `Scheduled · ${formatDate(p.publishedAt)}` : p.status === "published" ? "Published" : "Draft"}</span>
+              <span className="flex justify-end gap-1">
+                {p.status === "published" && !isScheduled(p) && <a href={`/blog/${p.slug}`} target="_blank" rel="noreferrer" aria-label="View on website" title="View on website" className={iconBtn}><ExternalLink size={15} /></a>}
+                <button onClick={() => open(p)} aria-label={`Edit ${p.title}`} title="Edit" className={iconBtn}>{opening === p.id ? <Loader2 size={15} className="animate-spin" /> : <Pencil size={15} />}</button>
+              </span>
             </div>
           ))}
-          {list.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-muted">No posts match.</p>}
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -142,7 +170,7 @@ export default function PostsManager({ onDirtyChange, readOnly = false }: { onDi
 function PostEditor({ initial, onBack, onDirtyChange, readOnly = false }: { initial: Post; onBack: () => void; onDirtyChange?: (dirty: boolean) => void; readOnly?: boolean }) {
   const [post, setPost] = useState<Post>(initial);
   const [slugTouched, setSlugTouched] = useState(!!initial.id);
-  const [tab, setTab] = useState<"write" | "preview">("write");
+  const [tab, setTab] = useState<"write" | "split" | "preview">("write");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
@@ -290,21 +318,21 @@ function PostEditor({ initial, onBack, onDirtyChange, readOnly = false }: { init
 
   return (
     <div className="space-y-5">
-      <div className="sticky top-[73px] z-10 -mx-5 flex flex-wrap items-center gap-2 border-b border-line bg-mist/95 px-5 py-3 backdrop-blur sm:-mx-8 sm:px-8">
-        <button onClick={async () => { if (!dirty || (await ask("Leave without saving your changes?", { ok: "Leave", danger: true }))) onBack(); }} className="btn-ghost bg-white px-4 py-2 text-sm"><ArrowLeft size={15} /> All posts</button>
+      <div className="sticky top-[84px] z-10 flex flex-wrap items-center gap-2 rounded-[18px] bg-white/90 px-3 py-2.5 shadow-[0_0_0_1px_rgba(20,16,40,0.06),0_16px_36px_-22px_rgba(30,20,70,0.4)] backdrop-blur-xl">
+        <button onClick={async () => { if (!dirty || (await ask("Leave without saving your changes?", { ok: "Leave", danger: true }))) onBack(); }} className={softBtn}><ArrowLeft size={15} /> All posts</button>
         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${isScheduled(post) ? "bg-amber-50 text-amber-800" : post.status === "published" ? "bg-emerald-50 text-emerald-800" : "bg-white text-muted"}`}>{isScheduled(post) ? `Scheduled for ${formatDate(post.publishedAt)}` : post.status === "published" ? "Published" : "Draft"}</span>
         {dirty && <span className="text-xs text-muted">Unsaved changes</span>}
         <AnimatePresence>{msg && <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-sm font-medium text-emerald-700" role="status">{msg}</motion.span>}</AnimatePresence>
         <div className="ml-auto flex flex-wrap gap-2">
-          {post.status === "published" && post.slug && <a href={`/blog/${post.slug}`} target="_blank" rel="noreferrer" className="btn-ghost bg-white px-4 py-2 text-sm"><ExternalLink size={15} /> View</a>}
-          <button onClick={openPreview} disabled={previewing} className="btn-ghost bg-white px-4 py-2 text-sm disabled:opacity-60">{previewing ? <Loader2 size={15} className="animate-spin" /> : <Eye size={15} />} Preview</button>
-          {!readOnly && <button onClick={() => save()} disabled={saving} className="btn-ghost bg-white px-4 py-2 text-sm disabled:opacity-60">{saving ? <Loader2 size={15} className="animate-spin" /> : "Save"}</button>}
+          {post.status === "published" && post.slug && <a href={`/blog/${post.slug}`} target="_blank" rel="noreferrer" className={softBtn}><ExternalLink size={15} /> View</a>}
+          <button onClick={openPreview} disabled={previewing} className={`${softBtn} disabled:opacity-60`}>{previewing ? <Loader2 size={15} className="animate-spin" /> : <Eye size={15} />} Preview</button>
+          {!readOnly && <button onClick={() => save()} disabled={saving} className={`${softBtn} disabled:opacity-60`}>{saving ? <Loader2 size={15} className="animate-spin" /> : "Save"}</button>}
           {readOnly ? null : post.status === "published" ? (
-            <button onClick={() => save("draft")} disabled={saving} className="btn-ghost bg-white px-4 py-2 text-sm">Unpublish</button>
+            <button onClick={() => save("draft")} disabled={saving} className={softBtn}>Unpublish</button>
           ) : (
             <>
               <div className="relative">
-                <button onClick={() => setScheduling((v) => !v)} disabled={saving} className="btn-ghost bg-white px-4 py-2 text-sm" data-schedule><CalendarClock size={15} /> Schedule</button>
+                <button onClick={() => setScheduling((v) => !v)} disabled={saving} className={softBtn} data-schedule><CalendarClock size={15} /> Schedule</button>
                 {scheduling && (
                   <div className="absolute right-0 z-20 mt-2 w-64 rounded-2xl border border-line bg-white p-4 shadow-[0_20px_50px_-20px_rgba(18,15,27,0.4)]">
                     <p className="text-sm font-semibold">Publish on</p>
@@ -314,7 +342,7 @@ function PostEditor({ initial, onBack, onDirtyChange, readOnly = false }: { init
                   </div>
                 )}
               </div>
-              <button onClick={() => save("published", post.publishedAt && post.publishedAt > todayIst() ? undefined : todayIst())} disabled={saving} className="btn-dark px-4 py-2 text-sm">Publish now</button>
+              <button onClick={() => save("published", post.publishedAt && post.publishedAt > todayIst() ? undefined : todayIst())} disabled={saving} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-semibold text-white hover:bg-lav-700">Publish now</button>
             </>
           )}
         </div>
@@ -322,7 +350,7 @@ function PostEditor({ initial, onBack, onDirtyChange, readOnly = false }: { init
 
       {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>}
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
         <div className="space-y-5">
           <input
             value={post.title}
@@ -332,36 +360,39 @@ function PostEditor({ initial, onBack, onDirtyChange, readOnly = false }: { init
             }}
             placeholder="Post title"
             aria-label="Post title"
-            className="w-full rounded-2xl border border-line bg-white px-5 py-4 font-display text-3xl font-semibold tracking-tight outline-none focus:border-lav-500"
+            className="w-full rounded-[20px] bg-white px-5 py-4 text-[28px] font-semibold tracking-tight shadow-[0_0_0_1px_rgba(20,16,40,0.06)] outline-none placeholder:text-ink/25 focus:shadow-[0_0_0_1.5px_rgb(var(--c-lav-400)),0_0_0_5px_rgb(var(--c-lav-100))]"
           />
           <textarea value={post.excerpt} onChange={(e) => set("excerpt", e.target.value)} placeholder="Short summary (shown on cards and under the title)" aria-label="Summary" className="input min-h-[80px] resize-y" />
 
-          <div className="overflow-hidden rounded-2xl border border-line bg-white">
-            <div className="flex flex-wrap items-center gap-1 border-b border-line p-2">
-              {tab === "write" && tools.map(({ label, Icon, run }) => (
-                <button key={label} type="button" onClick={run} title={label} aria-label={label} className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-mist hover:text-ink"><Icon size={16} /></button>
+          <div className="overflow-hidden rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(20,16,40,0.06),0_18px_40px_-32px_rgba(30,20,70,0.3)]">
+            <div className="sticky top-0 flex flex-wrap items-center gap-0.5 border-b border-ink/[0.06] bg-white p-2">
+              {tab !== "preview" && tools.map(({ label, Icon, run }) => (
+                <button key={label} type="button" onClick={run} title={label} aria-label={label} className="grid h-9 w-9 place-items-center rounded-lg text-ink/55 hover:bg-lav-100/60 hover:text-lav-700"><Icon size={16} /></button>
               ))}
-              <div className="ml-auto flex rounded-full bg-mist p-1">
-                {(["write", "preview"] as const).map((t) => (
-                  <button key={t} onClick={() => setTab(t)} className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ${tab === t ? "bg-white shadow-sm" : "text-muted"}`}>
-                    {t === "write" ? <Pencil size={13} /> : <Eye size={13} />} {t === "write" ? "Write" : "Preview"}
+              <div className="ml-auto flex gap-0.5 rounded-full bg-ink/[0.045] p-0.5">
+                {(["write", "split", "preview"] as const).map((t) => (
+                  <button key={t} onClick={() => setTab(t)} className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold ${t === "split" ? "hidden lg:flex" : ""} ${tab === t ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.12)]" : "text-ink/55 hover:text-ink"}`}>
+                    {t === "write" ? <Pencil size={13} /> : t === "split" ? <Columns2 size={13} /> : <Eye size={13} />} {t === "write" ? "Write" : t === "split" ? "Side by side" : "Preview"}
                   </button>
                 ))}
               </div>
             </div>
-            {tab === "write" ? (
+            {tab !== "preview" ? (
+              <div className={tab === "split" ? "lg:grid lg:grid-cols-2 lg:divide-x lg:divide-ink/[0.06]" : ""}>
               <textarea
                 ref={area}
                 value={post.body}
                 onChange={(e) => set("body", e.target.value)}
                 placeholder={"Start writing…\n\n## Use headings to split the article\n\nWrite short paragraphs. Use **bold** for key points and add images with the image button."}
                 aria-label="Article text"
-                className="min-h-[520px] w-full resize-y p-5 font-mono text-[15px] leading-relaxed outline-none"
+                className="min-h-[560px] w-full resize-y p-5 font-mono text-[14.5px] leading-relaxed outline-none"
               />
+              {tab === "split" && <div className="prose-spinex hidden max-h-[80vh] min-h-[560px] overflow-y-auto p-6 lg:block" dangerouslySetInnerHTML={{ __html: preview || "<p>Nothing to preview yet.</p>" }} />}
+              </div>
             ) : (
               <div className="prose-spinex min-h-[520px] p-6" dangerouslySetInnerHTML={{ __html: preview || "<p>Nothing to preview yet.</p>" }} />
             )}
-            <p className="border-t border-line px-4 py-2 text-xs text-muted">{post.body.split(/\s+/).filter(Boolean).length} words · {readingMinutes(post.body)} min read</p>
+            <p className="border-t border-ink/[0.06] bg-ink/[0.015] px-4 py-2 text-[12px] text-muted">{post.body.split(/\s+/).filter(Boolean).length} words · {readingMinutes(post.body)} min read</p>
           </div>
         </div>
 
@@ -384,7 +415,7 @@ function PostEditor({ initial, onBack, onDirtyChange, readOnly = false }: { init
             <Field label="Publish date" hint="future date = scheduled"><input className="input" type="date" value={post.publishedAt} onChange={(e) => set("publishedAt", e.target.value)} /></Field>
           </Panel>
           <Panel title="Google search">
-            <div className="rounded-xl border border-line p-3">
+            <div className="rounded-xl bg-ink/[0.02] p-3 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.07)]">
               <p className="truncate text-xs text-muted">{SITE_URL.replace(/^https?:\/\//, "")}/blog/{post.slug}</p>
               <p className="mt-0.5 line-clamp-2 text-[15px] text-[#1a0dab]">{seoTitle || "Post title"}</p>
               <p className="mt-0.5 line-clamp-2 text-xs text-muted">{seoDesc || "Add a summary or SEO description."}</p>
@@ -410,9 +441,9 @@ function PostEditor({ initial, onBack, onDirtyChange, readOnly = false }: { init
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-3 rounded-2xl border border-line bg-white p-4">
-      <h3 className="text-sm font-semibold">{title}</h3>
-      {children}
+    <section className="overflow-clip rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_18px_40px_-32px_rgba(30,20,70,0.3)]">
+      <h3 className="flex items-center gap-2.5 border-b border-ink/[0.06] px-4 py-3 text-[14px] font-semibold"><span className="h-3.5 w-[3px] rounded-full bg-lav-500" aria-hidden />{title}</h3>
+      <div className="space-y-3 p-4">{children}</div>
     </section>
   );
 }

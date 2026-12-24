@@ -91,8 +91,22 @@ export default function AutomationPanel({ goApiKeys }: { goApiKeys: () => void }
 
   const cronOk = data.state.lastCron && Date.now() - new Date(data.state.lastCron).getTime() < 26 * 3600 * 1000;
 
+  const overview: [string, boolean, string][] = [
+    ["Scheduler", !!cronOk, cronOk ? "Working" : "Not running"],
+    ["Follow-up reminders", !!s.remindersOn, s.remindersOn ? `On · ${hourLabel(s.reminderHour)}` : "Off"],
+    ["Unanswered leads", s.unrepliedOn ?? true, (s.unrepliedOn ?? true) ? `After ${s.unrepliedHours ?? 2} h` : "Off"],
+    ["Database backup", s.backupFrequency !== "off", s.backupFrequency === "daily" ? "Every day" : s.backupFrequency === "weekly" ? "Every week" : "Off"],
+  ];
   return (
     <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-stat-cards>
+        {overview.map(([label, on, text]) => (
+          <div key={label} className="rounded-[18px] bg-white px-4 py-3.5 shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_14px_34px_-30px_rgba(30,20,70,0.3)]">
+            <span className="block text-[12.5px] text-muted">{label}</span>
+            <span className={`mt-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold ${on ? "bg-emerald-50 text-emerald-700" : label === "Scheduler" ? "bg-amber-50 text-amber-800" : "bg-ink/[0.05] text-muted"}`}><span className={`h-1.5 w-1.5 rounded-full ${on ? "bg-emerald-500" : label === "Scheduler" ? "bg-amber-500" : "bg-ink/25"}`} />{text}</span>
+          </div>
+        ))}
+      </div>
       <Card icon={<Workflow size={18} />} title="1. Scheduler (needed for reminders and backups)" note="Reminders and automatic backups run when a scheduler opens the link below. Set it up once.">
         <p className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm ${cronOk ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>
           {cronOk ? <CheckCircle2 size={16} /> : <TriangleAlert size={16} />}
@@ -102,11 +116,11 @@ export default function AutomationPanel({ goApiKeys }: { goApiKeys: () => void }
           <span className="mb-1.5 block text-[13px] font-semibold">Scheduler link (keep it private)</span>
           <div className="flex gap-2">
             <input readOnly className="input font-mono text-xs" value={data.cronUrl} onFocus={(e) => e.target.select()} />
-            <button onClick={() => copy(data.cronUrl, "cron")} className="btn-ghost shrink-0 px-4 text-sm"><Copy size={15} /> Copy</button>
+            <button onClick={() => copy(data.cronUrl, "cron")} className="btn-ghost shrink-0"><Copy size={15} /> Copy</button>
           </div>
           {note.cron && <span className="mt-1 block text-xs text-emerald-700">{note.cron.text}</span>}
         </label>
-        <div className="mt-4 rounded-2xl bg-mist p-4 text-sm leading-relaxed text-muted">
+        <div className="mt-4 rounded-2xl bg-lav-100/30 p-4 text-[13px] leading-relaxed text-muted shadow-[inset_0_0_0_1px_rgb(var(--c-lav-200))]">
           <p className="font-semibold text-ink">Easiest way (free): cron-job.org</p>
           <ol className="mt-1 list-decimal space-y-0.5 pl-5">
             <li>Make a free account on cron-job.org and press <b>Create cronjob</b>.</li>
@@ -134,7 +148,7 @@ export default function AutomationPanel({ goApiKeys }: { goApiKeys: () => void }
         <Status label="Last sent" value={data.state.lastReminders ? `${data.state.lastReminders}: ${data.state.lastRemindersResult ?? ""}` : "never"} />
         <Status label="Morning report" value={data.state.lastMorningReport ? `${data.state.lastMorningReport}: ${data.state.lastMorningReportResult ?? ""}` : "not sent yet"} />
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button onClick={() => run("reminders")} disabled={!!busy} className="btn-ghost px-4 py-2.5 text-sm">{busy === "reminders" ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />} Send today&apos;s reminders now</button>
+          <button onClick={() => run("reminders")} disabled={!!busy} className="btn-ghost">{busy === "reminders" ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />} Send today&apos;s reminders now</button>
           {note.reminders && <Msg {...note.reminders} />}
         </div>
       </Card>
@@ -165,7 +179,7 @@ export default function AutomationPanel({ goApiKeys }: { goApiKeys: () => void }
         </div>
         <Status label="Last checked" value={data.state.lastAmc ? `${data.state.lastAmc}: ${data.state.lastAmcResult ?? ""}` : "never"} />
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button onClick={() => run("amc")} disabled={!!busy} className="btn-ghost px-4 py-2.5 text-sm">{busy === "amc" ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />} Check renewals now</button>
+          <button onClick={() => run("amc")} disabled={!!busy} className="btn-ghost">{busy === "amc" ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />} Check renewals now</button>
           {note.amc && <Msg {...note.amc} />}
         </div>
       </Card>
@@ -196,8 +210,8 @@ export default function AutomationPanel({ goApiKeys }: { goApiKeys: () => void }
         <p className="mt-3 text-xs text-muted">Tip: use a separate Gmail just for backups, so they don&apos;t fill your main inbox. Email is set up in <button onClick={goApiKeys} className="font-semibold text-lav-700 underline">API keys → Email alerts</button>.</p>
         <Status label="Last backup" value={data.state.lastBackup ? `${when(data.state.lastBackup)}: ${data.state.lastBackupResult ?? ""}` : "never"} bad={data.state.lastBackup ? data.state.lastBackupOk === false : false} />
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button onClick={() => run("backup")} disabled={!!busy} className="btn-ghost px-4 py-2.5 text-sm">{busy === "backup" ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />} Email a backup now</button>
-          <a href="/api/admin/backup" className="btn-ghost px-4 py-2.5 text-sm"><Download size={15} /> Download backup now</a>
+          <button onClick={() => run("backup")} disabled={!!busy} className="btn-ghost">{busy === "backup" ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />} Email a backup now</button>
+          <a href="/api/admin/backup" className="btn-ghost"><Download size={15} /> Download backup now</a>
           {note.backup && <Msg {...note.backup} />}
         </div>
         <RestoreBox lastRestore={data.state.lastRestore ? `${when(data.state.lastRestore)}: ${data.state.lastRestoreResult ?? ""}` : ""} onDone={load} />
@@ -213,11 +227,11 @@ export default function AutomationPanel({ goApiKeys }: { goApiKeys: () => void }
           <span className="mb-1.5 block text-[13px] font-semibold">Health check link</span>
           <div className="flex gap-2">
             <input readOnly className="input font-mono text-xs" value={data.healthUrl} onFocus={(e) => e.target.select()} />
-            <button onClick={() => copy(data.healthUrl, "health")} className="btn-ghost shrink-0 px-4 text-sm"><Copy size={15} /> Copy</button>
+            <button onClick={() => copy(data.healthUrl, "health")} className="btn-ghost shrink-0"><Copy size={15} /> Copy</button>
           </div>
         </label>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button onClick={checkHealth} disabled={!!busy} className="btn-ghost px-4 py-2.5 text-sm">{busy === "health" ? <Loader2 size={15} className="animate-spin" /> : <Activity size={15} />} Check now</button>
+          <button onClick={checkHealth} disabled={!!busy} className="btn-ghost">{busy === "health" ? <Loader2 size={15} className="animate-spin" /> : <Activity size={15} />} Check now</button>
           {health && <Msg ok={health.ok} text={health.text} />}
         </div>
         <div className="mt-4 rounded-2xl bg-mist p-4 text-sm leading-relaxed text-muted">
@@ -235,26 +249,35 @@ export default function AutomationPanel({ goApiKeys }: { goApiKeys: () => void }
 }
 
 function Card({ icon, title, note, children }: { icon: React.ReactNode; title: string; note: string; children: React.ReactNode }) {
+  const m = title.match(/^(\d+)\.\s*(.*)$/);
   return (
-    <section className="rounded-3xl border border-line bg-white p-6">
-      <h3 className="flex items-center gap-2 font-display text-lg font-semibold"><span className="text-lav-600">{icon}</span>{title}</h3>
-      <p className="mb-5 mt-1 text-sm text-muted">{note}</p>
-      {children}
+    <section data-admin-sec={m ? m[2].replace(/\s*\(.*\)$/, "") : title} className="scroll-mt-28 overflow-clip rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_1px_2px_rgba(20,16,40,0.03),0_18px_40px_-32px_rgba(30,20,70,0.3)]">
+      <div className="flex items-start gap-3.5 border-b border-ink/[0.06] px-5 py-4 sm:px-6">
+        <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lav-100 text-lav-700">{icon}{m && <span className="absolute -right-1 -top-1 grid h-[18px] w-[18px] place-items-center rounded-full bg-ink text-[10px] font-bold text-white">{m[1]}</span>}</span>
+        <div className="min-w-0">
+          <h3 className="text-[15.5px] font-semibold tracking-tight">{m ? m[2] : title}</h3>
+          <p className="mt-0.5 text-[13px] leading-snug text-muted">{note}</p>
+        </div>
+      </div>
+      <div className="p-5 text-[14px] sm:p-6">{children}</div>
     </section>
   );
 }
 
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <label className="flex items-center gap-3">
-      <input type="checkbox" className="h-5 w-5 accent-lav-600" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span className="font-medium">{label}</span>
+    <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-ink/[0.02] px-3.5 py-3 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.06)] transition hover:bg-lav-100/30">
+      <span className="min-w-0 flex-1 text-[13.5px] font-semibold">{label}</span>
+      <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span aria-hidden className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-lav-100 ${checked ? "bg-lav-600" : "bg-ink/15"}`}>
+        <span className={`absolute top-[3px] h-4 w-4 rounded-full bg-white shadow transition-all ${checked ? "left-[19px]" : "left-[3px]"}`} />
+      </span>
     </label>
   );
 }
 
 function Status({ label, value, bad }: { label: string; value: string; bad?: boolean }) {
-  return <p className={`mt-4 text-sm ${bad ? "text-red-700" : "text-muted"}`}><span className="font-semibold">{label}:</span> {value}</p>;
+  return <p className={`mt-3 flex items-start gap-2 text-[12.5px] ${bad ? "text-red-700" : "text-muted"}`}><span className={`mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full ${bad ? "bg-red-500" : /never|not /i.test(value) ? "bg-ink/20" : "bg-emerald-500"}`} /><span><span className="font-semibold text-ink/80">{label}:</span> {value}</span></p>;
 }
 
 function Msg({ ok, text }: { ok: boolean; text: string }) {

@@ -58,7 +58,7 @@ export default function HistoryPanel({ onRestored, dirty = false }: { onRestored
           <h2 className="font-display text-lg font-semibold">Version history</h2>
           <p className="mt-1 text-sm text-muted">Every time you save, the previous version is kept here (last 40). Blog posts, leads and interns are not part of this.</p>
         </div>
-        <button onClick={load} aria-label="Refresh" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line hover:border-ink"><RefreshCw size={15} /></button>
+        <button onClick={load} aria-label="Refresh" title="Refresh" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/[0.05] hover:text-ink"><RefreshCw size={15} /></button>
       </div>
       {error && <p className="mt-4 text-sm text-red-600" role="alert">{error}</p>}
       {loading ? (
@@ -68,15 +68,15 @@ export default function HistoryPanel({ onRestored, dirty = false }: { onRestored
           <History className="mx-auto mb-2 text-lav-600" /> No earlier versions yet. They appear after your next save.
         </div>
       ) : (
-        <ol className="mt-6 divide-y divide-line">
+        <ol className="mx-[calc(-1*var(--pad,24px))] mb-[calc(-1*var(--pad,24px))] divide-y divide-ink/[0.06]">
           {list.map((v, i) => (
-            <li key={v.id} className="flex flex-wrap items-center gap-3 py-3">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-mist text-xs font-semibold">{i + 1}</span>
+            <li key={v.id} className="flex flex-wrap items-center gap-3 px-6 py-3 transition-colors hover:bg-lav-100/30" style={{ paddingInline: "var(--pad, 24px)" }}>
+              <span className={`grid h-8 w-8 place-items-center rounded-lg text-[12px] font-semibold tabular-nums ${i === 0 ? "bg-lav-600 text-white" : "bg-ink/[0.05] text-muted"}`}>{i + 1}</span>
               <span className="flex-1">
-                <span className="block font-medium">{new Date(v.savedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span>
-                <span className="text-sm text-muted">{v.note === "Saved" ? "Content as it was before the next save" : v.note}</span>
+                <span className="block text-[13.5px] font-semibold">{new Date(v.savedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span>
+                <span className="text-[12.5px] text-muted">{v.note === "Saved" ? "Content as it was before the next save" : v.note}</span>
               </span>
-              <button onClick={() => restore(v)} disabled={!!busy} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm hover:border-ink disabled:opacity-50">
+              <button onClick={() => restore(v)} disabled={!!busy} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[12.5px] font-medium text-ink/75 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.1)] hover:text-lav-700 disabled:opacity-50">
                 {busy === v.id ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} Restore
               </button>
             </li>

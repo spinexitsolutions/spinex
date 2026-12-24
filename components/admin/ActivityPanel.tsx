@@ -39,15 +39,16 @@ export default function ActivityPanel({ all }: { all: boolean }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted">{all ? "Every important change in the admin panel, by everyone. Kept for one year." : "Your own changes in the admin panel."}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <select value={area} onChange={(e) => setArea(e.target.value)} className="h-11 rounded-full border border-line bg-white px-4 text-sm" aria-label="Filter">
+      <div className="overflow-clip rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_1px_2px_rgba(20,16,40,0.03),0_18px_40px_-32px_rgba(30,20,70,0.3)]">
+      <div className="flex flex-wrap items-center gap-2 border-b border-ink/[0.06] px-4 py-3">
+        <p className="min-w-[200px] flex-1 text-[12.5px] text-muted">{all ? "Every important change in the admin panel, by everyone. Kept for one year." : "Your own changes in the admin panel."}</p>
+        <select value={area} onChange={(e) => setArea(e.target.value)} className="h-9 rounded-full bg-white px-3 text-[12.5px] font-medium text-ink/75 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.1)] outline-none" aria-label="Filter">
           <option value="">Everything</option>
           {AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
         </select>
-        <button onClick={() => load()} aria-label="Refresh" className="grid h-11 w-11 place-items-center rounded-full border border-line bg-white hover:border-ink"><RefreshCw size={16} /></button>
+        <button onClick={() => load()} aria-label="Refresh" title="Refresh" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-ink/[0.05] hover:text-ink"><RefreshCw size={15} /></button>
       </div>
-      <div className="overflow-hidden rounded-2xl border border-line bg-white">
+      <div>
         {items.length === 0 && !loading && <p className="p-10 text-center text-muted">Nothing recorded yet.</p>}
         {items.map((it) => {
           const d = day(it.at);
@@ -55,11 +56,11 @@ export default function ActivityPanel({ all }: { all: boolean }) {
           lastDay = d;
           return (
             <div key={it.id}>
-              {head && <p className="border-b border-line bg-mist px-5 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-muted">{d}</p>}
-              <div className="flex flex-wrap items-start gap-x-4 gap-y-1 border-b border-line px-5 py-3 last:border-0">
-                <span className="w-16 shrink-0 pt-0.5 text-sm text-muted">{new Date(it.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>
+              {head && <p className="border-b border-ink/[0.06] bg-ink/[0.015] px-5 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted/80">{d}</p>}
+              <div className="flex flex-wrap items-start gap-x-4 gap-y-1 border-b border-ink/[0.06] px-5 py-3 transition-colors last:border-0 hover:bg-lav-100/30">
+                <span className="w-16 shrink-0 pt-0.5 text-[12.5px] tabular-nums text-muted">{new Date(it.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>
                 <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone[it.area] ?? "bg-mist text-muted"}`}>{it.area}</span>
-                <span className="min-w-[200px] flex-1 text-sm">
+                <span className="min-w-[200px] flex-1 text-[13.5px]">
                   <b>{it.name}</b> {it.action.charAt(0).toLowerCase() + it.action.slice(1)}
                   {it.target && <span className="text-muted">: {it.target}</span>}
                 </span>
@@ -69,6 +70,7 @@ export default function ActivityPanel({ all }: { all: boolean }) {
           );
         })}
         {loading && <div className="grid place-items-center p-6 text-muted"><Loader2 className="animate-spin" /></div>}
+      </div>
       </div>
       {more && items.length > 0 && !loading && <button onClick={() => load(items[items.length - 1].at)} className="btn-ghost mx-auto block px-5 py-2.5 text-sm">Show older</button>}
     </div>

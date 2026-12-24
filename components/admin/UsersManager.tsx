@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { KeyRound, Loader2, Plus, ShieldCheck, SlidersHorizontal, Trash2, UserRound } from "lucide-react";
+import { KeyRound, Loader2, Plus, ShieldCheck, SlidersHorizontal, Trash2 } from "lucide-react";
 import { AREAS, ROLES, ROLE_ACCESS, roleHelp, roleLabel, sameAccess, type Access, type Level, type Role } from "@/lib/roles";
 import type { AdminUser } from "@/lib/users";
 import Modal from "./Modal";
+import { Avatar, StatCards, iconBtn, listCard, listHead, listRow, softBtn } from "./ui";
 import { ask } from "./toast";
 
 const SHORT: Partial<Record<(typeof AREAS)[number]["id"], string>> = {
@@ -56,40 +57,47 @@ export default function UsersManager() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-3xl border border-line bg-white p-6 sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="font-display text-lg font-semibold">Team members</h2>
-            <p className="mt-1 text-sm text-muted">Give each person their own login. You, the owner, log in with the email and password in .env.local.</p>
+      <StatCards items={[
+        { label: "Team members", value: users.length, sub: "with their own login" },
+        { label: "Active", value: users.filter((u) => u.active).length, sub: `${users.filter((u) => !u.active).length} blocked` },
+        { label: "Two-step login on", value: users.filter((u) => u.twoStep).length, sub: users.some((u) => !u.twoStep) ? `${users.filter((u) => !u.twoStep).length} still without it` : "everyone is safe", tone: users.some((u) => !u.twoStep) ? "warn" : "up" },
+        { label: "Custom access", value: users.filter((u) => u.access && !sameAccess(u.access, ROLE_ACCESS[u.role])).length, sub: "changed from their role" },
+      ]} />
+      <section className={listCard}>
+        <div className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[15.5px] font-semibold tracking-tight">Team members</h2>
+            <p className="text-[12.5px] text-muted">Give each person their own login. You, the owner, log in with the email and password in .env.local.</p>
           </div>
-          <button onClick={() => setAdding(true)} className="btn-dark px-4 py-2.5 text-sm"><Plus size={16} /> Add member</button>
+          <button onClick={() => setAdding(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-semibold text-white hover:bg-lav-700"><Plus size={15} /> Add member</button>
         </div>
-        {error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>}
+        {error && <p className="border-t border-ink/[0.06] bg-red-50 px-5 py-3 text-sm text-red-700" role="alert">{error}</p>}
         {loading ? (
-          <div className="grid place-items-center p-10 text-muted"><Loader2 className="animate-spin" /></div>
+          <div className="grid place-items-center border-t border-ink/[0.06] p-10 text-muted"><Loader2 className="animate-spin" /></div>
         ) : users.length === 0 ? (
-          <p className="mt-6 rounded-2xl border border-dashed border-line p-8 text-center text-muted">No team members yet.</p>
+          <p className="border-t border-ink/[0.06] p-10 text-center text-[13.5px] text-muted">No team members yet. Use “Add member” to give someone a login.</p>
         ) : (
-          <ul className="mt-6 divide-y divide-line">
+          <ul>
+            <li className={`${listHead} gap-3 px-5 py-2.5 sm:flex`}><span className="flex-1">Person</span><span className="w-[170px]">Role</span><span className="w-[200px]">Status</span><span className="w-[72px]" /></li>
             {users.map((u) => (
-              <li key={u.id} className="flex flex-wrap items-center gap-3 py-3">
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-lav-100 text-lav-700"><UserRound size={18} /></span>
+              <li key={u.id} className={`${listRow} flex flex-wrap items-center gap-3 px-5 py-3`}>
+                <Avatar name={u.name} />
                 <span className="min-w-[180px] flex-1">
-                  <span className={`block font-semibold ${u.active ? "" : "text-muted line-through"}`}>{u.name}</span>
-                  <span className="text-sm text-muted">{u.email}{u.lastLogin ? ` · last login ${new Date(u.lastLogin).toLocaleDateString("en-IN")}` : " · never logged in"}</span>
+                  <span className={`block text-[13.5px] font-semibold ${u.active ? "" : "text-muted line-through"}`}>{u.name}</span>
+                  <span className="text-[12px] text-muted">{u.email}{u.lastLogin ? ` · last login ${new Date(u.lastLogin).toLocaleDateString("en-IN")}` : " · never logged in"}</span>
                 </span>
-                <button onClick={() => setAccessFor(u)} title="Choose what this person can see and change" className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-white px-3 text-sm hover:border-ink">
-                  <SlidersHorizontal size={15} /> {roleLabel[u.role]}{u.access && !sameAccess(u.access, ROLE_ACCESS[u.role]) ? " (custom)" : ""}
+                <button onClick={() => setAccessFor(u)} title="Choose what this person can see and change" className={`${softBtn} w-[170px] justify-between`}>
+                  <SlidersHorizontal size={14} /> {roleLabel[u.role]}{u.access && !sameAccess(u.access, ROLE_ACCESS[u.role]) ? " (custom)" : ""}
                 </button>
-                <button onClick={() => patch(u, { active: !u.active })} className={`min-h-10 rounded-full px-3 text-sm font-medium ${u.active ? "bg-emerald-50 text-emerald-800" : "bg-mist text-muted"}`}>
+                <button onClick={() => patch(u, { active: !u.active })} title={u.active ? "Click to block" : "Click to allow again"} className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${u.active ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.05] text-muted"}`}><span className={`h-1.5 w-1.5 rounded-full ${u.active ? "bg-emerald-500" : "bg-ink/30"}`} />
                   {u.active ? "Active" : "Blocked"}
                 </button>
                 {u.twoStep ? (
                   <button onClick={async () => { if (await ask(`Turn off two-step login for ${u.name}? Do this only if they lost their phone and backup codes. They can turn it on again from My account.`)) patch(u, { reset2fa: true }); }} title="Two-step login is on. Click to turn it off (lost phone)." className="min-h-10 rounded-full bg-emerald-50 px-3 text-sm font-medium text-emerald-800">2-step on</button>
                 ) : (
-                  <span title="This member hasn't turned on two-step login yet (My account)" className="min-h-10 rounded-full bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-800">2-step off</span>
+                  <span title="This member hasn't turned on two-step login yet (My account)" className="inline-flex h-8 items-center rounded-full bg-amber-50 px-3 text-[12px] font-semibold text-amber-800">2-step off</span>
                 )}
-                <button onClick={() => setResetFor(u)} aria-label="Reset password" title="Reset password" className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-mist hover:text-ink"><KeyRound size={16} /></button>
+                <button onClick={() => setResetFor(u)} aria-label="Reset password" title="Reset password" className={iconBtn}><KeyRound size={15} /></button>
                 <button
                   onClick={async () => {
                     if (!(await ask(`Remove ${u.name}? They won't be able to log in.`))) return;
@@ -102,9 +110,9 @@ export default function UsersManager() {
                     }
                   }}
                   aria-label="Remove"
-                  className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-red-50 hover:text-red-600"
+                  className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-red-50 hover:text-red-600"
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={15} />
                 </button>
               </li>
             ))}
@@ -113,16 +121,16 @@ export default function UsersManager() {
       </section>
 
       <section className="rounded-3xl border border-line bg-white p-6 sm:p-8">
-        <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><ShieldCheck size={18} className="text-lav-600" /> Ready-made roles</h2>
+        <h2 className="font-display text-lg font-semibold">Ready-made roles</h2>
         <p className="mt-1 text-sm text-muted">Pick one as a starting point, then press the role button next to a person to tick exactly what they can see and change. Team, API keys and backups always stay with you (owner).</p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {ROLES.map((r) => {
             const edit = AREAS.filter((a) => ROLE_ACCESS[r][a.id] === "edit");
             const view = AREAS.filter((a) => ROLE_ACCESS[r][a.id] === "view" && a.id !== "dashboard");
             return (
-              <li key={r} data-role={r} className="rounded-2xl bg-mist p-4">
-                <p className="font-semibold">{roleLabel[r]}</p>
-                <p className="text-sm text-muted">{roleHelp[r]}</p>
+              <li key={r} data-role={r} className="rounded-2xl bg-white p-4 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.08)]">
+                <p className="flex items-center gap-2.5 text-[14px] font-semibold"><span className="grid h-8 w-8 place-items-center rounded-lg bg-lav-100 text-lav-700"><ShieldCheck size={15} /></span>{roleLabel[r]}</p>
+                <p className="mt-1.5 text-[12.5px] leading-snug text-muted">{roleHelp[r]}</p>
                 {r !== "owner" && r !== "admin" && (
                   <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
                     {edit.map((a) => <span key={a.id} title={`Can change: ${a.label}`} className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">{SHORT[a.id] ?? a.label}</span>)}
@@ -241,14 +249,14 @@ function AccessEditor({ role, access, onRole, onAccess }: { role: Role; access: 
         <span>What they can do {custom && <span className="ml-1 rounded-full bg-lav-100 px-2 py-0.5 text-xs font-semibold text-lav-700">Custom</span>}</span>
         {custom && <button type="button" onClick={() => onAccess(ROLE_ACCESS[role])} className="text-xs font-semibold text-lav-700 underline">Reset to {roleLabel[role]}</button>}
       </p>
-      <div className="mt-2 divide-y divide-line overflow-hidden rounded-2xl border border-line">
+      <div className="mt-2 divide-y divide-ink/[0.06] overflow-hidden rounded-2xl shadow-[inset_0_0_0_1px_rgba(20,16,40,0.08)]">
         {AREAS.map((a) => (
           <div key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
             <span className="min-w-[200px] flex-1">
               <span className="block text-sm font-semibold">{a.label}</span>
               <span className="block text-xs text-muted">{a.help}</span>
             </span>
-            <span className="flex overflow-hidden rounded-full border border-line text-xs" role="radiogroup" aria-label={a.label}>
+            <span className="flex gap-0.5 rounded-full bg-ink/[0.045] p-0.5 text-[12px]" role="radiogroup" aria-label={a.label}>
               {LEVELS.filter((l) => !(a.viewOnly && l.id === "edit")).map((l) => (
                 <button
                   type="button"
@@ -256,7 +264,7 @@ function AccessEditor({ role, access, onRole, onAccess }: { role: Role; access: 
                   role="radio"
                   aria-checked={access[a.id] === l.id}
                   onClick={() => onAccess({ ...access, [a.id]: l.id })}
-                  className={`px-3 py-2 font-medium transition-colors ${access[a.id] === l.id ? (l.id === "none" ? "bg-ink text-white" : l.id === "view" ? "bg-lav-600 text-white" : "bg-emerald-600 text-white") : "bg-white text-muted hover:bg-mist"}`}
+                  className={`rounded-full px-3 py-1.5 font-semibold transition-colors ${access[a.id] === l.id ? (l.id === "none" ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.12)]" : l.id === "view" ? "bg-lav-600 text-white" : "bg-emerald-600 text-white") : "text-ink/55 hover:text-ink"}`}
                 >
                   {a.viewOnly && l.id === "view" ? "Yes" : l.label}
                 </button>

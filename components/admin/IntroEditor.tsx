@@ -250,7 +250,7 @@ export default function IntroEditor({ value, onChange, cursor, onCursor, site, l
             <div className={`mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 ${cur.enabled ? "" : "opacity-50"}`}>
               {CURSOR_STYLES.map((id) => (
                 <button type="button" key={id} data-cursor-option={id} onClick={() => setCur({ style: id })}
-                  className={`rounded-2xl border p-3 text-left transition ${cur.style === id ? "border-ink ring-2 ring-ink" : "border-line hover:border-ink"}`}>
+                  className={`rounded-2xl border p-3 text-left transition ${cur.style === id ? "border-lav-500 bg-lav-100/30 ring-4 ring-lav-100" : "border-line hover:border-ink"}`}>
                   <span className="relative block h-16 overflow-hidden rounded-xl bg-mist">
                     <span className="absolute inset-y-0 right-0 w-1/2 bg-ink" />
                     <CursorMarks style={id} color={cur.color} still />
@@ -273,7 +273,7 @@ export default function IntroEditor({ value, onChange, cursor, onCursor, site, l
               <div className="mt-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {CURSOR_TRAILS.map((id) => (
                   <button type="button" key={id} data-cursor-trail-option={id} onClick={() => setCur({ trail: id })}
-                    className={`rounded-2xl border p-3 text-left transition ${cur.trail === id ? "border-ink ring-2 ring-ink" : "border-line hover:border-ink"}`}>
+                    className={`rounded-2xl border p-3 text-left transition ${cur.trail === id ? "border-lav-500 bg-lav-100/30 ring-4 ring-lav-100" : "border-line hover:border-ink"}`}>
                     <span className="block text-sm font-semibold">{TRAILS[id].name}</span>
                     <span className="mt-0.5 block text-[11px] leading-snug text-muted">{TRAILS[id].about}{TRAILS[id].dark ? " Best on dark parts." : ""}</span>
                   </button>
@@ -303,7 +303,7 @@ export default function IntroEditor({ value, onChange, cursor, onCursor, site, l
             <div className="mt-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
               {NAV_STYLES.map((id) => (
                 <button type="button" key={id} data-nav-style-option={id} onClick={() => setCur({ navStyle: id })}
-                  className={`rounded-2xl border p-3 text-left transition ${(cur.navStyle ?? "default") === id ? "border-ink ring-2 ring-ink" : "border-line hover:border-ink"}`}>
+                  className={`rounded-2xl border p-3 text-left transition ${(cur.navStyle ?? "default") === id ? "border-lav-500 bg-lav-100/30 ring-4 ring-lav-100" : "border-line hover:border-ink"}`}>
                   <span className="block text-sm font-semibold">{NAV_NAMES[id].name}</span>
                   <span className="mt-0.5 block text-[11px] leading-snug text-muted">{NAV_NAMES[id].about}</span>
                 </button>
@@ -342,7 +342,7 @@ export default function IntroEditor({ value, onChange, cursor, onCursor, site, l
                 <div className="grid gap-2 sm:grid-cols-2">
                   {BUTTON_STYLES.map((id) => (
                     <button type="button" key={id} data-btn-style-option={id} onClick={() => setCur({ btnStyle: id })}
-                      className={`rounded-2xl border p-3 text-left transition ${cur.btnStyle === id ? "border-ink ring-2 ring-ink" : "border-line hover:border-ink"}`}>
+                      className={`rounded-2xl border p-3 text-left transition ${cur.btnStyle === id ? "border-lav-500 bg-lav-100/30 ring-4 ring-lav-100" : "border-line hover:border-ink"}`}>
                       <span className="block text-sm font-semibold">{BTN_STYLES[id].name}</span>
                       <span className="mt-0.5 block text-[11px] leading-snug text-muted">{BTN_STYLES[id].about}</span>
                     </button>
@@ -354,7 +354,7 @@ export default function IntroEditor({ value, onChange, cursor, onCursor, site, l
                 <div className="grid gap-2 sm:grid-cols-2">
                   {BUTTON_HOVERS.map((id) => (
                     <button type="button" key={id} data-btn-hover-option={id} onClick={() => setCur({ btnHover: id })}
-                      className={`rounded-2xl border p-3 text-left transition ${cur.btnHover === id ? "border-ink ring-2 ring-ink" : "border-line hover:border-ink"}`}>
+                      className={`rounded-2xl border p-3 text-left transition ${cur.btnHover === id ? "border-lav-500 bg-lav-100/30 ring-4 ring-lav-100" : "border-line hover:border-ink"}`}>
                       <span className="block text-sm font-semibold">{BTN_HOVERS[id].name}</span>
                       <span className="mt-0.5 block text-[11px] leading-snug text-muted">{BTN_HOVERS[id].about}</span>
                     </button>

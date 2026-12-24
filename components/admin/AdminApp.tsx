@@ -177,6 +177,8 @@ const PAGE_TABS: string[][] = [
   ["brand", "theme"], ["navbar", "footer"], ["intro", "transitions", "cursor"],
   ["system", "backup", "history", "activity"],
 ];
+// Website address of each page, for the "View page" button next to its name.
+const PAGE_URL: Record<string, string> = { home: "/", "pg-services": "/services", "pg-products": "/products", "pg-work": "/work", "pg-blog": "/blog", "pg-about": "/about", "pg-internship": "/internship", "pg-careers": "/careers", "pg-contact": "/contact" };
 const TAB_NAMES: Record<string, string> = {
   brand: "Logo and name", theme: "Colours and theme", navbar: "Top menu", footer: "Footer", intro: "Intro screen", transitions: "Page change effect", cursor: "Mouse cursor",
   system: "Server health", backup: "Backup and restore", history: "History", activity: "Activity log",
@@ -714,18 +716,23 @@ function AdminShell() {
           )}
           {!hubArea && section !== "overview" && (
             <div className="mb-6" data-admin-page-head>
-              <h1 className="font-display text-[26px] font-semibold leading-tight tracking-tight sm:text-[28px]">{pageTitle}</h1>
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="font-display text-[26px] font-semibold leading-tight tracking-tight sm:text-[28px]">{pageTitle}</h1>
+                {PAGE_URL[tabs[0]?.id ?? section] && <a href={PAGE_URL[tabs[0]?.id ?? section]} target="_blank" rel="noopener" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-[12.5px] font-medium text-ink/70 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.1)] hover:text-lav-700"><Ph name="arrow-square-out" size={13} /> View page</a>}
+              </div>
               {(ABOUT[tabs[0]?.id ?? section] ?? ABOUT[section]) && <p className="mt-1 max-w-2xl text-[14px] text-muted">{ABOUT[tabs[0]?.id ?? section] ?? ABOUT[section]}</p>}
             </div>
           )}
           {!hubArea && <SectionJump dep={section} />}
-          <div className={!hubArea && tabs.length > 1 ? "xl:grid xl:grid-cols-[200px_minmax(0,1fr)] xl:items-start xl:gap-6" : undefined}>
+          <div className={!hubArea && tabs.length > 1 ? "xl:grid xl:grid-cols-[224px_minmax(0,1fr)] xl:items-start xl:gap-6" : undefined}>
           {!hubArea && tabs.length > 1 && (
             <div className="-mx-1 mb-6 flex overflow-x-auto px-1 pb-1 [scrollbar-width:none] xl:sticky xl:top-[96px] xl:m-0 xl:overflow-visible xl:p-0" role="tablist" aria-label="Parts of this page" data-page-tabs>
-              <div className="flex shrink-0 gap-0.5 rounded-[14px] bg-ink/[0.045] p-1 xl:w-full xl:flex-col xl:gap-px xl:bg-transparent xl:p-0">
+              <div className="flex shrink-0 gap-0.5 rounded-[14px] bg-ink/[0.045] p-1 xl:w-full xl:flex-col xl:gap-px xl:rounded-[20px] xl:bg-white xl:p-2 xl:shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_18px_40px_-32px_rgba(30,20,70,0.3)]">
+              <p className="hidden px-2.5 pb-1.5 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted/80 xl:block">On this page</p>
               {tabs.map((x, i) => (
                 <button key={x.id} type="button" role="tab" aria-selected={x.id === section} onClick={() => open(x.id)}
-                  className={`shrink-0 rounded-[10px] px-3.5 py-1.5 text-[13px] font-semibold transition xl:rounded-xl xl:px-3 xl:py-2.5 xl:text-left xl:text-[13.5px] xl:font-medium ${x.id === section ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.1)] xl:shadow-[0_0_0_1px_rgba(20,16,40,0.06),0_6px_16px_-10px_rgba(30,20,70,0.3)]" : "text-ink/55 hover:text-ink xl:hover:bg-white/60"}`}>
+                  className={`relative shrink-0 rounded-[10px] px-3.5 py-1.5 text-[13px] font-semibold transition xl:flex xl:items-center xl:gap-2.5 xl:rounded-xl xl:px-2.5 xl:py-2 xl:text-left xl:text-[13.5px] xl:font-medium ${x.id === section ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.1)] xl:bg-lav-100/60 xl:shadow-none" : "text-ink/55 hover:text-ink xl:text-ink/70 xl:hover:bg-ink/[0.03]"}`}>
+                  <span className={`hidden h-6 w-6 shrink-0 place-items-center rounded-md text-[11px] font-semibold tabular-nums xl:grid ${x.id === section ? "bg-lav-600 text-white" : "bg-ink/[0.05] text-muted"}`}>{i + 1}</span>
                   {TAB_NAMES[x.id] ?? (i === 0 ? "Banner and heading" : x.label)}
                 </button>
               ))}
@@ -1712,18 +1719,17 @@ function SystemPanel({ open }: { open: (id: string) => void }) {
   return (
     <div className="space-y-6">
       <ServerCard />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <section className="overflow-clip rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_1px_2px_rgba(20,16,40,0.03),0_18px_40px_-32px_rgba(30,20,70,0.3)]">
+        <p className="px-5 pb-2 pt-4 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-muted/80 sm:px-6">Tools</p>
         {cards.map((c) => (
           <button key={c.id} type="button" onClick={() => open(c.id)} data-system-card={c.id}
-            className="group flex min-h-[150px] flex-col rounded-[20px] bg-white p-[18px] text-left shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_18px_40px_-32px_rgba(30,20,70,0.3)] transition hover:-translate-y-0.5">
-            <span className="flex gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-lav-100 text-lav-700"><Ph name={c.icon} size={20} /></span>
-              <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-semibold">{c.title}</span><span className="mt-0.5 block text-[12.5px] leading-snug text-muted">{c.text}</span></span>
-            </span>
-            <span className="mt-auto flex items-center justify-end gap-1 border-t border-ink/[0.06] pt-3 text-[12.5px] font-semibold text-ink/80 group-hover:text-lav-700">Open <Ph name="arrow-right" size={13} /></span>
+            className="group flex w-full items-center gap-4 border-t border-ink/[0.06] px-5 py-4 text-left transition hover:bg-lav-100/30 sm:px-6">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lav-100 text-lav-700"><Ph name={c.icon} size={19} /></span>
+            <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">{c.title}</span><span className="block text-[12.5px] leading-snug text-muted">{c.text}</span></span>
+            <span className="grid h-8 w-8 place-items-center rounded-full text-muted transition group-hover:bg-white group-hover:text-lav-700 group-hover:shadow-[0_0_0_1px_rgba(20,16,40,0.08)]"><Ph name="caret-right" size={14} /></span>
           </button>
         ))}
-      </div>
+      </section>
     </div>
   );
 }

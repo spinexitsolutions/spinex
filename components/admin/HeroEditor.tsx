@@ -76,7 +76,7 @@ export default function HeroEditor({ value, onChange, readOnly }: { value: HeroS
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {HERO_DESIGNS.map((id) => (
               <button type="button" key={id} data-hero-design={id} onClick={() => set({ design: id })}
-                className={`rounded-2xl border p-3 text-left transition ${v.design === id ? "border-ink ring-2 ring-ink" : "border-line hover:border-ink"}`}>
+                className={`rounded-2xl border p-3 text-left transition ${v.design === id ? "border-lav-500 bg-lav-100/30 ring-4 ring-lav-100" : "border-line hover:border-ink"}`}>
                 <Thumb id={id} />
                 <span className="mt-2 block text-sm font-semibold">{DESIGNS[id].name}</span>
                 <span className="mt-0.5 block text-[11px] leading-snug text-muted">{DESIGNS[id].about}</span>
@@ -92,7 +92,7 @@ export default function HeroEditor({ value, onChange, readOnly }: { value: HeroS
           <div className="mt-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {HERO_BGS.map((id) => (
               <button type="button" key={id} data-hero-bg-option={id} onClick={() => set({ bg: id })}
-                className={`rounded-2xl border p-3 text-left transition ${v.bg === id ? "border-ink ring-2 ring-ink" : "border-line hover:border-ink"}`}>
+                className={`rounded-2xl border p-3 text-left transition ${v.bg === id ? "border-lav-500 bg-lav-100/30 ring-4 ring-lav-100" : "border-line hover:border-ink"}`}>
                 <span className="block text-sm font-semibold">{BGS[id].name}</span>
                 <span className="mt-0.5 block text-[11px] leading-snug text-muted">{BGS[id].about}</span>
               </button>
@@ -106,7 +106,7 @@ export default function HeroEditor({ value, onChange, readOnly }: { value: HeroS
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
             {HERO_PATTERNS.map((id) => (
               <button type="button" key={id} data-hero-pattern-option={id} onClick={() => set({ pattern: id })}
-                className={`overflow-hidden rounded-2xl border text-left transition ${v.pattern === id ? "border-ink ring-2 ring-ink" : "border-line hover:border-ink"}`}>
+                className={`overflow-hidden rounded-2xl border text-left transition ${v.pattern === id ? "border-lav-500 bg-lav-100/30 ring-4 ring-lav-100" : "border-line hover:border-ink"}`}>
                 <span className="relative block h-20 overflow-hidden bg-white">
                   {id === "none" ? <span className="grid h-full place-items-center text-xs text-muted">Plain white</span> : <span className="absolute left-0 top-0 h-[134%] w-[134%] origin-top-left scale-75"><HeroPattern kind={id} /></span>}
                 </span>

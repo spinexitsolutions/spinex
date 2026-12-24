@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Code2, Copy, Eye, EyeOff, KeyRound, Loader2, Lock, Plus, Save, ShieldCheck, Trash2, X, Zap } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Copy, Eye, EyeOff, KeyRound, Loader2, Lock, Plus, Save, ShieldCheck, Trash2, X, Zap } from "lucide-react";
 import { KEY_GROUPS, validCustomName, type KeyDef, type KeyStatus, type SecretsView } from "@/lib/secret-keys";
 import { Ph, type PhName } from "./ph-icons";
 
@@ -22,6 +22,7 @@ export default function ApiKeysManager() {
   const [error, setError] = useState("");
   const [edits, setEdits] = useState<Edits>({});
   const [custom, setCustom] = useState<Edits>({});
+  const [sel, setSel] = useState<string>("email");
   const [newName, setNewName] = useState("");
   const [newValue, setNewValue] = useState("");
   const [code, setCode] = useState<string | null>(null);
@@ -95,33 +96,34 @@ export default function ApiKeysManager() {
 
   return (
     <div className="space-y-6 pb-24">
-      {/* One card per service: is it set up? Click to jump to its keys. */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-connection-cards>
-        {KEY_GROUPS.map((g) => {
-          const saved = g.keys.filter((k) => status(k.name)).length;
-          const on = saved > 0;
-          return (
-            <button key={g.id} type="button" onClick={() => document.getElementById(`keys-${g.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              className="group flex min-h-[140px] flex-col rounded-[20px] bg-white p-[18px] text-left shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_18px_40px_-32px_rgba(30,20,70,0.3)] transition hover:-translate-y-0.5">
-              <span className="flex gap-3">
-                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${on ? "bg-emerald-50 text-emerald-700" : "bg-lav-100 text-lav-700"}`}><Ph name={CONN_ICON[g.id] ?? "key"} size={20} /></span>
-                <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-semibold">{g.title}</span><span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-snug text-muted">{g.note}</span></span>
-              </span>
-              <span className="mt-auto flex items-center justify-between border-t border-ink/[0.06] pt-3 text-[12.5px] font-semibold">
-                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] ${on ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.05] text-muted"}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{on ? "Connected" : "Not set up"}</span>
-                <span className="flex items-center gap-1 text-ink/80 group-hover:text-lav-700">{on ? "Manage" : "Set up"} <Ph name="arrow-right" size={13} /></span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="flex items-start gap-3 rounded-3xl border border-lav-200 bg-lav-100/60 p-5 text-sm leading-relaxed text-ink/80">
+      {/* Left: every service with its status. Right: the keys of the one picked. */}
+      <div className="grid items-start gap-5 lg:grid-cols-[290px_minmax(0,1fr)]">
+      <nav className="overflow-clip rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_18px_40px_-32px_rgba(30,20,70,0.3)] lg:sticky lg:top-24" aria-label="Connections" data-connection-cards>
+        <p className="flex items-center justify-between px-4 pb-2 pt-3.5 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-muted/80"><span>Services</span><span className="normal-case tracking-normal">{KEY_GROUPS.filter((g) => g.keys.some((k) => status(k.name))).length} of {KEY_GROUPS.length} connected</span></p>
+        <div className="max-h-none space-y-px px-2 pb-2 lg:max-h-[calc(100vh-200px)] lg:overflow-y-auto">
+          {[...KEY_GROUPS.map((g) => ({ id: g.id, title: g.title, icon: CONN_ICON[g.id] ?? "key", on: g.keys.some((k) => status(k.name)), count: `${g.keys.filter((k) => status(k.name)).length}/${g.keys.length}` })),
+            { id: "other", title: "Other API keys", icon: "key" as const, on: view.custom.length > 0, count: String(view.custom.length) },
+            { id: "code", title: "Custom code on pages", icon: "file-text" as const, on: !!view.headCode.trim(), count: "" }].map((x) => {
+            const here = sel === x.id;
+            return (
+              <button key={x.id} type="button" onClick={() => setSel(x.id)} aria-current={here ? "true" : undefined}
+                className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition ${here ? "bg-lav-100/60" : "hover:bg-ink/[0.03]"}`}>
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${here ? "bg-lav-600 text-white" : x.on ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.045] text-ink/60"}`}><Ph name={x.icon as PhName} size={16} /></span>
+                <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{x.title}</span>
+                <span className={`h-2 w-2 shrink-0 rounded-full ${x.on ? "bg-emerald-500" : "bg-ink/15"}`} title={x.on ? "Set up" : "Not set up"} />
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+      <div className="min-w-0 space-y-5">
+      <div className="flex items-start gap-3 rounded-[18px] bg-lav-100/50 px-4 py-3.5 text-[13px] leading-relaxed text-ink/75 shadow-[inset_0_0_0_1px_rgb(var(--c-lav-200))]">
         <ShieldCheck size={20} className="mt-0.5 shrink-0 text-lav-700" />
         <p>
           Keys are saved encrypted in your database and never sent to visitors. After saving, a key is shown only as its last 4 characters. A key saved here is used instead of the same key in <code>.env.local</code>. Only the owner can see this page.
         </p>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-4" data-reveal-keys>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-white px-4 py-3 shadow-[0_0_0_1px_rgba(20,16,40,0.05)]" data-reveal-keys>
         <p className="text-sm text-muted">
           {revealed ? "Saved keys are showing below. They hide again by themselves in 2 minutes." : "Need a key again (for another website or app)? Show the full saved keys after typing your password again. Each view is written to the Activity log."}
         </p>
@@ -136,7 +138,7 @@ export default function ApiKeysManager() {
         <p className="flex items-start gap-2 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900"><AlertTriangle size={18} className="mt-0.5 shrink-0" /> AUTH_SECRET in .env.local must be at least 32 characters before keys can be saved here.</p>
       )}
 
-      {KEY_GROUPS.map((g) => (
+      {KEY_GROUPS.filter((g) => g.id === sel).map((g) => (
         <section key={g.id} id={`keys-${g.id}`} className="scroll-mt-28 rounded-3xl border border-line bg-white p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -168,7 +170,7 @@ export default function ApiKeysManager() {
       ))}
 
       {/* Custom keys */}
-      <section className="rounded-3xl border border-line bg-white p-6 sm:p-8">
+      {sel === "other" && <section className="rounded-3xl border border-line bg-white p-6 sm:p-8">
         <h2 className="font-display text-lg font-semibold">Other API keys</h2>
         <p className="mt-1 max-w-2xl text-sm text-muted">Store any other key here (for example RAZORPAY_KEY_ID or SHIPROCKET_TOKEN) so a developer can use it in new features without editing .env.local. Names use capital letters, numbers and _.</p>
         <ul className="mt-5 divide-y divide-line rounded-2xl border border-line">
@@ -197,11 +199,11 @@ export default function ApiKeysManager() {
           <input className="input" type="password" autoComplete="off" placeholder="Value" value={newValue} onChange={(e) => setNewValue(e.target.value)} />
           <button type="button" onClick={addCustom} disabled={!validCustomName(newName.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "_")) || !newValue.trim()} className="btn-ghost px-4 py-2 text-sm disabled:opacity-50"><Plus size={15} /> Add</button>
         </div>
-      </section>
+      </section>}
 
       {/* Custom code */}
-      <section className="rounded-3xl border border-line bg-white p-6 sm:p-8">
-        <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Code2 size={18} /> Custom code on every page</h2>
+      {sel === "code" && <section className="rounded-3xl border border-line bg-white p-6 sm:p-8">
+        <h2 className="font-display text-lg font-semibold">Custom code on every page</h2>
         <p className="mt-1 max-w-2xl text-sm text-muted">
           Paste code that a service asks you to add to your website: a live-chat widget, a tracking pixel or a verification tag. It is added to every public page (not the admin panel). Only paste code from services you trust, since it runs on your site.
         </p>
@@ -212,10 +214,12 @@ export default function ApiKeysManager() {
           value={code ?? view.headCode}
           onChange={(e) => setCode(e.target.value)}
         />
-      </section>
+      </section>}
+      </div>
+      </div>
 
       {/* Save bar */}
-      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white/95 p-4 shadow-[0_20px_50px_-30px_rgba(18,15,27,0.5)] backdrop-blur">
+      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-full bg-white/90 py-2 pl-5 pr-2 shadow-[0_0_0_1px_rgba(20,16,40,0.06),0_18px_40px_-18px_rgba(30,20,70,0.35)] backdrop-blur-xl">
         <p className="text-sm text-muted">{msg || (dirty ? "You have unsaved changes." : "All keys saved.")}</p>
         <div className="flex gap-2">
           {dirty && <button type="button" onClick={() => { setEdits({}); setCustom({}); setCode(null); setMsg(""); }} className="btn-ghost px-4 py-2 text-sm">Discard</button>}

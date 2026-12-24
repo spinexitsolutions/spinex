@@ -212,23 +212,38 @@ export function ServerCard() {
     { Icon: MemoryStick, label: "Memory (RAM)", pct: d.memory.totalGb ? Math.round((d.memory.usedGb / d.memory.totalGb) * 100) : 0, text: `${d.memory.usedGb} of ${d.memory.totalGb} GB used · ${d.memory.freeGb} GB free` },
     { Icon: HardDrive, label: "Disk", pct: d.disk.totalGb ? Math.round((d.disk.usedGb / d.disk.totalGb) * 100) : 0, text: `${d.disk.usedGb} of ${d.disk.totalGb} GB used · ${d.disk.freeGb} GB free` },
   ];
+  const worst = Math.max(...rows.map((r) => r.pct));
+  const state = worst > 85 ? ["Needs attention", "bg-red-50 text-red-700", "bg-red-500"] : worst > 65 ? ["Busy", "bg-amber-50 text-amber-800", "bg-amber-500"] : ["All good", "bg-emerald-50 text-emerald-700", "bg-emerald-500"];
   return (
-    <section className="rounded-3xl border border-line bg-white p-5 sm:p-6" data-server-card>
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <h3 className="flex items-center gap-2 font-display text-lg font-semibold"><Server size={18} /> Server</h3>
-        <p className="text-sm text-muted">Running {d.uptimeDays} days · website uses {d.app.memoryMb} MB · updates every 30 s</p>
+    <section className="overflow-clip rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_1px_2px_rgba(20,16,40,0.03),0_18px_40px_-32px_rgba(30,20,70,0.3)]" data-server-card>
+      <div className="flex flex-wrap items-center gap-3 border-b border-ink/[0.06] px-5 py-4 sm:px-6">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-lav-100 text-lav-700"><Server size={17} /></span>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[15.5px] font-semibold tracking-tight">Server health</h3>
+          <p className="text-[12.5px] text-muted">Running {d.uptimeDays} days · website uses {d.app.memoryMb} MB · updates every 30 s</p>
+        </div>
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${state[1]}`}><span className={`h-1.5 w-1.5 animate-pulse rounded-full ${state[2]}`} />{state[0]}</span>
       </div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        {rows.map((r) => (
-          <div key={r.label} className="rounded-2xl bg-mist p-4">
-            <p className="flex items-center gap-2 text-sm text-muted"><r.Icon size={15} /> {r.label}</p>
-            <p className="mt-1 font-display text-2xl font-semibold tabular-nums">{r.pct}%</p>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
-              <div className={`h-full rounded-full ${r.pct > 85 ? "bg-red-500" : r.pct > 65 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${r.pct}%` }} />
+      <div className="grid divide-y divide-ink/[0.06] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        {rows.map((r) => {
+          const tone = r.pct > 85 ? "#ef4444" : r.pct > 65 ? "#f59e0b" : "#10b981";
+          const C = 2 * Math.PI * 26;
+          return (
+            <div key={r.label} className="flex items-center gap-4 px-5 py-5 sm:px-6">
+              <span className="relative grid h-[68px] w-[68px] shrink-0 place-items-center">
+                <svg viewBox="0 0 64 64" className="absolute inset-0 -rotate-90" aria-hidden>
+                  <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(20,16,40,0.07)" strokeWidth="7" />
+                  <circle cx="32" cy="32" r="26" fill="none" stroke={tone} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${(C * r.pct) / 100} ${C}`} style={{ transition: "stroke-dasharray .6s ease" }} />
+                </svg>
+                <span className="text-[15px] font-semibold tabular-nums">{r.pct}%</span>
+              </span>
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 text-[13.5px] font-semibold"><r.Icon size={14} className="text-muted" /> {r.label}</span>
+                <span className="mt-0.5 block text-[12px] leading-snug text-muted">{r.text}</span>
+              </span>
             </div>
-            <p className="mt-2 text-xs text-muted">{r.text}</p>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

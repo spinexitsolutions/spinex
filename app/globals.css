@@ -270,3 +270,5 @@ html.spx-admin [data-admin-main] { color: rgb(20 23 27); }
 [data-admin-main] .border-dashed.border-line { border-color: rgba(20, 16, 40, 0.12); border-radius: 20px; }
 /* Checkbox rows in admin forms line up and get the brand colour. */
 [data-admin-main] input[type="checkbox"]:not([class*="accent-"]) { accent-color: rgb(var(--c-lav-600)); }
+/* Boxes inside admin cards (footer columns, grouped fields…): a soft outline instead of a hard line. */
+[data-admin-main] :is(.rounded-2xl, .rounded-xl).border.border-line:not(.bg-white):not(.input) { border-color: rgba(20, 16, 40, 0.08); background-color: rgba(20, 16, 40, 0.012); }

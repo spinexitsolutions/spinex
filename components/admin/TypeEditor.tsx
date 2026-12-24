@@ -175,9 +175,9 @@ function Box({ title, note, children }: { title: string; note?: string; children
 
 function Card({ on, onClick, onHover, children }: { on: boolean; onClick: () => void; onHover?: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} onMouseEnter={onHover} className={`relative overflow-hidden rounded-2xl border p-4 text-left transition ${on ? "border-ink ring-2 ring-ink" : "border-line hover:border-ink"}`}>
+    <button type="button" onClick={onClick} onMouseEnter={onHover} className={`relative overflow-hidden rounded-2xl border p-4 text-left transition ${on ? "border-lav-500 bg-lav-100/30 ring-4 ring-lav-100" : "border-line hover:border-ink"}`}>
       {children}
-      {on && <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-ink text-white"><Check size={13} /></span>}
+      {on && <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-lav-600 text-white shadow"><Check size={13} /></span>}
     </button>
   );
 }
@@ -186,9 +186,9 @@ function Seg({ label, value, options, onChange }: { label: string; value: string
   return (
     <div>
       {label && <p className="mb-2 text-[13px] font-semibold">{label}</p>}
-      <div className="inline-flex flex-wrap gap-1 rounded-full border border-line bg-mist p-1">
+      <div className="inline-flex flex-wrap gap-0.5 rounded-full bg-ink/[0.045] p-1">
         {options.map(([v, l]) => (
-          <button key={v} type="button" onClick={() => onChange(v)} className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${value === v ? "bg-ink text-white" : "text-muted hover:text-ink"}`}>{l}</button>
+          <button key={v} type="button" onClick={() => onChange(v)} className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${value === v ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.12)]" : "text-ink/55 hover:text-ink"}`}>{l}</button>
         ))}
       </div>
     </div>
