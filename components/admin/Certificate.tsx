@@ -7,27 +7,13 @@ import type { SiteContent } from "@/lib/content";
 
 type Settings = SiteContent["certificate"];
 
-const serif = { fontFamily: "var(--font-serif), Georgia, 'Times New Roman', serif" };
-const script = { fontFamily: "var(--font-script), 'Brush Script MT', cursive" };
+const serif = { fontFamily: "var(--font-serif), var(--ff-playfair), Georgia, 'Times New Roman', serif" };
+const script = { fontFamily: "var(--font-script), var(--ff-greatvibes), 'Brush Script MT', cursive" };
 const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (m, k) => values[k] ?? m);
 
 // A4 landscape certificate. Sizes use container units (cqw) so it scales on screen
 // and prints at exactly 297 x 210 mm.
 export default function Certificate({ intern, settings, company, logo, qr }: { intern: Intern; settings: Settings; company: string; logo: string; qr: string }) {
-  const body = fill(settings.body, {
-    name: intern.name,
-    role: intern.role || "an intern",
-    company,
-    start: formatDate(intern.startDate) || "the start date",
-    end: formatDate(intern.endDate || intern.issuedOn),
-  });
-  // Older wording started with "for ...", which reads after "presented to".
-  const signers = (settings.signers ?? []).filter((sg) => sg.name.trim()).slice(0, 3);
-  const lead = /^\s*for\b/i.test(settings.body) ? "This certificate is proudly presented to" : "This is to certify that";
-  const [titleMain, ...titleRest] = settings.title.replace(/^certificate\s*/i, "").length
-    ? ["Certificate", settings.title.replace(/^certificate\s*/i, "")]
-    : [settings.title];
-
   return (
     <div className="min-h-screen bg-mist py-8 print:bg-white print:p-0">
       <style>{`
@@ -46,8 +32,29 @@ export default function Certificate({ intern, settings, company, logo, qr }: { i
           <button onClick={() => window.print()} className="btn-dark"><Printer size={17} /> Download PDF / Print</button>
         </div>
       </div>
+      <CertificateSheet intern={intern} settings={settings} company={company} logo={logo} qr={qr} />
+    </div>
+  );
+}
 
-      <div className="cert relative mx-auto aspect-[297/210] w-[calc(100%-2rem)] max-w-[1123px] overflow-hidden rounded-md bg-white text-ink shadow-[0_30px_80px_-30px_rgba(18,15,27,0.35)]" style={{ containerType: "inline-size" }}>
+// The certificate itself (also used as the live preview in Admin → Certificates).
+export function CertificateSheet({ intern, settings, company, logo, qr, className = "mx-auto w-[calc(100%-2rem)] max-w-[1123px] rounded-md shadow-[0_30px_80px_-30px_rgba(18,15,27,0.35)]" }: { intern: Intern; settings: Settings; company: string; logo: string; qr: string; className?: string }) {
+  const body = fill(settings.body, {
+    name: intern.name,
+    role: intern.role || "an intern",
+    company,
+    start: formatDate(intern.startDate) || "the start date",
+    end: formatDate(intern.endDate || intern.issuedOn),
+  });
+  // Older wording started with "for ...", which reads after "presented to".
+  const signers = (settings.signers ?? []).filter((sg) => sg.name.trim()).slice(0, 3);
+  const lead = /^\s*for\b/i.test(settings.body) ? "This certificate is proudly presented to" : "This is to certify that";
+  const [titleMain, ...titleRest] = settings.title.replace(/^certificate\s*/i, "").length
+    ? ["Certificate", settings.title.replace(/^certificate\s*/i, "")]
+    : [settings.title];
+
+  return (
+      <div className={`cert relative aspect-[297/210] overflow-hidden bg-white text-ink ${className}`} style={{ containerType: "inline-size" }}>
         {/* Corner shapes */}
         <div aria-hidden className="absolute right-0 top-0 h-[22cqw] w-[22cqw] bg-lav-500" style={{ clipPath: "polygon(100% 0, 0 0, 100% 100%)" }} />
         <div aria-hidden className="absolute right-0 top-0 h-[19cqw] w-[19cqw] bg-ink" style={{ clipPath: "polygon(100% 0, 0 0, 100% 100%)" }} />
@@ -124,12 +131,11 @@ export default function Certificate({ intern, settings, company, logo, qr }: { i
             </div>
             <div className="flex items-center gap-[0.9cqw]">
               <p className="text-right text-[0.85cqw] leading-snug text-muted">Scan to<br />verify</p>
-              <img src={qr} alt={`QR code to verify certificate ${intern.certId}`} className="h-[5.6cqw] w-[5.6cqw]" />
+              {qr ? <img src={qr} alt={`QR code to verify certificate ${intern.certId}`} className="h-[5.6cqw] w-[5.6cqw]" /> : <span aria-hidden className="grid h-[5.6cqw] w-[5.6cqw] place-items-center rounded-[0.4cqw] bg-ink/[0.06] text-[0.8cqw] font-semibold text-muted">QR</span>}
             </div>
           </div>
         </div>
       </div>
-    </div>
   );
 }
 

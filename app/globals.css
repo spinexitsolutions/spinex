@@ -241,3 +241,32 @@ html.spx-admin [data-admin-main] { color: rgb(20 23 27); }
 /* Old black "selected" tiles and pills become the soft lavender selection. */
 [data-admin-main] button.border-ink.bg-ink.text-white:not(.btn) { background: #fff; color: rgb(var(--c-ink)); border-color: rgb(var(--c-lav-500)); box-shadow: 0 0 0 3px rgb(var(--c-lav-100)); }
 [data-admin-main] button.border-ink.bg-ink.text-white:not(.btn) :is(.text-white\/70, .text-white\/60) { color: rgb(var(--c-muted)); }
+
+/* ---------- Admin: every older white panel gets the same header strip as the new cards ---------- */
+[data-admin-main] .rounded-3xl.border-line.bg-white { --pad: 24px; border-radius: 22px; }
+[data-admin-main] .rounded-3xl.border-line.bg-white.p-5 { --pad: 20px; }
+@media (min-width: 640px) {
+  [data-admin-main] .rounded-3xl.border-line.bg-white.sm\:p-6 { --pad: 24px; }
+  [data-admin-main] .rounded-3xl.border-line.bg-white.sm\:p-8 { --pad: 28px; padding: 28px; }
+}
+[data-admin-main] .rounded-3xl.border-line.bg-white > :is(h2, h3).font-display:first-child,
+[data-admin-main] .rounded-3xl.border-line.bg-white > div:first-child:has(> :is(h2, h3).font-display) {
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 18px;
+  padding: 15px var(--pad) 15px calc(var(--pad) + 13px);
+  border-bottom: 1px solid rgba(20, 16, 40, 0.06);
+  position: relative;
+}
+[data-admin-main] .rounded-3xl.border-line.bg-white > :is(h2, h3).font-display:first-child::before,
+[data-admin-main] .rounded-3xl.border-line.bg-white > div:first-child:has(> :is(h2, h3).font-display)::before {
+  content: ""; position: absolute; left: var(--pad); top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 9px; background: rgb(var(--c-lav-500));
+}
+[data-admin-main] .rounded-3xl.border-line.bg-white > :is(h2, h3).font-display:first-child,
+[data-admin-main] .rounded-3xl.border-line.bg-white > div:first-child > :is(h2, h3).font-display {
+  font-family: inherit; font-size: 15.5px; letter-spacing: -0.01em;
+}
+/* The short line right under such a heading reads as part of the header. */
+[data-admin-main] .rounded-3xl.border-line.bg-white > :is(h2, h3).font-display:first-child + p { margin-top: -8px; margin-bottom: 14px; font-size: 13px; }
+/* Dashed "nothing here yet" boxes: softer. */
+[data-admin-main] .border-dashed.border-line { border-color: rgba(20, 16, 40, 0.12); border-radius: 20px; }
+/* Checkbox rows in admin forms line up and get the brand colour. */
+[data-admin-main] input[type="checkbox"]:not([class*="accent-"]) { accent-color: rgb(var(--c-lav-600)); }

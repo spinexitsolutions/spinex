@@ -74,3 +74,36 @@ export function MsgToast({ msg }: { msg: { ok: boolean; text: string } | string 
   }, [msg]);
   return null;
 }
+
+// An on/off switch with a bold first line and a short note (Seller Desk settings row).
+export function ToggleRow({ on, onChange, title, note, disabled }: { on: boolean; onChange: (v: boolean) => void; title: React.ReactNode; note?: React.ReactNode; disabled?: boolean }) {
+  return (
+    <label className={`flex items-start gap-3 rounded-2xl px-3.5 py-3 transition ${disabled ? "opacity-60" : "cursor-pointer hover:bg-lav-100/30"}`}>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px] font-semibold text-ink">{title}</span>
+        {note && <span className="mt-0.5 block text-[12.5px] leading-snug text-muted">{note}</span>}
+      </span>
+      <input type="checkbox" className="peer sr-only" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span aria-hidden className={`relative mt-0.5 h-[22px] w-[38px] shrink-0 rounded-full transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-lav-100 ${on ? "bg-lav-600" : "bg-ink/15"}`}>
+        <span className={`absolute top-[3px] h-4 w-4 rounded-full bg-white shadow transition-all ${on ? "left-[19px]" : "left-[3px]"}`} />
+      </span>
+    </label>
+  );
+}
+
+// A white panel with a header strip: title, short note and an optional action on the right.
+export function Panel({ title, note, action, children, className = "", bodyClass = "p-5 sm:p-6" }: { title: React.ReactNode; note?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string; bodyClass?: string }) {
+  return (
+    <section className={`overflow-clip rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_1px_2px_rgba(20,16,40,0.03),0_18px_40px_-32px_rgba(30,20,70,0.3)] ${className}`}>
+      <div className="flex items-start gap-3 border-b border-ink/[0.06] px-5 py-4 sm:px-6">
+        <span className="mt-1 h-4 w-[3px] shrink-0 rounded-full bg-lav-500" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[15.5px] font-semibold tracking-tight text-ink">{title}</h3>
+          {note && <p className="mt-0.5 text-[13px] leading-snug text-muted">{note}</p>}
+        </div>
+        {action}
+      </div>
+      <div className={bodyClass}>{children}</div>
+    </section>
+  );
+}

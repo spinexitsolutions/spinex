@@ -20,7 +20,7 @@ export function FieldInput({ def, value, onChange }: { def: FieldDef; value: unk
   const label = (
     <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-ink">
       {def.label}
-      {def.hint && <span className="ml-2 font-normal text-muted">{def.hint}</span>}
+      {def.hint && <span className="mt-0.5 block text-[12px] font-normal leading-snug text-muted">{def.hint}</span>}
     </label>
   );
 
@@ -32,7 +32,7 @@ export function FieldInput({ def, value, onChange }: { def: FieldDef; value: unk
       <div>
         {label}
         <TagInput id={id} value={(value as string[] | undefined) ?? []} onChange={onChange} />
-        <p className="mt-1 text-xs text-muted">Separate with commas</p>
+        <p className="mt-1 text-[11.5px] text-muted">Separate with commas</p>
       </div>
     );
 
@@ -41,7 +41,7 @@ export function FieldInput({ def, value, onChange }: { def: FieldDef; value: unk
       <div>
         {label}
         <textarea id={id} className="input min-h-[96px] resize-y" value={((value as string[] | undefined) ?? []).join("\n")} onChange={(e) => onChange(e.target.value.split("\n"))} onBlur={(e) => { const clean = e.target.value.split("\n").map((l) => l.trim()).filter(Boolean); if (clean.join("\n") !== e.target.value) onChange(clean); }} />
-        <p className="mt-1 text-xs text-muted">One per line</p>
+        <p className="mt-1 text-[11.5px] text-muted">One per line</p>
       </div>
     );
 
@@ -67,7 +67,7 @@ export function FieldInput({ def, value, onChange }: { def: FieldDef; value: unk
               <button type="button" onClick={() => onChange(list.filter((_, j) => j !== i))} className="mt-1 grid h-10 w-10 place-items-center rounded-lg text-muted hover:bg-red-50 hover:text-red-600" aria-label="Remove image"><Trash2 size={15} /></button>
             </div>
           ))}
-          <button type="button" onClick={() => onChange([...list, ""])} className="inline-flex items-center gap-2 rounded-full border border-dashed border-lav-300 px-4 py-2 text-sm font-semibold text-lav-700 hover:bg-lav-100"><Plus size={15} /> Add screenshot</button>
+          <button type="button" onClick={() => onChange([...list, ""])} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-lav-100 px-3.5 text-[12.5px] font-semibold text-lav-700 hover:bg-lav-200"><Plus size={14} /> Add screenshot</button>
         </div>
       </div>
     );
@@ -119,7 +119,7 @@ function FieldCell<T extends object>({ f, rec, onChange }: { f: FieldDef; rec: R
       {f.suggest && f.suggest.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {f.suggest.map((x) => (
-            <button key={x} type="button" onClick={() => onChange({ ...rec, [f.key]: x } as unknown as T)} className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${String(v ?? "") === x ? "border-ink bg-ink text-white" : "border-line bg-white text-ink/75 hover:border-ink"}`}>{x}</button>
+            <button key={x} type="button" onClick={() => onChange({ ...rec, [f.key]: x } as unknown as T)} className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${String(v ?? "") === x ? "border-lav-500 bg-lav-600 text-white" : "border-ink/10 bg-white text-ink/70 hover:border-lav-300 hover:text-lav-700"}`}>{x}</button>
           ))}
         </div>
       )}
@@ -133,7 +133,7 @@ export function ObjectEditor<T extends object>({ value, fields, onChange }: { va
   const rec = value as unknown as Rec;
   if (!fields.some((f) => f.group)) {
     return (
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-x-5 gap-y-4 md:grid-cols-2">
         {fields.map((f) => <FieldCell key={f.key} f={f} rec={rec} onChange={onChange} />)}
       </div>
     );
@@ -150,13 +150,13 @@ export function ObjectEditor<T extends object>({ value, fields, onChange }: { va
       {groups.map((g, i) => {
         const filled = g.fields.filter((f) => { const v = rec[f.key]; return Array.isArray(v) ? v.length > 0 : String(v ?? "").trim() !== ""; }).length;
         return (
-          <details key={g.name} open={i === 0} className="group/sec rounded-2xl border border-line bg-white">
-            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
-              <ChevronDown size={16} className="text-muted transition-transform group-open/sec:rotate-180" />
-              <span className="font-semibold">{g.name}</span>
-              <span className="ml-auto rounded-full bg-mist px-2 py-0.5 text-xs text-muted">{filled}/{g.fields.length} filled</span>
+          <details key={g.name} open={i === 0} className="group/sec overflow-clip rounded-2xl bg-white shadow-[inset_0_0_0_1px_rgba(20,16,40,0.08)]">
+            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition hover:bg-lav-100/30 [&::-webkit-details-marker]:hidden">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-ink/[0.045] text-ink/60 transition group-open/sec:bg-lav-100 group-open/sec:text-lav-700"><ChevronDown size={15} className="-rotate-90 transition-transform group-open/sec:rotate-0" /></span>
+              <span className="text-[14px] font-semibold">{g.name}</span>
+              <span className={`ml-auto rounded-full px-2.5 py-0.5 text-[11.5px] font-medium tabular-nums ${filled === g.fields.length ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.045] text-muted"}`}>{filled}/{g.fields.length} filled</span>
             </summary>
-            <div className="grid gap-5 border-t border-line p-4 md:grid-cols-2">
+            <div className="grid gap-x-5 gap-y-4 border-t border-ink/[0.06] p-4 sm:p-5 md:grid-cols-2">
               {g.fields.map((f) => <FieldCell key={f.key} f={f} rec={rec} onChange={onChange} />)}
             </div>
           </details>
@@ -182,24 +182,31 @@ export function ListEditor<T extends { id: string }>({
   };
 
   return (
-    <div className="space-y-3">
-      {items.length === 0 && <p className="rounded-2xl border border-dashed border-line p-8 text-center text-muted">Nothing here yet. Add the first one below.</p>}
+    <div className="overflow-clip rounded-[18px] bg-white shadow-[inset_0_0_0_1px_rgba(20,16,40,0.08)]" data-list-editor>
+      <div className="flex items-center gap-3 px-4 py-2.5">
+        <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted/80">{items.length} {items.length === 1 ? "item" : "items"}</span>
+        {!(max !== undefined && items.length >= max) && (
+          <button type="button" onClick={() => { const n = newItem(); onChange([...items, n]); setOpen(n.id); }} className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[12.5px] font-semibold text-white hover:bg-lav-700"><Plus size={14} /> {addLabel}</button>
+        )}
+      </div>
+      {items.length === 0 && <p className="border-t border-ink/[0.06] px-6 py-10 text-center text-[13.5px] text-muted">Nothing here yet. Use “{addLabel}” to add the first one.</p>}
       {items.map((item, i) => {
         const isOpen = open === item.id;
         return (
-          <motion.div layout key={item.id} className="overflow-hidden rounded-2xl border border-line bg-white">
-            <div className="flex items-center gap-2 p-3 pl-5">
-              <button onClick={() => setOpen(isOpen ? null : item.id)} className="flex flex-1 items-center gap-3 text-left" aria-expanded={isOpen}>
-                <motion.span animate={{ rotate: isOpen ? 180 : 0 }}><ChevronDown size={18} className="text-muted" /></motion.span>
+          <motion.div layout key={item.id} className={`border-t border-ink/[0.06] ${isOpen ? "bg-lav-100/20" : ""}`}>
+            <div className="flex items-center gap-1.5 py-2 pl-3 pr-2 transition-colors hover:bg-lav-100/30">
+              <span className="w-6 shrink-0 text-center text-[12px] font-semibold tabular-nums text-muted/70">{i + 1}</span>
+              <button onClick={() => setOpen(isOpen ? null : item.id)} className="flex min-w-0 flex-1 items-center gap-3 py-1 text-left" aria-expanded={isOpen}>
                 {thumbKey && (
-                  <span className="grid h-10 w-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-mist">
+                  <span className="grid h-10 w-14 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-ink/[0.04] ring-1 ring-ink/[0.06]">
                     {String((item as Rec)[thumbKey] || "") ? <img src={sized(String((item as Rec)[thumbKey]), 160)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="text-[10px] text-muted">No photo</span>}
                   </span>
                 )}
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold">{String(item[titleKey] || "Untitled")}</span>
+                  <span className="block truncate text-[14px] font-semibold">{String(item[titleKey] || "Untitled")}</span>
                   {subKey && String((item as Rec)[subKey] || "") && <span className="block truncate text-xs text-muted">{String((item as Rec)[subKey])}</span>}
                 </span>
+                <motion.span animate={{ rotate: isOpen ? 180 : 0 }} className="ml-auto pr-1"><ChevronDown size={17} className="text-muted" /></motion.span>
               </button>
               <IconBtn label="Move up" onClick={() => move(i, -1)} disabled={i === 0}><ArrowUp size={15} /></IconBtn>
               <IconBtn label="Move down" onClick={() => move(i, 1)} disabled={i === items.length - 1}><ArrowDown size={15} /></IconBtn>
@@ -208,7 +215,7 @@ export function ListEditor<T extends { id: string }>({
             <AnimatePresence initial={false}>
               {isOpen && (
                 <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="overflow-hidden">
-                  <div className="border-t border-line bg-mist/50 p-5">
+                  <div className="border-t border-ink/[0.06] p-4 sm:p-5">
                     <ObjectEditor value={item} fields={fields} onChange={(v) => onChange(items.map((x) => (x.id === item.id ? v : x)))} />
                   </div>
                 </motion.div>
@@ -218,22 +225,22 @@ export function ListEditor<T extends { id: string }>({
         );
       })}
       {max !== undefined && items.length >= max ? (
-        <p className="rounded-2xl border border-dashed border-line py-4 text-center text-sm text-muted">{maxNote ?? `Up to ${max}`}</p>
-      ) : (
+        <p className="border-t border-ink/[0.06] py-3 text-center text-[12.5px] text-muted">{maxNote ?? `Up to ${max}`}</p>
+      ) : items.length > 0 ? (
         <button
           onClick={() => { const n = newItem(); onChange([...items, n]); setOpen(n.id); }}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-lav-300 py-4 font-semibold text-lav-700 transition hover:bg-lav-100"
+          className="flex w-full items-center gap-2 border-t border-ink/[0.06] px-4 py-3 text-[13px] font-semibold text-lav-700 transition hover:bg-lav-100/40"
         >
-          <Plus size={18} /> {addLabel}
+          <Plus size={15} /> {addLabel}
         </button>
-      )}
+      ) : null}
     </div>
   );
 }
 
 function IconBtn({ children, label, onClick, disabled, danger }: { children: React.ReactNode; label: string; onClick: () => void; disabled?: boolean; danger?: boolean }) {
   return (
-    <button onClick={onClick} disabled={disabled} aria-label={label} title={label} className={`grid h-9 w-9 place-items-center rounded-lg text-muted transition disabled:opacity-30 ${danger ? "hover:bg-red-50 hover:text-red-600" : "hover:bg-mist hover:text-ink"}`}>
+    <button onClick={onClick} disabled={disabled} aria-label={label} title={label} className={`grid h-8 w-8 place-items-center rounded-lg text-muted transition disabled:opacity-30 ${danger ? "hover:bg-red-50 hover:text-red-600" : "hover:bg-mist hover:text-ink"}`}>
       {children}
     </button>
   );

@@ -5,7 +5,7 @@ import { AlertTriangle, Check, Clock, Copy, Eye, Film, HardDrive, Link2, Loader2
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { DEMO_DAYS, DEMO_VIEWS, KEEP_DAYS, MAX_DEMO_BYTES, keepLabel, linkState, linkStateLabel, type DemoLink, type DemoSettings, type DemoStorage, type DemoVideo } from "@/lib/demos";
 import { ask } from "./toast";
-import { MsgToast, StatCards } from "./ui";
+import { Avatar, MsgToast, StatCards, listCard, listHead, softBtn } from "./ui";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -138,9 +138,10 @@ export default function DemoVideosManager() {
   const LinkRow = ({ l }: { l: DemoLink }) => {
     const st = linkState(l);
     return (
-      <li className="border-t border-line py-3.5 first:border-t-0">
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold">
+      <li className="flex flex-wrap items-start gap-3 border-t border-ink/[0.06] py-3 first:border-t-0">
+        <Avatar name={l.client} size={30} />
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold">
             {l.client}
             <span className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${stateTone[st]}`}>{linkStateLabel[st]}</span>
             {l.pin && <span className="inline-flex items-center gap-1 text-xs font-medium text-muted"><Lock size={12} /> PIN {l.pin}</span>}
@@ -149,9 +150,9 @@ export default function DemoVideosManager() {
             {l.views} of {l.maxViews || "∞"} views · till {when(l.expiresAt)} · {l.lastViewedAt ? `last watched ${whenTime(l.lastViewedAt)}` : "not opened yet"}
           </p>
         </div>
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <button type="button" onClick={() => copy(l)} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:border-ink">{copied === l.id ? <Check size={13} /> : <Copy size={13} />} {copied === l.id ? "Copied" : "Copy"}</button>
-          {l.phone && <a href={wa(l)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white"><WhatsAppIcon size={13} /> Send</a>}
+        <div className="flex w-full flex-wrap items-center gap-1.5 pl-[42px] sm:w-auto sm:pl-0">
+          <button type="button" onClick={() => copy(l)} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-semibold shadow-[inset_0_0_0_1px_rgba(20,16,40,0.1)] hover:text-lav-700">{copied === l.id ? <Check size={13} /> : <Copy size={13} />} {copied === l.id ? "Copied" : "Copy"}</button>
+          {l.phone && <a href={wa(l)} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-emerald-600 px-3 text-[12px] font-semibold text-white hover:bg-emerald-700"><WhatsAppIcon size={13} /> Send</a>}
           {!ro && (
             <>
               {st === "revoked" ? (
@@ -178,7 +179,7 @@ export default function DemoVideosManager() {
         {!ro && (
           <>
             <input ref={fileRef} type="file" accept="video/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) upload(file); }} />
-            <button type="button" onClick={pick} disabled={!!up} className="btn-dark px-5 py-2.5 text-sm"><Upload size={16} /> Upload video</button>
+            <button type="button" onClick={pick} disabled={!!up} className="btn-dark"><Upload size={16} /> Upload video</button>
           </>
         )}
       </div>
@@ -199,36 +200,37 @@ export default function DemoVideosManager() {
         { label: "Free on server", value: data.storage.freeBytes ? size(data.storage.freeBytes) : "—" },
       ]} />
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-3xl border border-line bg-white px-5 py-4 text-sm">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[18px] bg-white px-5 py-3 text-[13px] shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_14px_34px_-30px_rgba(30,20,70,0.3)]">
         <span className="flex items-center gap-2"><HardDrive size={16} className="text-lav-600" /> Saved as files on your server, <b>not in the database</b></span>
-        <span className="text-muted">Used: <b className="text-ink">{size(data.storage.usedBytes)}</b>{data.storage.freeBytes ? <> · Free on server: <b className="text-ink">{size(data.storage.freeBytes)}</b></> : null}</span>
         <label className="ml-auto flex items-center gap-2">
           <span className="text-muted">Delete new videos after</span>
-          <select className="input w-auto py-1.5 text-sm" disabled={ro || busy === "keep"} value={data.settings.keepDays} onChange={(e) => void act("keep", () => api("/api/admin/demos", { method: "PUT", body: JSON.stringify({ keepDays: Number(e.target.value) }) }), "Saved. New uploads will use this.")}>
+          <select className="input h-9 w-auto py-0 text-[13px]" disabled={ro || busy === "keep"} value={data.settings.keepDays} onChange={(e) => void act("keep", () => api("/api/admin/demos", { method: "PUT", body: JSON.stringify({ keepDays: Number(e.target.value) }) }), "Saved. New uploads will use this.")}>
             {KEEP_DAYS.map((d) => <option key={d} value={d}>{keepLabel(d)}</option>)}
           </select>
         </label>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
         <div className="space-y-4">
           {data.videos.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-line bg-white p-10 text-center">
-              <Film className="mx-auto text-lav-600" />
+            <div className="rounded-[22px] border border-dashed border-line bg-white p-10 text-center">
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-lav-100 text-lav-700"><Film size={22} /></span>
               <p className="mt-3 font-semibold">No demo videos yet</p>
               <p className="mt-1 text-sm text-muted">Upload a sample edit (MP4 or MOV, up to 1 GB) to start making client links.</p>
               {!ro && <button type="button" onClick={pick} className="btn-dark mt-5 px-5 py-2.5 text-sm"><Upload size={16} /> Upload video</button>}
             </div>
           ) : (
-            data.videos.map((v) => {
+            <div className={listCard}>
+            <div className={`${listHead} items-center px-5 py-2.5 first:border-t-0 sm:flex`}><span>{data.videos.length} {data.videos.length === 1 ? "video" : "videos"}</span><span className="ml-auto normal-case tracking-normal">Click a video to watch it</span></div>
+            {data.videos.map((v) => {
               const links = data.links.filter((l) => l.videoId === v.id);
               return (
-                <section key={v.id} className="rounded-3xl border border-line bg-white p-5">
+                <section key={v.id} className="border-t border-ink/[0.06] p-4 sm:p-5">
                   <div className="flex flex-wrap items-center gap-4">
                     <button
                       type="button"
                       onClick={() => v.status === "ready" && setWatch(watch === v.id ? "" : v.id)}
-                      className="relative grid aspect-video w-28 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-lav-600 to-ink text-white"
+                      className="relative grid aspect-video w-32 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-lav-500 to-[#1a1530] text-white shadow-[0_8px_20px_-10px_rgb(var(--c-lav-700))] transition hover:scale-[1.02]"
                       aria-label="Watch"
                     >
                       {v.status === "processing" ? <Loader2 className="animate-spin" size={20} /> : v.status === "failed" ? <AlertTriangle size={20} /> : <Play size={20} fill="currentColor" />}
@@ -242,7 +244,7 @@ export default function DemoVideosManager() {
                           <button type="button" onClick={() => setEdit(null)} className="btn-ghost px-3 py-2 text-sm" aria-label="Cancel"><X size={15} /></button>
                         </form>
                       ) : (
-                        <p className="flex items-start gap-2 font-semibold">
+                        <p className="flex items-start gap-2 text-[14.5px] font-semibold">
                           <span className="line-clamp-2">{v.title}</span>
                           {!ro && <button type="button" onClick={() => setEdit({ id: v.id, title: v.title })} className="text-muted hover:text-ink" aria-label="Rename"><Pencil size={13} /></button>}
                         </p>
@@ -258,15 +260,15 @@ export default function DemoVideosManager() {
                       )}
                     </div>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
+                  <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                       {!ro && v.status === "ready" && (
-                        <select className="mr-auto rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-muted" value="" onChange={(e) => { const d = Number(e.target.value); void act(`keepv:${v.id}`, () => api(`/api/admin/demos/videos/${v.id}`, { method: "PATCH", body: JSON.stringify({ keepDays: d }) }), d ? `Will be deleted on its own in ${d} days.` : "Kept until you delete it."); }} aria-label="How long to keep this video">
+                        <select className="mr-auto h-9 rounded-full bg-white px-3 text-[12.5px] font-medium text-ink/70 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.1)]" value="" onChange={(e) => { const d = Number(e.target.value); void act(`keepv:${v.id}`, () => api(`/api/admin/demos/videos/${v.id}`, { method: "PATCH", body: JSON.stringify({ keepDays: d }) }), d ? `Will be deleted on its own in ${d} days.` : "Kept until you delete it."); }} aria-label="How long to keep this video">
                           <option value="" disabled>Keep for…</option>
                           {KEEP_DAYS.map((d) => <option key={d} value={d}>{d ? `${d} more days` : "Until I delete it"}</option>)}
                         </select>
                       )}
-                      {v.status === "ready" && <button type="button" onClick={() => setWatch(watch === v.id ? "" : v.id)} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted hover:bg-mist"><Play size={13} /> {watch === v.id ? "Close preview" : "Watch"}</button>}
-                      {!ro && v.status === "ready" && <button type="button" onClick={() => newLinkFor(v.id)} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:border-ink"><Link2 size={13} /> New link</button>}
+                      {v.status === "ready" && <button type="button" onClick={() => setWatch(watch === v.id ? "" : v.id)} className={softBtn}><Play size={13} /> {watch === v.id ? "Close preview" : "Watch"}</button>}
+                      {!ro && v.status === "ready" && <button type="button" onClick={() => newLinkFor(v.id)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[12.5px] font-semibold text-white hover:bg-lav-700"><Link2 size={13} /> New link</button>}
                       {!ro && (
                         <button type="button" disabled={!!busy} onClick={async () => { if (await ask(`Delete "${v.title}" and all ${links.length} client link(s)? They will stop working.`)) void act(`delv:${v.id}`, () => api(`/api/admin/demos/videos/${v.id}`, { method: "DELETE" }), "Video deleted."); }} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-red-50 hover:text-red-600" aria-label="Delete video">
                           {busy === `delv:${v.id}` ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
@@ -276,15 +278,16 @@ export default function DemoVideosManager() {
                   {watch === v.id && (
                     <video src={`/api/admin/demos/videos/${v.id}/stream`} controls autoPlay playsInline className={`mt-4 w-full rounded-2xl bg-black ${v.height > v.width ? "mx-auto max-h-[70vh] w-auto" : ""}`} {...{ controlsList: "nodownload" }} />
                   )}
-                  {links.length > 0 && <ul className="mt-4 rounded-2xl bg-mist/60 px-4">{links.map((l) => <LinkRow key={l.id} l={l} />)}</ul>}
+                  {links.length > 0 && <ul className="mt-4 overflow-clip rounded-2xl bg-ink/[0.02] px-4 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.06)]">{links.map((l) => <LinkRow key={l.id} l={l} />)}</ul>}
                 </section>
               );
-            })
+            })}
+            </div>
           )}
         </div>
 
         {!ro && (
-          <form ref={formRef} onSubmit={create} className="space-y-3 rounded-3xl border border-line bg-white p-5 lg:sticky lg:top-6">
+          <form ref={formRef} onSubmit={create} className="space-y-3 rounded-3xl border border-line bg-white p-5 lg:sticky lg:top-24">
             <h3 className="font-display text-lg font-semibold">New link for a client</h3>
             {ready.length === 0 ? (
               <p className="rounded-2xl bg-mist px-4 py-3 text-sm text-muted">Upload a video first. You can make links once its watermark is ready.</p>

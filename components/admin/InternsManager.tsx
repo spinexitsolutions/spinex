@@ -8,7 +8,7 @@ import { STATUSES, statusLabel, blankIntern, parseApplication, formatDate, type 
 import { useContent } from "../ContentProvider";
 import { useLive } from "./live";
 import { notifyError, ask, notify, splitMessage } from "./toast";
-import { FilterChips } from "./ui";
+import { Avatar, FilterChips, Panel, listRow, softBtn } from "./ui";
 import Modal from "./Modal";
 
 const badge: Record<Status, string> = {
@@ -151,34 +151,25 @@ export default function InternsManager({ mode, readOnly = false }: { mode: "inte
   if (mode === "certificates") {
     const issued = interns.filter((i) => i.certId).sort((a, b) => b.certId.localeCompare(a.certId));
     return (
-      <section className="rounded-3xl border border-line bg-white p-6 sm:p-8">
-        <h2 className="font-display text-lg font-semibold">Issued certificates</h2>
-        <p className="mt-1 text-sm text-muted">
-          Anyone can check these at <b className="text-ink">/verify</b> by typing the certificate number. To issue a new one, go to Interns and press Certificate.
-        </p>
-        <div className="mt-6 divide-y divide-line">
-          {issued.length === 0 && <p className="py-8 text-center text-muted">No certificates issued yet.</p>}
-          {issued.map((i) => (
-            <div key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-              <span className="rounded-lg bg-mist px-2.5 py-1 font-mono text-sm">{i.certId}</span>
-              <span className="font-semibold">{i.name}</span>
-              <span className="text-sm text-muted">{i.role}</span>
-              <span className="text-sm text-muted">Issued {formatDate(i.issuedOn)}</span>
-              <a href={`/admin/certificate/${i.id}`} target="_blank" rel="noreferrer" className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm hover:border-ink">
-                <ExternalLink size={14} /> Open
-              </a>
-            </div>
-          ))}
-        </div>
-      </section>
+      <Panel title={`Issued certificates (${issued.length})`} note={<>Anyone can check these at <b className="text-ink">/verify</b> with the certificate number. To issue a new one, go to Interns and press Certificate.</>} bodyClass="">
+        {issued.length === 0 && <p className="px-6 py-10 text-center text-[13.5px] text-muted">No certificates issued yet.</p>}
+        {issued.map((i) => (
+          <div key={i.id} className={`${listRow} flex flex-wrap items-center gap-3 px-5 py-3 first:border-t-0`}>
+            <Avatar name={i.name} size={32} />
+            <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-semibold">{i.name}</span><span className="block truncate text-[12px] text-muted">{[i.role, `issued ${formatDate(i.issuedOn)}`].filter(Boolean).join(" · ")}</span></span>
+            <span className="rounded-lg bg-lav-100/60 px-2.5 py-1 font-mono text-[12px] font-semibold text-lav-700">{i.certId}</span>
+            <a href={`/admin/certificate/${i.id}`} target="_blank" rel="noreferrer" className={softBtn}><ExternalLink size={13} /> Open</a>
+          </div>
+        ))}
+      </Panel>
     );
   }
 
   return (
     <div className="space-y-5">
-      <div className="flex w-fit rounded-full border border-line bg-white p-1" role="tablist" aria-label="Applicant type">
+      <div className="flex w-fit gap-0.5 rounded-[14px] bg-ink/[0.045] p-1" role="tablist" aria-label="Applicant type">
         {(["internship", "job"] as const).map((k) => (
-          <button key={k} role="tab" aria-selected={kind === k} onClick={() => { setKind(k); setFilter("all"); }} className={`min-h-10 rounded-full px-5 text-sm font-semibold ${kind === k ? "bg-ink text-white" : "text-muted hover:text-ink"}`}>
+          <button key={k} role="tab" aria-selected={kind === k} onClick={() => { setKind(k); setFilter("all"); }} className={`rounded-[10px] px-4 py-1.5 text-[13px] font-semibold ${kind === k ? "bg-white text-ink shadow-[0_1px_3px_rgba(20,16,40,0.1)]" : "text-ink/55 hover:text-ink"}`}>
             {k === "internship" ? "Interns" : "Job applicants"} ({interns.filter((i) => (i.kind || "internship") === k).length})
           </button>
         ))}

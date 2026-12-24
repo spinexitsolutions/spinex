@@ -13,6 +13,8 @@ import { INDUSTRY_ICONS } from "@/lib/industry-icons";
 import { SERVICE_ANIMS } from "@/lib/service-anims";
 import { FAQ_HELP, defaultContent, defaultMobileBar, defaultProcessExtras, mergeContent, LATER_SERVICES, PROJECT_DISPLAYS, type MobileBar, type ProcessExtras, type SiteContent, voiceSettings } from "@/lib/content";
 import { ListEditor, ObjectEditor, uid } from "./fields";
+import { CertificateSheet } from "./Certificate";
+import { blankIntern, type Intern } from "@/lib/interns";
 import { AskHost, Toaster, notify, splitMessage, ask } from "./toast";
 import { AREA_ICON, Ph, type PhName } from "./ph-icons";
 import InternsManager from "./InternsManager";
@@ -716,6 +718,7 @@ function AdminShell() {
               {(ABOUT[tabs[0]?.id ?? section] ?? ABOUT[section]) && <p className="mt-1 max-w-2xl text-[14px] text-muted">{ABOUT[tabs[0]?.id ?? section] ?? ABOUT[section]}</p>}
             </div>
           )}
+          {!hubArea && <SectionJump dep={section} />}
           <div className={!hubArea && tabs.length > 1 ? "xl:grid xl:grid-cols-[200px_minmax(0,1fr)] xl:items-start xl:gap-6" : undefined}>
           {!hubArea && tabs.length > 1 && (
             <div className="-mx-1 mb-6 flex overflow-x-auto px-1 pb-1 [scrollbar-width:none] xl:sticky xl:top-[96px] xl:m-0 xl:overflow-visible xl:p-0" role="tablist" aria-label="Parts of this page" data-page-tabs>
@@ -819,19 +822,24 @@ function AdminShell() {
 
             {section === "certificates" && (
               <div className="space-y-6">
-                <Card title="Certificate design" note="Use {name}, {role}, {company}, {start} and {end} in the text. Press Save certificate to apply them.">
+                <Card title="Live preview" note="Shows a sample certificate with your current text and signatures. It changes as you type; press Save certificate to use it for real certificates.">
+                  <CertPreview draft={draft} />
+                </Card>
+                <div className="grid items-start gap-6 xl:grid-cols-2">
+                <Card title="Certificate design" note="Use {name}, {role}, {company}, {start} and {end} in the text.">
                   <ObjectEditor value={draft.certificate} onChange={(v) => set("certificate", v)} fields={[
                     { key: "title", label: "Title" },
                     { key: "body", label: "Main text", type: "textarea" },
                     { key: "verifyUrl", label: "Verification address", hint: "Printed on the certificate and used by the QR code" },
                   ]} />
                 </Card>
-                <Card title="Signatures" note="Up to 3 people sign each certificate, shown left to right in this order. Signature images look best as transparent PNGs.">
+                <Card title="Signatures" note="Up to 3 people, left to right in this order. Transparent PNG signatures look best.">
                   <ListEditor items={draft.certificate.signers ?? []} titleKey="name" addLabel="Add signer" max={3} maxNote="Up to 3 signers"
                     onChange={(v) => set("certificate", { ...draft.certificate, signers: v.slice(0, 3) })}
                     newItem={() => ({ id: uid(), name: "", title: "", image: "" })}
                     fields={[{ key: "name", label: "Name" }, { key: "title", label: "Designation" }, { key: "image", label: "Signature image", type: "image", hint: "Optional" }]} />
                 </Card>
+                </div>
                 <InternsManager mode="certificates" readOnly={readOnly} />
               </div>
             )}
@@ -855,14 +863,15 @@ function AdminShell() {
                 <Card title="Sections on the home page" note="Turn sections on or off and change their order. Save changes to apply.">
                   <HomeLayoutEditor value={draft.homeLayout} onChange={(v) => set("homeLayout", v)} />
                 </Card>
-                <Card title="Section headings" note="The big heading and short line for each home page section.">
-                  <div className="space-y-6">
+                <Card title="Section headings" note="The big heading and short line for each home page section. Click one to change it.">
+                  <div className="space-y-2">
                     {([
                       ["services", "Services"], ["why", "Why Spinex"], ["process", "Process"], ["work", "Projects"], ["industries", "Who we work with"],
                       ["goals", "Goal picker (small line above the sentence)"], ["planner", "Project planner"], ["testimonials", "Testimonials"], ["products", "Our products"], ["blog", "Latest articles"], ["faq", "FAQ"], ["contact", "Contact section"],
                     ] as const).map(([key, label]) => (
-                      <div key={key} className="rounded-2xl border border-line p-4">
-                        <p className="mb-3 text-sm font-semibold text-lav-700">{label}</p>
+                      <details key={key} className="group/h overflow-clip rounded-2xl bg-white shadow-[inset_0_0_0_1px_rgba(20,16,40,0.08)]">
+                        <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-lav-100/30 [&::-webkit-details-marker]:hidden"><span className="grid h-7 w-7 place-items-center rounded-lg bg-ink/[0.045] text-ink/60 group-open/h:bg-lav-100 group-open/h:text-lav-700"><Ph name="caret-down" size={13} className="-rotate-90 transition-transform group-open/h:rotate-0" /></span><span className="text-[14px] font-semibold">{label}</span><span className="ml-auto max-w-[45%] truncate text-[12.5px] text-muted">{String((draft.sections as Record<string, { heading?: string }>)[key]?.heading ?? "").replace(/\*/g, "")}</span></summary>
+                        <div className="border-t border-ink/[0.06] p-4 sm:p-5">
                         <ObjectEditor
                           value={key === "contact" ? { eyebrow: draft.sections.contact.eyebrow ?? "Start a project", ...draft.sections.contact } : key === "faq" ? { helpTitle: FAQ_HELP.helpTitle, helpText: FAQ_HELP.helpText, helpNote: FAQ_HELP.helpNote, ...draft.sections.faq } : draft.sections[key]}
                           onChange={(v) => set("sections", { ...draft.sections, [key]: v })}
@@ -881,7 +890,8 @@ function AdminShell() {
                             { key: "intro", label: "Short line" },
                           ]}
                         />
-                      </div>
+                        </div>
+                      </details>
                     ))}
                   </div>
                 </Card>
@@ -1508,13 +1518,53 @@ function AdminShell() {
   );
 }
 
+// Sample certificate for the live preview in Admin → Certificates.
+function CertPreview({ draft }: { draft: SiteContent }) {
+  const today = new Date();
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const sample: Intern = { ...blankIntern(), id: "preview", name: "Priya Sharma", role: "Web development intern", startDate: iso(new Date(today.getTime() - 90 * 864e5)), endDate: iso(today), issuedOn: iso(today), certId: "SPX-2026-0001", work: "" };
+  return (
+    <div className="rounded-2xl bg-[#ece9f4] p-3 sm:p-5" data-cert-preview>
+      <CertificateSheet intern={sample} settings={draft.certificate} company={draft.brand.name || "Spinex IT Solutions"} logo={draft.brand.logo || ""} qr="" className="mx-auto w-full max-w-[980px] rounded-[6px] shadow-[0_24px_60px_-28px_rgba(18,15,27,0.45)]" />
+      <p className="mt-3 text-center text-[12px] text-muted">Sample name and dates. The real certificate shows the intern&apos;s details and a QR code.</p>
+    </div>
+  );
+}
+
+// One part of a settings page: a white card with its name and a short line on top. Each card is
+// also listed in the "Jump to" chips at the top of the page.
 function Card({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-3xl border border-line bg-white p-6 sm:p-8">
-      <h2 className="font-display text-lg font-semibold">{title}</h2>
-      {note && <p className="mt-1 text-sm text-muted">{note}</p>}
-      <div className="mt-6">{children}</div>
+    <section data-admin-sec={title} className="scroll-mt-28 overflow-clip rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(20,16,40,0.05),0_1px_2px_rgba(20,16,40,0.03),0_18px_40px_-32px_rgba(30,20,70,0.3)]">
+      <div className="flex items-start gap-3 border-b border-ink/[0.06] px-5 py-4 sm:px-6">
+        <span className="mt-1 h-4 w-[3px] shrink-0 rounded-full bg-lav-500" aria-hidden />
+        <div className="min-w-0">
+          <h2 className="text-[15.5px] font-semibold tracking-tight text-ink">{title}</h2>
+          {note && <p className="mt-0.5 text-[13px] leading-snug text-muted">{note}</p>}
+        </div>
+      </div>
+      <div className="p-5 sm:p-6">{children}</div>
     </section>
+  );
+}
+
+// "Jump to" chips for long settings pages: one chip per card on the page.
+function SectionJump({ dep }: { dep: string }) {
+  const [secs, setSecs] = useState<string[]>([]);
+  useEffect(() => {
+    const read = () => setSecs(Array.from(document.querySelectorAll("[data-admin-main] [data-admin-sec]")).map((e) => e.getAttribute("data-admin-sec") || "").filter(Boolean));
+    const t = setTimeout(read, 80);
+    return () => clearTimeout(t);
+  }, [dep]);
+  if (secs.length < 3) return null;
+  return (
+    <div className="-mx-1 mb-5 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]" data-admin-jump>
+      <span className="shrink-0 pr-1 text-[12px] font-medium text-muted">Jump to</span>
+      {secs.map((t) => (
+        <button key={t} type="button" onClick={() => Array.from(document.querySelectorAll("[data-admin-main] [data-admin-sec]")).find((e) => e.getAttribute("data-admin-sec") === t)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          className="h-8 shrink-0 whitespace-nowrap rounded-full bg-white px-3 text-[12.5px] font-medium text-ink/70 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.09)] transition hover:text-lav-700 hover:shadow-[inset_0_0_0_1px_rgb(var(--c-lav-300))]">{t}</button>
+      ))}
+    </div>
   );
 }
 
