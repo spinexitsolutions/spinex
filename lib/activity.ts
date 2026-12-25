@@ -62,7 +62,7 @@ export async function listActivity(opts: { area?: string; uid?: string; before?:
 const PART_NAMES: Record<string, string> = {
   theme: "Colour theme", typography: "Fonts and text", planner: "Project planner", brand: "Brand", hero: "Hero", sections: "Section headings", process: "Process steps",
   goals: "Goal picker", pages: "Page headers", homeLayout: "Home page layout", seo: "SEO", about: "About", stats: "Stats",
-  services: "Services", projects: "Projects", products: "Products", industries: "Industries", testimonials: "Testimonials",
+  services: "Services", projects: "Projects", products: "Products", productSections: "Products page headings", industries: "Industries", testimonials: "Testimonials",
   trusted: "Trusted by", leadReplies: "Lead emails and alerts", showreel: "Showreel", banners: "Page banners", certificate: "Certificate settings",
   careers: "Careers", integrations: "Footer, floating buttons and analytics", internship: "Internship", contact: "Contact details", chatbot: "Chatbot",
   removedServices: "Services",

@@ -373,6 +373,7 @@ export type Product = {
   buy?: string; // "whatsapp" shows a "Buy now" button that opens WhatsApp with a ready message
   home?: string; // home page "Our products": "featured" = big card, "" = small card, "hide" = not shown
   homePoints?: string[]; // short points for the home page cards (falls back to the first features)
+  section?: string; // Products page part: "main" = Our products (top), "crm" = CRM and management software (below), "" = automatic
   page?: string; // Products page: "featured" = the big card at the top, "" = normal card
   cardImage?: string; // Products page card picture (Spinex-style design); falls back to the cover screenshot in a frame
   cardTone?: string; // colour behind the card picture: purple, orange, pink, blue, green
@@ -382,6 +383,28 @@ export type Product = {
   seoTitle: string;
   seoDescription: string;
 };
+
+// Products page headings of the two parts (Admin → Products → Products list).
+export type ProductSections = { mainTitle: string; mainText: string; crmTitle: string; crmText: string };
+export const PRODUCT_SECTIONS: ProductSections = {
+  mainTitle: "Our products",
+  mainText: "Software we designed ourselves and run every day.",
+  crmTitle: "CRM and management software",
+  crmText: "Ready-made systems for each type of business, set up with your name, logo and data.",
+};
+export const productSections = (c: { productSections?: Partial<ProductSections> }): ProductSections => ({
+  mainTitle: c.productSections?.mainTitle?.trim() || PRODUCT_SECTIONS.mainTitle,
+  mainText: c.productSections?.mainText ?? PRODUCT_SECTIONS.mainText,
+  crmTitle: c.productSections?.crmTitle?.trim() || PRODUCT_SECTIONS.crmTitle,
+  crmText: c.productSections?.crmText ?? PRODUCT_SECTIONS.crmText,
+});
+// The industry systems that were on the page before the two parts existed. Anything else is a main product
+// until it is moved in Admin → Products → "Which part".
+const CRM_SLUGS = new Set([
+  "qr-restaurant-software", "school-college-lms", "gym-management-software", "hospital-management-software", "salon-spa-software", "hotel-management-software",
+  "real-estate-crm", "coaching-management-software", "retail-pos-billing-software", "hr-payroll-software", "society-management-app", "fleet-management-software",
+]);
+export const isCrmProduct = (p: Product) => (p.section ? p.section === "crm" : CRM_SLUGS.has(productSlug(p)));
 
 // "Buy now" link: opens WhatsApp with a ready message (Admin → Products → Buy now button).
 export function productBuyLink(p: Pick<Product, "name" | "price" | "buy">, whatsapp: string) {
@@ -440,6 +463,7 @@ export type SiteContent = {
   services: Service[];
   projects: Project[];
   products: Product[];
+  productSections?: Partial<ProductSections>;
   industries: Industry[];
   testimonials: Testimonial[];
   trusted: TrustedBy;
@@ -791,6 +815,7 @@ const baseContent: SiteContent = {
     },
   ],
   projects: [], // Real projects are added in Admin → Projects.
+  productSections: { ...PRODUCT_SECTIONS },
   products: [], // Our own software, added in Admin → Products.
   industries: [
     { id: "government", title: "Politicians and government", description: "Election campaigns, political branding and social media for leaders.", image: "", points: [], icon: "government" },

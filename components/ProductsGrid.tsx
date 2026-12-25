@@ -15,12 +15,24 @@ const TONES: Record<string, string> = {
 // Products page: cards in pairs; a product set as big in Admin goes on top as a wide card. A product left on its own
 // becomes a wide card too, so the grid never has an empty gap however many products there are.
 // The home page uses the same cards; there "featured" comes from the product's "On the home page" setting.
-export default function ProductsGrid({ products, whatsapp, home = false }: { products: Product[]; whatsapp: string; home?: boolean }) {
+export default function ProductsGrid({ products, whatsapp, home = false, lead = false }: { products: Product[]; whatsapp: string; home?: boolean; lead?: boolean }) {
   const set = products.findIndex((p) => (home ? p.home : p.page) === "featured");
   // Products page: all normal cards unless one is set as big in Admin. Home page: the first product is big if none is set.
   const fi = home ? Math.max(0, set) : set;
   const first = fi >= 0 ? products[fi] : undefined;
   const rest = products.filter((_, i) => i !== fi);
+  if (lead && !first && products.length > 0) {
+    // "Our products": bigger cards two in a row first, then three in a row, so no row is left with a gap.
+    const n = products.length;
+    if (n === 1) return <Wide p={products[0]} whatsapp={whatsapp} />;
+    const big = n % 3 === 0 ? 0 : n % 3 === 2 ? 2 : 4;
+    return (
+      <div className="space-y-5">
+        {big > 0 && <div className="grid gap-5 md:grid-cols-2">{products.slice(0, big).map((p) => <Card key={p.id} p={p} whatsapp={whatsapp} small />)}</div>}
+        {n > big && <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{products.slice(big).map((p) => <Card key={p.id} p={p} whatsapp={whatsapp} small />)}</div>}
+      </div>
+    );
+  }
   if (!home && !first) {
     return (
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

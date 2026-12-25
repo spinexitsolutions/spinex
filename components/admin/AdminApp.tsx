@@ -11,7 +11,7 @@ import type { LucideIcon } from "lucide-react";
 import { useContent } from "../ContentProvider";
 import { INDUSTRY_ICONS } from "@/lib/industry-icons";
 import { SERVICE_ANIMS } from "@/lib/service-anims";
-import { FAQ_HELP, defaultContent, defaultMobileBar, defaultProcessExtras, mergeContent, LATER_SERVICES, PROJECT_DISPLAYS, type MobileBar, type ProcessExtras, type SiteContent, voiceSettings } from "@/lib/content";
+import { FAQ_HELP, defaultContent, defaultMobileBar, defaultProcessExtras, mergeContent, LATER_SERVICES, PRODUCT_SECTIONS, PROJECT_DISPLAYS, type MobileBar, type ProcessExtras, type SiteContent, voiceSettings } from "@/lib/content";
 import { ListEditor, ObjectEditor, uid } from "./fields";
 import { CertificateSheet } from "./Certificate";
 import { blankIntern, type Intern } from "@/lib/interns";
@@ -1188,6 +1188,16 @@ function AdminShell() {
             {section === "products" && (
               <>
                 <p className="mb-4 text-sm text-muted">Your own software and SaaS. Each product gets its own page at /products/… with a &quot;Book a demo&quot; form; requests arrive in Leads as &quot;Product demo request&quot;. The Products link appears in the menu once you add the first product.</p>
+                <div className="mb-6">
+                  <Card title="Two parts of the Products page" note="Your own products come first, the CRM and management software together below. Pick the part of each product under Basic → Which part.">
+                    <ObjectEditor value={{ ...PRODUCT_SECTIONS, ...draft.productSections }} onChange={(v) => set("productSections", v)} fields={[
+                      { key: "mainTitle", label: "Top part: heading" },
+                      { key: "crmTitle", label: "Lower part: heading" },
+                      { key: "mainText", label: "Top part: short line", type: "textarea" },
+                      { key: "crmText", label: "Lower part: short line", type: "textarea" },
+                    ]} />
+                  </Card>
+                </div>
                 <ListEditor items={draft.products} titleKey="name" addLabel="Add product" onChange={(v) => set("products", v)}
                   newItem={() => ({ id: uid(), name: "", slug: "", tagline: "", description: "", category: "", audience: "", status: "Live", image: "", gallery: [], features: [], price: "", demoUrl: "", demoUser: "", demoPass: "", demoNote: "", buy: "", home: "", videoUrl: "", body: "", faqs: "", seoTitle: "", seoDescription: "" })}
                   fields={[
@@ -1203,6 +1213,7 @@ function AdminShell() {
                     { group: "Photos and demo", key: "image", label: "Cover screenshot", type: "image" },
                     { group: "Photos and demo", key: "cardImage", label: "Products page card picture", type: "image", hint: "The designed picture on the Products page card. Leave empty to show the cover screenshot in a Spinex frame. Best size 1600×900 (1600×1200 for the big card)." },
                     { group: "Photos and demo", key: "cardTone", label: "Card colour", type: "select", options: [{ value: "", label: "Purple" }, { value: "orange", label: "Orange" }, { value: "pink", label: "Pink" }, { value: "blue", label: "Blue" }, { value: "green", label: "Green" }] },
+                    { group: "Basic", key: "section", label: "Which part of the Products page", type: "select", options: [{ value: "", label: "Automatic" }, { value: "main", label: "Our products (top)" }, { value: "crm", label: "CRM and management software (below)" }], hint: "Automatic puts new products at the top and the ready-made industry systems below." },
                     { group: "Basic", key: "page", label: "On the Products page", type: "select", options: [{ value: "", label: "Normal card" }, { value: "featured", label: "Big card at the top" }], hint: "Every product is a normal card unless you set it as big." },
                     { group: "Photos and demo", key: "gallery", label: "More screenshots", type: "images" },
                     { group: "Product page", key: "features", label: "Key features", type: "lines" },

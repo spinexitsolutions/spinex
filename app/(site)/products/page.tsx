@@ -5,8 +5,9 @@ import PageHeader from "@/components/PageHeader";
 import CTA from "@/components/home/CTA";
 import { getContent } from "@/lib/content-server";
 import ProductsFilter from "@/components/ProductsFilter";
+import ProductsGrid from "@/components/ProductsGrid";
 import { PageJsonLd } from "@/components/JsonLd";
-import { productSlug } from "@/lib/content";
+import { isCrmProduct, productSections, productSlug } from "@/lib/content";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { pages, brand } = await getContent();
@@ -22,6 +23,17 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ProductsPage() {
   const content = await getContent();
   const products = content.products;
+  // Two parts: our own products on top, the CRM / management systems together below.
+  const main = products.filter((p) => !isCrmProduct(p));
+  const crm = products.filter(isCrmProduct);
+  const text = productSections(content);
+
+  const CrmPart = () => (
+    <div id="crm" className="scroll-mt-28">
+      <PartHead title={text.crmTitle} text={text.crmText} />
+      <ProductsFilter products={crm} whatsapp={content.contact.whatsapp} />
+    </div>
+  );
 
   return (
     <>
@@ -38,12 +50,33 @@ export default async function ProductsPage() {
               <Link href="/contact" className="btn-dark mt-8 inline-flex">Ask for a demo <ArrowUpRight size={17} /></Link>
             </div>
           ) : (
-            <ProductsFilter products={products} whatsapp={content.contact.whatsapp} />
+            main.length > 0 && (
+              <div id="our-products" className="scroll-mt-28">
+                <PartHead title={text.mainTitle} text={text.mainText} />
+                <ProductsGrid products={main} whatsapp={content.contact.whatsapp} lead />
+              </div>
+            )
           )}
+          {crm.length > 0 && main.length === 0 && <CrmPart />}
         </div>
       </section>
 
+      {crm.length > 0 && main.length > 0 && (
+        <section className="border-t border-line bg-lav-100/40 py-20 sm:py-28">
+          <div className="container-x"><CrmPart /></div>
+        </section>
+      )}
+
       <CTA />
     </>
+  );
+}
+
+function PartHead({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="mb-8 max-w-4xl sm:mb-10">
+      <h2 className="h-display text-3xl sm:text-5xl">{title}</h2>
+      {text && <p className="mt-4 text-lg leading-relaxed text-muted">{text}</p>}
+    </div>
   );
 }
