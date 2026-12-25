@@ -373,7 +373,6 @@ export type Product = {
   buy?: string; // Buy now button: "" or "whatsapp" = online payment when there is a price ("whatsapp" opens WhatsApp when there isn't), "none" = no button
   buyPlans?: string[]; // what can be bought online, one per line: "Lifetime licence | 9999". Empty = the price, when it is a single one-time amount
   buyUrl?: string; // the product sells its own plans: Buy now opens this link instead
-  buyNote?: string; // what happens after paying (in the buyer's email)
   home?: string; // home page "Our products": "featured" = big card, "" = small card, "hide" = not shown
   homePoints?: string[]; // short points for the home page cards (falls back to the first features)
   section?: string; // Products page part: "main" = Our products (top), "crm" = CRM and management software (below), "" = automatic
@@ -423,7 +422,6 @@ export function buyOptions(p: Pick<Product, "price" | "buy" | "buyPlans" | "buyU
   const m = (p.price || "").trim().match(/^(?:₹|rs\.?)\s*([\d,]+(?:\.\d+)?)\s*(?:\/-)?\s*(one[\s-]?time|lifetime|once)?$/i);
   return m && ok(money(m[1])) ? [{ label: m[2] ? "One-time payment" : p.name, amount: money(m[1]) }] : [];
 }
-export const buyNextSteps = (p: Pick<Product, "name" | "buyNote">) => p.buyNote?.trim() || `Our team will contact you within one working day to set up ${p.name} for you.`;
 // Our own SaaS products sell their plans inside the product, which switches the plan on by itself.
 const BUY_URLS: Record<string, string> = { "meesho-shipping-checker": "https://seller.spinexitsolutions.com/pricing", agencyvault: "https://agencyvault.tech/#pricing" };
 export const buyLinkOut = (p: Product) => (p.buy === "none" || p.buyPlans?.length ? p.buyUrl?.trim() || "" : p.buyUrl?.trim() || BUY_URLS[productSlug(p)] || "");

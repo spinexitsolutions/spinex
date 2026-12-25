@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE, verifyToken } from "@/lib/auth";
 
-export const config = { matcher: ["/admin/:path*", "/api/admin/:path*"] };
+// The two big-file uploads are left out: Next.js keeps only the first 10 MB of a request that passes through here.
+// Both check the login themselves (guard).
+export const config = { matcher: ["/admin/:path*", "/api/admin/((?!demos/upload$|order-emails/[^/]+/file$).*)"] };
 
 // Everything under /admin and /api/admin needs a valid login cookie.
 export async function middleware(req: NextRequest) {

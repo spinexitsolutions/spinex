@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Building2, Check, Clock, FileText, Headset, Loader2, Lock, Mail, Phone, ShieldCheck, ShoppingBag, TicketPercent, User, X } from "lucide-react";
+import { Building2, Check, Clock, Download, FileText, Headset, Loader2, Lock, Mail, Phone, ShieldCheck, ShoppingBag, TicketPercent, User, X } from "lucide-react";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { inr, validGstin } from "@/lib/billing";
 import { checkPhone, isEmail, PHONE_HELP } from "@/lib/phone";
@@ -119,6 +119,7 @@ export default function BuyDialog({ productId, product, tagline, options, coupon
   const [busy, setBusyState] = useState(false);
   const [text, setText] = useState("");
   const [invoice, setInvoice] = useState("");
+  const [download, setDownload] = useState("");
   const [paymentId, setPaymentId] = useState("");
   const box = useRef<HTMLDivElement>(null);
   const coupon = useCoupon();
@@ -176,7 +177,7 @@ export default function BuyDialog({ productId, product, tagline, options, coupon
     setBusy(false);
     setPaymentId(r.razorpay_payment_id);
     setStep("check");
-    let d: { ok?: boolean; invoice?: string; message?: string } = {};
+    let d: { ok?: boolean; invoice?: string; download?: string; message?: string } = {};
     try {
       const v = await fetch("/api/buy/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature }) });
       d = await v.json().catch(() => ({}));
@@ -186,6 +187,7 @@ export default function BuyDialog({ productId, product, tagline, options, coupon
     if (d.ok) {
       track("purchase", { transaction_id: r.razorpay_payment_id, value: amount / 100, currency: "INR", product });
       setInvoice(d.invoice || "");
+      setDownload(d.download || "");
       setStep("done");
     } else {
       setText(d.message || "Your payment went through but we couldn't confirm it yet. Please don't pay again.");
@@ -316,10 +318,11 @@ export default function BuyDialog({ productId, product, tagline, options, coupon
               <>
                 <span className={`mx-auto grid h-16 w-16 place-items-center rounded-full ${step === "done" ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"}`}>{step === "done" ? <Check size={32} strokeWidth={2.6} /> : <Clock size={30} />}</span>
                 <p className="mt-5 font-display text-[26px] font-semibold leading-tight tracking-tight">{step === "done" ? "Payment successful. Thank you!" : "Payment is being confirmed"}</p>
-                <p className="mt-2 text-muted">{step === "done" ? <>We&apos;ve emailed your invoice for {product} to <b className="font-semibold text-ink">{form.email}</b>.</> : text}</p>
+                <p className="mt-2 text-muted">{step === "done" ? <>We&apos;ve emailed everything for {product} to <b className="font-semibold text-ink">{form.email}</b>.</> : text}</p>
                 <p className="mt-5 rounded-2xl bg-mist px-4 py-3 text-[13px] text-muted">Payment ID <span className="font-mono text-ink">{paymentId}</span></p>
                 <div className="mt-6 grid gap-2.5">
-                  {invoice && <a href={invoice} target="_blank" rel="noreferrer" className="btn-dark justify-center"><FileText size={17} /> View invoice</a>}
+                  {download && <a href={download} className="btn-dark justify-center"><Download size={17} /> Download now</a>}
+                  {invoice && <a href={invoice} target="_blank" rel="noreferrer" className={`${download ? "btn-ghost" : "btn-dark"} justify-center`}><FileText size={17} /> View invoice</a>}
                   {whatsapp && <a href={wa(`Hi, I just bought ${product} on your website. Payment ID: ${paymentId}`)} target="_blank" rel="noreferrer" className="btn-ghost justify-center"><WhatsAppIcon size={17} /> Message us on WhatsApp</a>}
                   <button type="button" onClick={close} className="py-2 text-sm font-medium text-muted hover:text-ink">Close</button>
                 </div>

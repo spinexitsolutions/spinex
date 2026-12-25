@@ -30,7 +30,7 @@ async function rzp<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export type RzpOrder = { id: string; amount: number; currency: string; receipt: string; status: string };
-export type RzpPayment = { id: string; order_id: string; amount: number; currency: string; status: string; method: string; email?: string; contact?: string; notes?: Record<string, string> };
+export type RzpPayment = { id: string; order_id: string; amount: number; currency: string; status: string; method: string; email?: string; contact?: string; notes?: Record<string, string>; created_at?: number; vpa?: string | null; bank?: string | null; wallet?: string | null; card?: { network?: string; type?: string; last4?: string } | null; acquirer_data?: Record<string, string | null>; fee?: number | null; tax?: number | null; amount_refunded?: number; error_description?: string | null };
 
 const ordersCol = async () => (await getDb()).collection<{ _id: string; billId: string; amount: number; createdAt: Date }>("online_orders");
 let paymentsReady = false;

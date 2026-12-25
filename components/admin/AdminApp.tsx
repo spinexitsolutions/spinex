@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   PiggyBank, Sparkles, CaseSensitive, Handshake, Settings, ShieldCheck, ChevronRight, LayoutDashboard, RectangleHorizontal, PanelBottom, MessageCircle, ArrowLeftRight, MousePointer2, Type, Info, Layers, Briefcase, Building2, Quote, Film, Phone, Bot, DatabaseBackup,
-  LogOut, LifeBuoy, Bell, BellOff, PanelLeft, ChevronDown, ChevronUp, ExternalLink, Plug, UserCog, Image as ImageIcon, Images, Search, Newspaper, LayoutTemplate, PanelTop, ListOrdered, Target, CalendarClock, Package, KeyRound, Palette, History, GraduationCap, Check, BadgeCheck, MailCheck, ReceiptIndianRupee, FileSignature, MapPin, BookOpen, UsersRound, Timer, UserRound, ScrollText, Eye, Download, Upload, RotateCcw, Menu, X, Users, Award, Loader2, Inbox, Wallet, CalendarCheck, Video, Star, MessageSquareHeart, TicketPercent,
+  LogOut, LifeBuoy, Bell, BellOff, PanelLeft, ChevronDown, ChevronUp, ExternalLink, Plug, UserCog, Image as ImageIcon, Images, Search, Newspaper, LayoutTemplate, PanelTop, ListOrdered, Target, CalendarClock, Package, KeyRound, Palette, History, GraduationCap, Check, BadgeCheck, MailCheck, ReceiptIndianRupee, FileSignature, MapPin, BookOpen, UsersRound, Timer, UserRound, ScrollText, Eye, Download, Upload, RotateCcw, Menu, X, Users, Award, Loader2, Inbox, Wallet, CalendarCheck, Video, Star, MessageSquareHeart, TicketPercent, ShoppingBag,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useContent } from "../ContentProvider";
@@ -43,6 +43,7 @@ import FeedbackManager from "./FeedbackManager";
 import DemoVideosManager from "./DemoVideosManager";
 import AccountsManager from "./AccountsManager";
 import CouponsManager from "./CouponsManager";
+import OrdersManager from "./OrdersManager";
 import IntroEditor from "./IntroEditor";
 import LivePreview from "./LivePreview";
 import FooterEditor from "./FooterEditor";
@@ -69,6 +70,7 @@ const sections = [
   { id: "replies", label: "Lead emails and alerts", Icon: MailCheck, group: "CRM" , perm: "content" },
   { id: "billing", label: "Quotes and invoices", Icon: ReceiptIndianRupee, group: "Sales and accounts" , perm: "billing" },
   { id: "recurring", label: "Monthly bills", Icon: CalendarClock, group: "Sales and accounts" , perm: "billing" },
+  { id: "orders", label: "Online orders", Icon: ShoppingBag, group: "Sales and accounts" , perm: "billing" },
   { id: "coupons", label: "Coupons", Icon: TicketPercent, group: "Sales and accounts" , perm: "billing" },
   { id: "accounts", label: "Expenses and profit", Icon: PiggyBank, group: "Sales and accounts" , perm: "accounts" },
   { id: "interns", label: "Applications", Icon: Users, group: "HR and team" , perm: "people" },
@@ -135,7 +137,7 @@ const AREAS: Area[] = [
   { id: "dashboard", label: "Dashboard", Icon: LayoutDashboard, head: "", about: "", groups: [{ label: "", ids: ["overview"] }] },
   { id: "leads", label: "Leads", Icon: Inbox, head: "Business", about: "Everyone who asked about your work, and the calls they booked.", groups: [{ label: "", ids: ["leads", "followups", "bookings"] }] },
   { id: "clients", label: "Clients", Icon: UsersRound, head: "Business", about: "The people you work for, what they think of you and the videos you share with them.", groups: [{ label: "", ids: ["clients", "feedback", "reviews", "demos"] }] },
-  { id: "money", label: "Money", Icon: ReceiptIndianRupee, head: "Business", about: "Quotes, invoices, monthly bills, coupons, expenses and profit.", groups: [{ label: "", ids: ["billing", "recurring", "coupons", "accounts"] }] },
+  { id: "money", label: "Money", Icon: ReceiptIndianRupee, head: "Business", about: "Online orders, quotes, invoices, monthly bills, coupons, expenses and profit.", groups: [{ label: "", ids: ["orders", "coupons", "billing", "recurring", "accounts"] }] },
   { id: "people", label: "People", Icon: Users, head: "Team", about: "Applications, attendance, payslips, letters and certificates.", groups: [{ label: "", ids: ["interns", "attendance", "payslips", "letters", "certificates"] }] },
   { id: "pages", label: "Pages", Icon: LayoutTemplate, head: "Website", about: "Every page of the website. Open one to change what is on it.", groups: [
     { label: "", ids: ["home", "pg-services", "pg-products", "pg-work", "pg-about", "pg-careers", "pg-internship", "pg-blog", "pg-contact", "cities"] },
@@ -199,7 +201,7 @@ const ABOUT: Record<string, string> = {
   followups: "Leads you said you would call back, due today or late", recurring: "Invoices that go out by themselves every month", system: "Server health, backups, history and activity",
   leads: "Every enquiry from the website, WhatsApp and ads", bookings: "Calls people booked with you", replies: "Thank-you email, WhatsApp alert, ready messages",
   clients: "Client list and their portal logins", feedback: "Feedback clients sent you", reviews: "Rating and reviews pulled from Google", demos: "Sample videos clients can watch but not download",
-  coupons: "Discount codes for Buy now on product pages", billing: "Quotations, invoices and payments", accounts: "Money out, money in, profit",
+  orders: "Buy now payments, buyers, downloads and the order email", coupons: "Discount codes for Buy now on product pages", billing: "Quotations, invoices and payments", accounts: "Money out, money in, profit",
   interns: "Applications and current interns", attendance: "Attendance and leave requests", payslips: "Monthly payslips", letters: "Offer, experience and other letters", certificates: "Certificate design and signatures",
   home: "Sections, hero, process, showreel, FAQ and more", hero: "Headline, buttons and the box on the right",
   "pg-services": "Banner, heading and the services list", "pg-products": "Banner, heading and the products list", "pg-work": "Banner, heading and projects", "pg-blog": "Banner and heading of the blog page",
@@ -532,7 +534,7 @@ function AdminShell() {
     await fetch("/api/auth/logout", { method: "POST" });
     window.location.href = "/admin/login";
   };
-  const contentSection = !(["overview", "followups", "recurring", "coupons", "system", "interns", "leads", "certificates", "letters", "payslips", "attendance", "accounts", "bookings", "reviews", "feedback", "demos", "clients", "media", "blog", "history", "team", "apikeys", "billing", "automation", "account", "activity"] as string[]).includes(section) && (!me || can(me, "content")) && !readOnly;
+  const contentSection = !(["overview", "followups", "recurring", "coupons", "orders", "system", "interns", "leads", "certificates", "letters", "payslips", "attendance", "accounts", "bookings", "reviews", "feedback", "demos", "clients", "media", "blog", "history", "team", "apikeys", "billing", "automation", "account", "activity"] as string[]).includes(section) && (!me || can(me, "content")) && !readOnly;
   const set = <K extends keyof SiteContent>(k: K, v: SiteContent[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const current = sections.find((s) => s.id === section)!;
   const tabIds = PAGE_TABS.find((t) => t.includes(section)) ?? [];
@@ -825,6 +827,7 @@ function AdminShell() {
 
             {section === "feedback" && <FeedbackManager />}
             {section === "demos" && <DemoVideosManager />}
+            {section === "orders" && <OrdersManager readOnly={readOnly || (!!me && !can(me, "billing", "edit"))} />}
             {section === "coupons" && <CouponsManager readOnly={readOnly || (!!me && !can(me, "billing", "edit"))} />}
             {section === "accounts" && <AccountsManager readOnly={readOnly || (!!me && !can(me, "accounts", "edit"))} />}
 
@@ -1225,7 +1228,6 @@ function AdminShell() {
                     { group: "Buy online", key: "buyPlans", label: "What can be bought, with the price", type: "lines", hint: "One per line: name | price in rupees, GST included. E.g. Lifetime licence | 9999 or 1 year plan | 5999. The Buy now button (Razorpay) shows as soon as there is a price here. Leave empty when Price above is one amount like ₹9,999 one-time: that amount is used." },
                     { group: "Buy online", key: "buy", label: "Buy now button", type: "select", options: [{ value: "", label: "Online payment when there is a price" }, { value: "whatsapp", label: "Online payment, or WhatsApp when there is no price" }, { value: "none", label: "Don't show" }] },
                     { group: "Buy online", key: "buyUrl", label: "Own plans page", hint: "Optional. For software that sells its own plans (Seller Desk, AgencyVault): Buy now opens this link." },
-                    { group: "Buy online", key: "buyNote", label: "Message after payment", type: "textarea", hint: "In the buyer's email with the invoice. Empty: \"Our team will contact you within one working day to set up …\"" },
                     { group: "Photos and demo", key: "demoUrl", label: "Live demo link", hint: "Optional. Anyone can open it, so don't put a paid download link here." },
                     { group: "Photos and demo", key: "demoUser", label: "Demo login ID", hint: "Optional. Shown on the product page with a Copy button. Use a demo account only: anyone can see it." },
                     { group: "Photos and demo", key: "demoPass", label: "Demo password", hint: "Optional. Shown on the product page. Never put a real account's password here." },

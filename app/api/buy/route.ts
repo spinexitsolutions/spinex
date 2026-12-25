@@ -3,7 +3,7 @@ import { jsonBody } from "@/lib/admin-guard";
 import { clientIp, rateLimited } from "@/lib/antispam";
 import { cleanTrack } from "@/lib/attribution";
 import { getProfile } from "@/lib/billing-db";
-import { buyNextSteps, buyOptions } from "@/lib/content";
+import { buyOptions } from "@/lib/content";
 import { getContent } from "@/lib/content-server";
 import { stateFromGstin, todayIST, validGstin } from "@/lib/billing";
 import { checkPhone, isEmail, PHONE_HELP } from "@/lib/phone";
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     code = coupon.code;
   }
   try {
-    const order = await startProductOrder({ productId: product.id, product: product.name, option: option.label, amountRupees: amount, coupon: code, off, client, nextSteps: buyNextSteps(product), track: cleanTrack(b.track) });
+    const order = await startProductOrder({ productId: product.id, product: product.name, option: option.label, amountRupees: amount, coupon: code, off, client, track: cleanTrack(b.track) });
     return NextResponse.json({
       keyId: keys.keyId, orderId: order.id, amount: order.amount, currency: order.currency,
       name: profile.legalName, description: [product.name, option.label].filter(Boolean).join(" - ").slice(0, 200),

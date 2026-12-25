@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { jsonBody } from "@/lib/admin-guard";
 import { clientIp, rateLimited } from "@/lib/antispam";
+import { emailForProduct } from "@/lib/order-email-db";
 import { completeProductOrder, findProductOrder } from "@/lib/product-orders";
 import { capturePayment, checkoutSignatureOk, fetchPayment } from "@/lib/razorpay";
 
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
     if (pay.status === "authorized") pay = await capturePayment(paymentId, pay.amount);
     if (pay.status !== "captured") return pending("Your bank is still confirming the payment. We'll email your invoice as soon as it is done. Please don't pay again.");
     const done = await completeProductOrder(orderId, pay, "checkout", req);
-    return NextResponse.json({ ok: true, invoice: done?.invoiceToken ? `/d/${done.invoiceToken}` : "" });
+    return NextResponse.json({ ok: true, invoice: done?.invoiceToken ? `/d/${done.invoiceToken}` : "", download: done?.status === "done" && (await emailForProduct(done.productId)).hasDownload ? `/api/buy/download/${done.downloadToken}` : "" });
   } catch (e) {
     console.error("Product payment check failed:", e);
     return pending("Payment received. Your invoice will reach your email shortly. Please don't pay again.");

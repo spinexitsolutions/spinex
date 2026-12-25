@@ -8,7 +8,7 @@ import { inr, todayIST, type BillClient, type BillDoc } from "./billing";
 import type { LeadTrack } from "./attribution";
 import { countCouponUse } from "./coupons-db";
 import { leadsCol } from "./lead-db";
-import { emailPerson } from "./notify";
+import { sendOrderEmail } from "./order-email-db";
 import { isEmail } from "./phone";
 import { capturePayment, createProductRzpOrder, fetchOrderPayments, razorpayKeys, recordPayment, type RzpPayment } from "./razorpay";
 import { SITE_URL } from "./site";
@@ -29,7 +29,14 @@ export type ProductOrder = {
   method: string;
   invoiceId: string;
   invoiceToken: string;
-  nextSteps: string;
+  downloadToken: string; // the buyer's private download link
+  downloadOff?: boolean;
+  downloads?: number;
+  lastDownloadAt?: Date | null;
+  emailedTo?: string;
+  emailedAt?: Date | null;
+  emailError?: string;
+  invoiceNumber?: string;
   createdAt: Date;
   paidAt: Date | null;
   checkedAt: Date | null;
@@ -42,6 +49,7 @@ const ordersCol = async () => {
     await col.createIndex({ status: 1, createdAt: -1 }).catch(() => undefined);
     // One invoice per order, even if the browser and the webhook report the payment at the same moment.
     await (await billingCol()).createIndex({ productOrderId: 1 }, { unique: true, partialFilterExpression: { productOrderId: { $type: "string" } } }).catch(() => undefined);
+    await col.createIndex({ downloadToken: 1 }).catch(() => undefined);
     ready = true;
   }
   return col;
@@ -51,7 +59,7 @@ const label = (o: Pick<ProductOrder, "product" | "option">) => (o.option ? `${o.
 
 // Starts a purchase. The amount always comes from the saved product, never from the browser.
 // Someone who fills the form but doesn't finish paying is kept as a lead worth calling.
-export async function startProductOrder(p: { productId: string; product: string; option: string; amountRupees: number; coupon: string; off: number; client: BillClient; nextSteps: string; track: LeadTrack }) {
+export async function startProductOrder(p: { productId: string; product: string; option: string; amountRupees: number; coupon: string; off: number; client: BillClient; track: LeadTrack }) {
   const amount = Math.round(p.amountRupees * 100);
   const order = await createProductRzpOrder(amount, label(p));
   const stamp = new Date().toISOString();
@@ -66,7 +74,7 @@ export async function startProductOrder(p: { productId: string; product: string;
   }
   await (await ordersCol()).insertOne({
     _id: order.id, productId: p.productId, product: p.product, option: p.option, amount, coupon: p.coupon, off: p.off, client: p.client, leadId, status: "created", track: p.track,
-    paymentId: "", method: "", invoiceId: "", invoiceToken: "", nextSteps: p.nextSteps, createdAt: new Date(), paidAt: null, checkedAt: null,
+    paymentId: "", method: "", invoiceId: "", invoiceToken: "", downloadToken: newToken() + newToken(), createdAt: new Date(), paidAt: null, checkedAt: null,
   });
   return order;
 }
@@ -74,16 +82,32 @@ export async function startProductOrder(p: { productId: string; product: string;
 // Razorpay sends a made-up address when the buyer leaves the email empty.
 const realEmail = (v?: string) => (isEmail(v ?? "") && !/@razorpay\.com$/i.test(v ?? "") ? String(v).trim().toLowerCase() : "");
 
-async function emailInvoice(o: ProductOrder, client: BillClient, number: string, token: string) {
-  if (!client.email) return;
-  await emailPerson(
-    client.email,
-    `Payment received: ${o.product} (${number})`,
-    "Thank you, your payment is received",
-    [`Hi ${client.name.split(" ")[0] || "there"},`, `We received ${inr(o.amount / 100)} for ${label(o)}.\nPayment ID: ${o.paymentId}\nInvoice: ${number}`, o.nextSteps, "Reply to this email if you need anything."],
-    { label: "View your invoice", url: `${SITE_URL}/d/${token}` },
-  ).catch(() => false);
+// The order email (Money → Online orders → Email). Remembers whether it went out.
+export async function emailOrder(o: ProductOrder, to = o.client.email) {
+  if (!to) return { ok: false, error: "This order has no email address." };
+  const r = await sendOrderEmail(to, o.productId, {
+    name: o.client.name.split(" ")[0] || "there", product: o.product, plan: o.option === o.product ? "" : o.option, amount: inr(o.amount / 100, o.amount % 100 ? 2 : 0), invoice: o.invoiceNumber || "", payment_id: o.paymentId,
+    coupon: o.coupon || "", email: o.client.email, phone: o.client.phone, date: new Date(o.paidAt ?? Date.now()).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }),
+  }, { invoiceUrl: `${SITE_URL}/d/${o.invoiceToken}`, downloadToken: o.downloadToken });
+  await (await ordersCol()).updateOne({ _id: o._id }, { $set: r.ok ? { emailedTo: to, emailedAt: new Date(), emailError: "" } : { emailError: r.error } });
+  return r;
 }
+
+export const orderByDownload = async (token: string) => (await ordersCol()).findOne({ downloadToken: token, status: "done" });
+export const noteDownload = async (id: string) => (await ordersCol()).updateOne({ _id: id }, { $inc: { downloads: 1 }, $set: { lastDownloadAt: new Date() } });
+export const setDownloadOff = async (id: string, off: boolean) => (await ordersCol()).updateOne({ _id: id }, { $set: { downloadOff: off } });
+
+// For Money → Online orders.
+export async function listOrders() {
+  const docs = await (await ordersCol()).find({}).sort({ createdAt: -1 }).limit(2000).toArray();
+  return docs.map((o) => ({
+    id: o._id, product: o.product, option: o.option, amount: o.amount / 100, coupon: o.coupon || "", off: o.off || 0, status: o.status === "done" ? "paid" as const : o.status === "paid" ? "processing" as const : "unpaid" as const,
+    name: o.client?.name || "", phone: o.client?.phone || "", email: o.client?.email || "", company: o.client?.company || "", gstin: o.client?.gstin || "",
+    paymentId: o.paymentId, method: o.method, invoiceId: o.invoiceId, invoiceNumber: o.invoiceNumber || "", createdAt: o.createdAt, paidAt: o.paidAt,
+    emailedTo: o.emailedTo || "", emailedAt: o.emailedAt ?? null, emailError: o.emailError || "", downloads: o.downloads || 0, lastDownloadAt: o.lastDownloadAt ?? null, downloadOff: !!o.downloadOff,
+  }));
+}
+export type OrderRow = Awaited<ReturnType<typeof listOrders>>[number];
 
 export const findProductOrder = async (orderId: string) => (await ordersCol()).findOne({ _id: orderId });
 
@@ -128,7 +152,7 @@ export async function completeProductOrder(orderId: string, pay: Pick<RzpPayment
   await recordPayment({ billId, orderId, paymentId: pay.id, amountPaise: pay.amount, method: pay.method, source, req, what: label(o) });
 
   // Only the first caller sends the email and closes the order.
-  const claimed = await col.findOneAndUpdate({ _id: orderId, status: "paid" }, { $set: { status: "done", client, invoiceId: billId, invoiceToken: String(bill.shareToken) } }, { returnDocument: "after" });
+  const claimed = await col.findOneAndUpdate({ _id: orderId, status: "paid" }, { $set: { status: "done", client, invoiceId: billId, invoiceToken: String(bill.shareToken), invoiceNumber: String(bill.number) } }, { returnDocument: "after" });
   if (!claimed) return (await col.findOne({ _id: orderId })) ?? o;
   if (o.coupon) await countCouponUse(o.coupon, o.off).catch(() => undefined);
   const now = new Date().toISOString();
@@ -138,7 +162,7 @@ export async function completeProductOrder(orderId: string, pay: Pick<RzpPayment
       message: `Bought ${label(o)} for ${inr(o.amount / 100, 0)} on the website. Paid by ${pay.method || "online payment"}.${o.coupon ? ` Coupon ${o.coupon} (${inr(o.off, 0)} off).` : ""} Invoice ${bill.number}.`,
     } }).catch(() => undefined);
   }
-  await emailInvoice(claimed, client, String(bill.number), String(bill.shareToken));
+  await emailOrder(claimed).catch(() => undefined);
   await logActivity({ name: "Razorpay", uid: "", role: "" }, "Invoices", `Sold ${label(o)} on the website (${bill.number})`, client.phone || client.email, req).catch(() => undefined);
   return claimed;
 }
@@ -151,18 +175,18 @@ export async function checkProductOrders() {
   const list = await col.find({ status: { $in: ["created", "paid"] }, createdAt: { $gte: new Date(Date.now() - 3 * 864e5), $lte: new Date(Date.now() - 5 * 60e3) } }).sort({ checkedAt: 1 }).limit(25).toArray();
   let found = 0;
   for (const o of list) {
-    try {
-      const pays = await fetchOrderPayments(o._id);
-      let pay = pays.find((x) => x.status === "captured") ?? pays.find((x) => x.status === "authorized");
-      if (pay?.status === "authorized") pay = await capturePayment(pay.id, pay.amount);
-      if (pay?.status === "captured") {
-        await completeProductOrder(o._id, pay, "webhook");
-        found++;
-      }
-    } catch (e) {
-      console.error(`Checking order ${o._id} failed:`, e);
-    }
+    if (await checkOneOrder(o).catch((e) => { console.error(`Checking order ${o._id} failed:`, e); return false; })) found++;
     await col.updateOne({ _id: o._id }, { $set: { checkedAt: new Date() } });
   }
   return { checked: list.length, found };
+}
+
+// Asks Razorpay whether this order was paid, and finishes it if so.
+export async function checkOneOrder(o: ProductOrder) {
+  const pays = await fetchOrderPayments(o._id);
+  let pay = pays.find((x) => x.status === "captured") ?? pays.find((x) => x.status === "authorized");
+  if (pay?.status === "authorized") pay = await capturePayment(pay.id, pay.amount);
+  if (pay?.status !== "captured") return false;
+  await completeProductOrder(o._id, pay, "webhook");
+  return true;
 }
