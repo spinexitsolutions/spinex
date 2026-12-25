@@ -24,8 +24,6 @@ export type ProductOrder = {
   client: BillClient;
   leadId: string;
   track: LeadTrack;
-  emailedTo: string;
-  detailsAt: Date | null; // buyer added name / GST details after paying
   status: "created" | "paid" | "done"; // paid = money received, invoice being made; done = invoice made and emailed
   paymentId: string;
   method: string;
@@ -51,16 +49,24 @@ const ordersCol = async () => {
 
 const label = (o: Pick<ProductOrder, "product" | "option">) => (o.option ? `${o.product} (${o.option})` : o.product);
 
-const blankClient: BillClient = { name: "", company: "", phone: "", email: "", address: "", state: "", gstin: "" };
-
 // Starts a purchase. The amount always comes from the saved product, never from the browser.
-// The buyer types only what Razorpay asks for; name and GST details are asked after the payment.
-export async function startProductOrder(p: { productId: string; product: string; option: string; amountRupees: number; coupon: string; off: number; nextSteps: string; track: LeadTrack }) {
+// Someone who fills the form but doesn't finish paying is kept as a lead worth calling.
+export async function startProductOrder(p: { productId: string; product: string; option: string; amountRupees: number; coupon: string; off: number; client: BillClient; nextSteps: string; track: LeadTrack }) {
   const amount = Math.round(p.amountRupees * 100);
   const order = await createProductRzpOrder(amount, label(p));
+  const stamp = new Date().toISOString();
+  const leads = await leadsCol();
+  const what = { name: p.client.name, phone: p.client.phone, value: String(Math.round(p.amountRupees)), message: `Filled the Buy now form: ${label(p)}, ${inr(p.amountRupees, 0)}${p.coupon ? ` with coupon ${p.coupon}` : ""}. Not paid yet.`, updatedAt: stamp };
+  const open = await leads.findOne({ source: "checkout", status: "new", email: p.client.email, services: p.product, createdAt: { $gte: new Date(Date.now() - 3 * 864e5).toISOString() } });
+  let leadId = open ? String(open._id) : "";
+  if (open) await leads.updateOne({ _id: open._id }, { $set: what });
+  else {
+    const { insertedId } = await leads.insertOne({ ...what, email: p.client.email, services: p.product, budget: "", plan: "", source: "checkout", status: "new", followUp: "", followUpNote: "", assignedTo: "", assignedName: "", notes: "", track: p.track, createdAt: stamp });
+    leadId = String(insertedId);
+  }
   await (await ordersCol()).insertOne({
-    _id: order.id, productId: p.productId, product: p.product, option: p.option, amount, coupon: p.coupon, off: p.off, client: blankClient, leadId: "", status: "created", track: p.track,
-    paymentId: "", method: "", invoiceId: "", invoiceToken: "", emailedTo: "", detailsAt: null, nextSteps: p.nextSteps, createdAt: new Date(), paidAt: null, checkedAt: null,
+    _id: order.id, productId: p.productId, product: p.product, option: p.option, amount, coupon: p.coupon, off: p.off, client: p.client, leadId, status: "created", track: p.track,
+    paymentId: "", method: "", invoiceId: "", invoiceToken: "", nextSteps: p.nextSteps, createdAt: new Date(), paidAt: null, checkedAt: null,
   });
   return order;
 }
@@ -70,14 +76,13 @@ const realEmail = (v?: string) => (isEmail(v ?? "") && !/@razorpay\.com$/i.test(
 
 async function emailInvoice(o: ProductOrder, client: BillClient, number: string, token: string) {
   if (!client.email) return;
-  const sent = await emailPerson(
+  await emailPerson(
     client.email,
     `Payment received: ${o.product} (${number})`,
     "Thank you, your payment is received",
     [`Hi ${client.name.split(" ")[0] || "there"},`, `We received ${inr(o.amount / 100)} for ${label(o)}.\nPayment ID: ${o.paymentId}\nInvoice: ${number}`, o.nextSteps, "Reply to this email if you need anything."],
     { label: "View your invoice", url: `${SITE_URL}/d/${token}` },
   ).catch(() => false);
-  if (sent) await (await ordersCol()).updateOne({ _id: o._id }, { $set: { emailedTo: client.email } });
 }
 
 export const findProductOrder = async (orderId: string) => (await ordersCol()).findOne({ _id: orderId });
@@ -127,33 +132,15 @@ export async function completeProductOrder(orderId: string, pay: Pick<RzpPayment
   if (!claimed) return (await col.findOne({ _id: orderId })) ?? o;
   if (o.coupon) await countCouponUse(o.coupon, o.off).catch(() => undefined);
   const now = new Date().toISOString();
-  // The buyer also shows in Leads, already marked won.
-  const lead = await (await leadsCol()).insertOne({
-    name: client.name, phone: client.phone, email: client.email, services: o.product, budget: "", source: "checkout", status: "won", plan: "",
-    message: `Bought ${label(o)} for ${inr(o.amount / 100, 0)} on the website. Paid by ${pay.method || "online payment"}.${o.coupon ? ` Coupon ${o.coupon} (${inr(o.off, 0)} off).` : ""} Invoice ${bill.number}.`,
-    value: String(Math.round(o.amount / 100)), followUp: "", followUpNote: "", assignedTo: "", assignedName: "", notes: "", track: o.track ?? {}, createdAt: now, updatedAt: now,
-  }).catch(() => null);
-  if (lead) {
-    await col.updateOne({ _id: orderId }, { $set: { leadId: String(lead.insertedId) } });
-    await bills.updateOne({ _id: bill._id }, { $set: { leadId: String(lead.insertedId) } });
+  if (ObjectId.isValid(o.leadId)) {
+    await (await leadsCol()).updateOne({ _id: new ObjectId(o.leadId) }, { $set: {
+      status: "won", updatedAt: now,
+      message: `Bought ${label(o)} for ${inr(o.amount / 100, 0)} on the website. Paid by ${pay.method || "online payment"}.${o.coupon ? ` Coupon ${o.coupon} (${inr(o.off, 0)} off).` : ""} Invoice ${bill.number}.`,
+    } }).catch(() => undefined);
   }
   await emailInvoice(claimed, client, String(bill.number), String(bill.shareToken));
   await logActivity({ name: "Razorpay", uid: "", role: "" }, "Invoices", `Sold ${label(o)} on the website (${bill.number})`, client.phone || client.email, req).catch(() => undefined);
   return claimed;
-}
-
-// Name, email and GST details typed after paying: put on the invoice and the lead (once).
-export async function addBuyerDetails(orderId: string, paymentId: string, d: { name: string; email: string; company: string; gstin: string; state: string }) {
-  const col = await ordersCol();
-  const o = await col.findOneAndUpdate({ _id: orderId, paymentId, status: "done", detailsAt: null }, { $set: { detailsAt: new Date() } }, { returnDocument: "after" });
-  if (!o || !ObjectId.isValid(o.invoiceId)) return false;
-  const client: BillClient = { ...o.client, ...d };
-  const stamp = new Date().toISOString();
-  const bill = await (await billingCol()).findOneAndUpdate({ _id: new ObjectId(o.invoiceId) }, { $set: { client, updatedAt: stamp } }, { returnDocument: "after" });
-  await col.updateOne({ _id: orderId }, { $set: { client } });
-  if (ObjectId.isValid(o.leadId)) await (await leadsCol()).updateOne({ _id: new ObjectId(o.leadId) }, { $set: { name: d.name, email: d.email, updatedAt: stamp } });
-  if (bill && o.emailedTo !== d.email) await emailInvoice(o, client, String(bill.number), String(bill.shareToken));
-  return true;
 }
 
 // Run by the scheduler: finds payments the browser never reported (tab closed, internet dropped), so no paid order

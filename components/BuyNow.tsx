@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Clock, FileText, Loader2, ShoppingBag, TicketPercent, X } from "lucide-react";
-import Modal from "@/components/admin/Modal";
+import { createPortal } from "react-dom";
+import { Building2, Check, Clock, FileText, Headset, Loader2, Lock, Mail, Phone, ShieldCheck, ShoppingBag, TicketPercent, User, X } from "lucide-react";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
-import { inr } from "@/lib/billing";
+import { inr, validGstin } from "@/lib/billing";
+import { checkPhone, isEmail, PHONE_HELP } from "@/lib/phone";
 import { attributionForLead } from "@/lib/attribution";
 import { loadCheckout, type RazorpayHandlerResponse } from "@/lib/razorpay-checkout";
 import { track } from "@/lib/track";
@@ -85,7 +86,7 @@ export function CouponBox({ productId, options }: { productId: string; options: 
   );
 }
 
-// Any "Buy now" button on the page. One price: Razorpay opens at once. Several plans: pick one first.
+// Any "Buy now" button on the page: opens the purchase window below.
 export function BuyButton({ options, className }: { options: BuyOption[]; className: string }) {
   const [busy, setBusy] = useState(false);
   const coupon = useCoupon();
@@ -103,79 +104,35 @@ export function BuyButton({ options, className }: { options: BuyOption[]; classN
   );
 }
 
-type Step = "" | "plans" | "check" | "done" | "pending" | "error";
+type Step = "" | "form" | "check" | "done" | "pending";
+type Form = { name: string; phone: string; email: string; company: string; gstin: string };
 
-export default function BuyDialog({ productId, product, options, whatsapp }: { productId: string; product: string; options: BuyOption[]; whatsapp: string }) {
+// The purchase window: order summary on the left, buyer's details on the right, then Razorpay.
+export default function BuyDialog({ productId, product, tagline, options, coupons, whatsapp }: { productId: string; product: string; tagline: string; options: BuyOption[]; coupons: boolean; whatsapp: string }) {
+  const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState<Step>("");
+  const [pick, setPick] = useState(0);
+  const [form, setForm] = useState<Form>({ name: "", phone: "", email: "", company: "", gstin: "" });
+  const [gst, setGst] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
+  const [error, setError] = useState("");
+  const [busy, setBusyState] = useState(false);
   const [text, setText] = useState("");
   const [invoice, setInvoice] = useState("");
-  const [paid, setPaid] = useState<RazorpayHandlerResponse | null>(null);
-  const [form, setForm] = useState({ name: "", email: "", company: "", gstin: "" });
-  const [gst, setGst] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [formError, setFormError] = useState("");
-  const starting = useRef(false);
+  const [paymentId, setPaymentId] = useState("");
+  const box = useRef<HTMLDivElement>(null);
   const coupon = useCoupon();
+  const option = options[pick] ?? options[0];
+  const price = coupon?.prices[option.label] ?? option.amount;
 
   const setBusy = (on: boolean) => {
-    starting.current = on;
+    setBusyState(on);
     window.dispatchEvent(new CustomEvent(BUSY, { detail: on }));
   };
 
-  const confirm = useCallback(async (r: RazorpayHandlerResponse, amount: number) => {
-    setBusy(false);
-    setPaid(r);
-    setStep("check");
-    let d: { ok?: boolean; invoice?: string; message?: string } = {};
-    try {
-      const v = await fetch("/api/buy/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature }) });
-      d = await v.json().catch(() => ({}));
-    } catch {
-      // Paid, but our check couldn't run. The scheduler and the webhook pick it up.
-    }
-    if (d.ok) {
-      track("purchase", { transaction_id: r.razorpay_payment_id, value: amount / 100, currency: "INR", product });
-      setInvoice(d.invoice || "");
-      setStep("done");
-    } else {
-      setText(`${d.message || "Your payment went through but we couldn't confirm it yet. Please don't pay again."} Payment ID: ${r.razorpay_payment_id}`);
-      setStep("pending");
-    }
-  }, [product]);
-
-  const pay = useCallback(async (option: BuyOption) => {
-    if (starting.current) return;
-    setBusy(true);
-    try {
-      const [loaded, res] = await Promise.all([
-        loadCheckout(),
-        fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: productId, option: option.label, coupon: applied?.product === productId && applied.prices[option.label] !== undefined ? applied.code : "", track: attributionForLead() }) }),
-      ]);
-      const o = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        if (o.coupon) setCoupon(null); // expired or used up since it was applied
-        throw new Error(o.coupon ? `${o.error} The price is back to normal.` : o.error || "Couldn't start the payment.");
-      }
-      if (!loaded || !window.Razorpay) throw new Error("The payment window couldn't load. Check your internet and try again.");
-      track("begin_checkout", { value: o.amount / 100, currency: "INR", product });
-      const rz = new window.Razorpay({
-        key: o.keyId, order_id: o.orderId, amount: o.amount, currency: o.currency, name: o.name, description: o.description,
-        theme: { color: "#6e59d9" },
-        modal: { ondismiss: () => setBusy(false) },
-        handler: (r: RazorpayHandlerResponse) => void confirm(r, o.amount),
-      });
-      setStep("");
-      rz.open();
-    } catch (e) {
-      setBusy(false);
-      setText(e instanceof Error && e.message !== "Failed to fetch" ? e.message : "Couldn't start the payment. Check your internet and try again.");
-      setStep("error");
-    }
-  }, [productId, product, confirm]);
-
   useEffect(() => {
-    const start = () => (options.length > 1 ? setStep("plans") : void pay(options[0]));
+    setMounted(true);
+    const start = () => { setError(""); setStep("form"); void loadCheckout(); };
     // Product cards link here with #buy.
     const fromHash = () => {
       if (window.location.hash !== "#buy") return;
@@ -189,82 +146,202 @@ export default function BuyDialog({ productId, product, options, whatsapp }: { p
       window.removeEventListener(OPEN, start);
       window.removeEventListener("hashchange", fromHash);
     };
-    // The plans of a page don't change while it is open.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pay]);
+  }, []);
 
+  // Not closable while the payment is being confirmed, so the result isn't lost.
   const close = useCallback(() => setStep((s) => (s === "check" ? s : "")), []);
+  const shown = !!step;
+  useEffect(() => {
+    if (!shown) return;
+    const back = document.activeElement as HTMLElement | null;
+    const old = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector('.razorpay-container[style*="display: block"]')) close();
+      if (e.key !== "Tab" || !box.current) return;
+      const f = Array.from(box.current.querySelectorAll<HTMLElement>("a[href],button:not([disabled]),input:not([disabled])")).filter((x) => x.offsetParent);
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.documentElement.style.overflow = old;
+      back?.focus?.();
+    };
+  }, [shown, close]);
 
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!paid) return;
-    setSaving(true);
-    setFormError("");
+  const confirm = async (r: RazorpayHandlerResponse, amount: number) => {
+    setBusy(false);
+    setPaymentId(r.razorpay_payment_id);
+    setStep("check");
+    let d: { ok?: boolean; invoice?: string; message?: string } = {};
     try {
-      const res = await fetch("/api/buy/details", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...form, ...(gst ? {} : { company: "", gstin: "" }), orderId: paid.razorpay_order_id, paymentId: paid.razorpay_payment_id, signature: paid.razorpay_signature }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error || "Couldn't save. Please try again.");
-      setSaved(true);
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Couldn't save. Please try again.");
+      const v = await fetch("/api/buy/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature }) });
+      d = await v.json().catch(() => ({}));
+    } catch {
+      // Paid, but our check couldn't run. The scheduler and the webhook pick it up.
     }
-    setSaving(false);
+    if (d.ok) {
+      track("purchase", { transaction_id: r.razorpay_payment_id, value: amount / 100, currency: "INR", product });
+      setInvoice(d.invoice || "");
+      setStep("done");
+    } else {
+      setText(d.message || "Your payment went through but we couldn't confirm it yet. Please don't pay again.");
+      setStep("pending");
+    }
   };
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const wa = (msg: string) => (whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(msg)}` : "");
 
-  return (
-    <Modal open={!!step} title={step === "plans" ? `Buy ${product}` : "Payment"} onClose={close}>
-      {step === "plans" && (
-        <div className="grid gap-2.5">
-          {options.map((o) => (
-            <button key={o.label} type="button" onClick={() => void pay(o)} className="flex items-center gap-4 rounded-2xl border border-line px-5 py-4 text-left transition hover:border-lav-500 hover:bg-lav-100/50">
-              <span className="flex-1 font-medium">{o.label}</span>
-              {coupon?.prices[o.label] !== undefined && <s className="text-sm text-muted">{inr(o.amount, 0)}</s>}
-              <span className="font-display text-lg font-semibold">{inr(coupon?.prices[o.label] ?? o.amount, 0)}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {step === "check" && <p className="flex items-center justify-center gap-3 py-14 text-muted" role="status"><Loader2 className="animate-spin" size={20} /> Confirming your payment. Please keep this page open.</p>}
-      {step === "error" && (
-        <div role="alert">
-          <p className="rounded-xl bg-red-50 px-4 py-3 text-red-700">{text}</p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <button type="button" onClick={() => (options.length > 1 ? setStep("plans") : (setStep(""), void pay(options[0])))} className="btn-dark">Try again</button>
-            {whatsapp && <a href={wa(`Hi, I want to buy ${product} but the online payment isn't working for me.`)} target="_blank" rel="noreferrer" className="btn-ghost"><WhatsAppIcon size={17} /> Buy on WhatsApp</a>}
-          </div>
-        </div>
-      )}
-      {(step === "done" || step === "pending") && (
-        <div>
-          <div className="text-center" role="status">
-            {step === "done" ? <CheckCircle2 className="mx-auto text-emerald-600" size={48} /> : <Clock className="mx-auto text-amber-600" size={48} />}
-            <p className="mt-4 font-display text-2xl font-semibold tracking-tight">{step === "done" ? "Payment successful. Thank you!" : "Payment is being confirmed"}</p>
-            {step === "pending" && <p className="mx-auto mt-2 max-w-sm text-muted">{text}</p>}
-          </div>
-          {step === "done" && !saved && (
-            <form onSubmit={save} className="mt-6 grid gap-4 rounded-2xl bg-lav-100/40 p-5">
-              <p className="font-medium">Where should we send your invoice?</p>
-              <label className="block"><span className="mb-1.5 block text-sm font-medium">Your name</span><input className="input" required value={form.name} onChange={set("name")} autoComplete="name" /></label>
-              <label className="block"><span className="mb-1.5 block text-sm font-medium">Email</span><input className="input" required type="email" value={form.email} onChange={set("email")} autoComplete="email" /></label>
-              <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" checked={gst} onChange={(e) => setGst(e.target.checked)} className="h-4 w-4 accent-lav-600" /> Add my company and GSTIN</label>
-              {gst && <label className="block"><span className="mb-1.5 block text-sm font-medium">Company name</span><input className="input" required value={form.company} onChange={set("company")} autoComplete="organization" /></label>}
-              {gst && <label className="block"><span className="mb-1.5 block text-sm font-medium">GSTIN</span><input className="input uppercase" required maxLength={15} value={form.gstin} onChange={set("gstin")} /></label>}
-              {formError && <p className="text-sm text-red-600" role="alert">{formError}</p>}
-              <button disabled={saving} className="btn-dark disabled:opacity-60">{saving && <Loader2 size={16} className="animate-spin" />} Send my invoice</button>
+  const pay = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const errs: typeof errors = {};
+    if (!form.name.trim()) errs.name = "Enter your name.";
+    if (!checkPhone(form.phone).ok) errs.phone = PHONE_HELP;
+    if (!isEmail(form.email)) errs.email = "Enter a correct email address. Your order is sent there.";
+    if (gst && !validGstin(form.gstin)) errs.gstin = "Check the GSTIN. It has 15 letters and numbers.";
+    setErrors(errs);
+    setError("");
+    const first = (["name", "phone", "email", "gstin"] as const).find((k) => errs[k]);
+    if (first) { box.current?.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus(); return; }
+    setBusy(true);
+    try {
+      const code = applied?.product === productId && applied.prices[option.label] !== undefined ? applied.code : "";
+      const [loaded, res] = await Promise.all([
+        loadCheckout(),
+        fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...form, ...(gst ? {} : { company: "", gstin: "" }), product: productId, option: option.label, coupon: code, track: attributionForLead() }) }),
+      ]);
+      const o = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (o.errors) setErrors(o.errors);
+        if (o.coupon) setCoupon(null); // expired or used up since it was applied
+        throw new Error(o.coupon ? `${o.error} The price is back to normal.` : o.error || "Couldn't start the payment.");
+      }
+      if (!loaded || !window.Razorpay) throw new Error("The payment window couldn't load. Check your internet and try again.");
+      track("begin_checkout", { value: o.amount / 100, currency: "INR", product });
+      const rz = new window.Razorpay({
+        key: o.keyId, order_id: o.orderId, amount: o.amount, currency: o.currency, name: o.name, description: o.description, prefill: o.prefill,
+        theme: { color: "#6e59d9" },
+        modal: { ondismiss: () => setBusy(false) },
+        handler: (r: RazorpayHandlerResponse) => void confirm(r, o.amount),
+      });
+      rz.open();
+    } catch (err) {
+      setBusy(false);
+      setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Couldn't start the payment. Check your internet and try again.");
+    }
+  };
+
+  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const v = e.target.value;
+    setForm((f) => ({ ...f, [k]: v }));
+    if (errors[k]) setErrors((x) => ({ ...x, [k]: undefined }));
+  };
+  const wa = (msg: string) => `https://wa.me/${whatsapp}?text=${encodeURIComponent(msg)}`;
+
+  if (!mounted || !step) return null;
+  const closeBtn = <button type="button" onClick={close} aria-label="Close" className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white md:text-muted md:hover:bg-mist md:hover:text-ink"><X size={19} /></button>;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[#0b0912]/70 backdrop-blur-sm motion-safe:animate-[buyFade_.2s_ease-out] sm:items-center sm:p-6" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) close(); }}>
+      <style>{"@keyframes buyFade{from{opacity:0}}@keyframes buyUp{from{opacity:0;transform:translateY(24px)}}"}</style>
+      <div ref={box} role="dialog" aria-modal="true" aria-label={`Buy ${product}`} className={`relative max-h-[94dvh] w-full overflow-y-auto overscroll-contain rounded-t-[28px] bg-white text-ink shadow-[0_50px_120px_-30px_rgba(0,0,0,0.6)] motion-safe:animate-[buyUp_.35s_cubic-bezier(.22,1,.36,1)] sm:rounded-[28px] ${step === "form" ? "sm:max-w-[900px]" : "sm:max-w-[480px]"}`}>
+        {step === "form" ? (
+          <div className="grid md:grid-cols-[0.82fr_1fr]">
+            {closeBtn}
+            {/* Order summary */}
+            <div className="relative flex flex-col overflow-hidden bg-night p-6 text-white sm:p-8">
+              <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-lav-600/45 blur-3xl" />
+              <div className="relative">
+                <span className="flex items-center gap-2 font-display text-[15px] font-semibold"><img src="/brand/icon.svg" alt="" className="h-5 w-5" /> Spinex</span>
+                <h2 className="mt-6 pr-10 font-display text-[26px] font-semibold leading-tight tracking-tight md:mt-9 md:pr-0">{product}</h2>
+                {tagline && <p className="mt-2 line-clamp-2 text-[14.5px] leading-relaxed text-white/60">{tagline}</p>}
+
+                {options.length > 1 && (
+                  <fieldset className="mt-6 grid gap-2">
+                    <legend className="mb-2 text-[13px] font-medium text-white/60">Choose a plan</legend>
+                    {options.map((o, i) => (
+                      <label key={o.label} className={`flex cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-[14.5px] transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lav-300 ${i === pick ? "bg-white/[0.12] shadow-[inset_0_0_0_1.5px_rgb(var(--c-lav-400))]" : "bg-white/[0.04] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] hover:bg-white/[0.08]"}`}>
+                        <input type="radio" name="plan" checked={i === pick} onChange={() => setPick(i)} className="sr-only" />
+                        <span aria-hidden className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full ${i === pick ? "bg-lav-500" : "shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.35)]"}`}>{i === pick && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
+                        <span className="flex-1 font-medium">{o.label}</span>
+                        <span className="font-semibold tabular-nums">{inr(coupon?.prices[o.label] ?? o.amount, 0)}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+
+                <dl className="mt-6 space-y-2.5 border-t border-white/10 pt-5 text-[14.5px]">
+                  <div className="flex justify-between gap-4"><dt className="text-white/60">{option.label}</dt><dd className="tabular-nums">{inr(option.amount, 0)}</dd></div>
+                  {price < option.amount && <div className="flex justify-between gap-4 text-emerald-300"><dt>Coupon {coupon?.code}</dt><dd className="tabular-nums">− {inr(option.amount - price, 0)}</dd></div>}
+                  <div className="flex items-baseline justify-between gap-4 border-t border-white/10 pt-4"><dt className="font-medium">Total <span className="block text-[12px] font-normal text-white/50">Taxes included</span></dt><dd className="font-display text-[32px] font-semibold leading-none tracking-tight tabular-nums">{inr(price, 0)}</dd></div>
+                </dl>
+                {coupons && <CouponBox productId={productId} options={options} />}
+              </div>
+              <ul className="relative mt-8 hidden gap-3 text-[13.5px] text-white/65 md:mt-auto md:grid md:pt-10">
+                <li className="flex items-center gap-2.5"><ShieldCheck size={16} className="text-lav-300" /> Secure payment by Razorpay</li>
+                <li className="flex items-center gap-2.5"><FileText size={16} className="text-lav-300" /> Invoice on your email right away</li>
+                <li className="flex items-center gap-2.5"><Headset size={16} className="text-lav-300" /> Our team helps you get started</li>
+              </ul>
+            </div>
+
+            {/* Buyer's details */}
+            <form onSubmit={pay} noValidate className="flex flex-col p-6 sm:p-8">
+              <h3 className="font-display text-[21px] font-semibold tracking-tight">Your details</h3>
+              <p className="mt-1 text-[14px] text-muted">We send your order and invoice to this email.</p>
+              <div className="mt-6 grid gap-4">
+                <Field icon={<User size={17} />} label="Full name" name="name" value={form.name} onChange={set("name")} error={errors.name} autoComplete="name" autoFocus />
+                <Field icon={<Phone size={17} />} label="Mobile number" name="phone" type="tel" inputMode="tel" value={form.phone} onChange={set("phone")} error={errors.phone} autoComplete="tel" />
+                <Field icon={<Mail size={17} />} label="Email" name="email" type="email" value={form.email} onChange={set("email")} error={errors.email} autoComplete="email" />
+                <label className="flex w-fit cursor-pointer items-center gap-2.5 text-[14px] text-ink/80"><input type="checkbox" checked={gst} onChange={(e) => setGst(e.target.checked)} className="h-[18px] w-[18px] rounded accent-lav-600" /> I need a GST invoice for my company</label>
+                {gst && <Field icon={<Building2 size={17} />} label="Company name" name="company" value={form.company} onChange={set("company")} autoComplete="organization" />}
+                {gst && <Field icon={<FileText size={17} />} label="GSTIN" name="gstin" value={form.gstin} onChange={(e) => { e.target.value = e.target.value.toUpperCase(); set("gstin")(e); }} error={errors.gstin} maxLength={15} />}
+              </div>
+              {error && <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-[14px] text-red-700" role="alert">{error}{whatsapp && <> <a href={wa(`Hi, I want to buy ${product} but the online payment isn't working for me.`)} target="_blank" rel="noreferrer" className="font-semibold underline">Buy on WhatsApp instead</a></>}</p>}
+              <div className="mt-auto pt-7">
+                <button disabled={busy} className="flex h-[54px] w-full items-center justify-center gap-2.5 rounded-full bg-lav-600 text-[16px] font-semibold text-white shadow-[0_18px_34px_-16px_rgb(var(--c-lav-600))] transition hover:bg-lav-700 active:scale-[0.99] disabled:opacity-70">{busy ? <Loader2 size={18} className="animate-spin" /> : <Lock size={16} />} Pay {inr(price, 0)}</button>
+                <p className="mt-3.5 text-center text-[12.5px] leading-relaxed text-muted">UPI, cards, netbanking and wallets. By paying you agree to our <a href="/terms" target="_blank" className="underline hover:text-ink">Terms</a> and <a href="/refund" target="_blank" className="underline hover:text-ink">Refund Policy</a>.</p>
+              </div>
             </form>
-          )}
-          {saved && <p className="mt-3 text-center text-muted">Your invoice is on its way to {form.email}.</p>}
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            {invoice && <a href={invoice} target="_blank" rel="noreferrer" className="btn-ghost"><FileText size={17} /> View invoice</a>}
-            {whatsapp && <a href={wa(`Hi, I just bought ${product} on your website. Payment ID: ${paid?.razorpay_payment_id ?? ""}`)} target="_blank" rel="noreferrer" className="btn-ghost"><WhatsAppIcon size={17} /> Message us</a>}
           </div>
-        </div>
-      )}
-    </Modal>
+        ) : (
+          <div className="p-7 text-center sm:p-10" role="status">
+            {step === "check" ? (
+              <>
+                <Loader2 className="mx-auto animate-spin text-lav-600" size={40} />
+                <p className="mt-5 font-display text-2xl font-semibold tracking-tight">Confirming your payment</p>
+                <p className="mt-2 text-muted">Please keep this page open.</p>
+              </>
+            ) : (
+              <>
+                <span className={`mx-auto grid h-16 w-16 place-items-center rounded-full ${step === "done" ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"}`}>{step === "done" ? <Check size={32} strokeWidth={2.6} /> : <Clock size={30} />}</span>
+                <p className="mt-5 font-display text-[26px] font-semibold leading-tight tracking-tight">{step === "done" ? "Payment successful. Thank you!" : "Payment is being confirmed"}</p>
+                <p className="mt-2 text-muted">{step === "done" ? <>We&apos;ve emailed your invoice for {product} to <b className="font-semibold text-ink">{form.email}</b>.</> : text}</p>
+                <p className="mt-5 rounded-2xl bg-mist px-4 py-3 text-[13px] text-muted">Payment ID <span className="font-mono text-ink">{paymentId}</span></p>
+                <div className="mt-6 grid gap-2.5">
+                  {invoice && <a href={invoice} target="_blank" rel="noreferrer" className="btn-dark justify-center"><FileText size={17} /> View invoice</a>}
+                  {whatsapp && <a href={wa(`Hi, I just bought ${product} on your website. Payment ID: ${paymentId}`)} target="_blank" rel="noreferrer" className="btn-ghost justify-center"><WhatsAppIcon size={17} /> Message us on WhatsApp</a>}
+                  <button type="button" onClick={close} className="py-2 text-sm font-medium text-muted hover:text-ink">Close</button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function Field({ icon, label, error, ...input }: { icon: React.ReactNode; label: string; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-[13.5px] font-medium">{label}</span>
+      <span className={`flex h-[50px] items-center gap-3 rounded-2xl border bg-white px-4 transition focus-within:ring-4 ${error ? "border-red-400 focus-within:ring-red-50" : "border-line focus-within:border-lav-500 focus-within:ring-lav-100"}`}>
+        <span className="text-muted">{icon}</span>
+        <input {...input} aria-invalid={!!error} className="h-full min-w-0 flex-1 bg-transparent text-[15.5px] outline-none" />
+      </span>
+      {error && <span className="mt-1.5 block text-[13px] text-red-600" role="alert">{error}</span>}
+    </label>
   );
 }

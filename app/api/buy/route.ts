@@ -5,19 +5,30 @@ import { cleanTrack } from "@/lib/attribution";
 import { getProfile } from "@/lib/billing-db";
 import { buyNextSteps, buyOptions } from "@/lib/content";
 import { getContent } from "@/lib/content-server";
-import { todayIST } from "@/lib/billing";
+import { stateFromGstin, todayIST, validGstin } from "@/lib/billing";
+import { checkPhone, isEmail, PHONE_HELP } from "@/lib/phone";
 import { applyCoupon } from "@/lib/coupons";
 import { findCoupon } from "@/lib/coupons-db";
 import { hasDb } from "@/lib/db";
 import { startProductOrder } from "@/lib/product-orders";
 import { razorpayKeys } from "@/lib/razorpay";
 
-// "Buy now" on a product page: makes a Razorpay order, so the payment window can open at once.
+// "Buy now" on a product page: checks the buyer's details and makes a Razorpay order.
 export async function POST(req: Request) {
   if (!hasDb()) return NextResponse.json({ error: "Online payment is offline right now." }, { status: 503 });
   if (!(req.headers.get("content-type") || "").includes("application/json")) return NextResponse.json({ error: "Bad request." }, { status: 400 });
   if (await rateLimited(`buy:${clientIp(req)}`, 15, 10 * 60 * 1000)) return NextResponse.json({ error: "Too many tries. Please wait a few minutes." }, { status: 429 });
   const b = await jsonBody(req);
+  const f = (k: string, max: number) => String(b[k] ?? "").trim().slice(0, max);
+  const name = f("name", 120), email = f("email", 160).toLowerCase(), company = f("company", 160), gstin = f("gstin", 20).toUpperCase();
+  const phone = checkPhone(f("phone", 30));
+  const errors: Record<string, string> = {};
+  if (!name) errors.name = "Enter your name.";
+  if (!phone.ok) errors.phone = PHONE_HELP;
+  if (!isEmail(email)) errors.email = "Enter a correct email address. Your order is sent there.";
+  if (gstin && !validGstin(gstin)) errors.gstin = "Check the GSTIN. It has 15 letters and numbers.";
+  if (Object.keys(errors).length) return NextResponse.json({ error: "Please check the marked fields.", errors }, { status: 400 });
+  const client = { name, email, phone: phone.tel, company, gstin, state: stateFromGstin(gstin), address: "" };
   const [content, keys, profile] = await Promise.all([getContent(), razorpayKeys(), getProfile()]);
   const product = content.products.find((p) => p.id === String(b.product ?? ""));
   const option = product && buyOptions(product).find((o) => o.label === String(b.option ?? ""));
@@ -33,10 +44,11 @@ export async function POST(req: Request) {
     code = coupon.code;
   }
   try {
-    const order = await startProductOrder({ productId: product.id, product: product.name, option: option.label, amountRupees: amount, coupon: code, off, nextSteps: buyNextSteps(product), track: cleanTrack(b.track) });
+    const order = await startProductOrder({ productId: product.id, product: product.name, option: option.label, amountRupees: amount, coupon: code, off, client, nextSteps: buyNextSteps(product), track: cleanTrack(b.track) });
     return NextResponse.json({
       keyId: keys.keyId, orderId: order.id, amount: order.amount, currency: order.currency,
       name: profile.legalName, description: [product.name, option.label].filter(Boolean).join(" - ").slice(0, 200),
+      prefill: { name, email, contact: phone.tel },
     });
   } catch (e) {
     console.error("Product order failed:", e);

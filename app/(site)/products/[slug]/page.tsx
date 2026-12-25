@@ -274,7 +274,7 @@ export default async function ProductPage(props: Props) {
         </div>
       </section>
 
-      {plans.length > 0 && <BuyDialog productId={p.id} product={p.name} options={plans} whatsapp={String(content.contact.whatsapp || "").replace(/\D/g, "")} />}
+      {plans.length > 0 && <BuyDialog productId={p.id} product={p.name} tagline={p.tagline} options={plans} coupons={couponBox} whatsapp={String(content.contact.whatsapp || "").replace(/\D/g, "")} />}
     </>
   );
 }
