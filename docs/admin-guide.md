@@ -272,6 +272,7 @@ Enter your **Business name (as on GST)**, **Address**, **GSTIN**, **PAN**, bank 
 > - If an invoice was already sent, mark it **Cancelled** instead of deleting it.
 > - Online (Razorpay) payments are added automatically.
 > - **Buy now** on a product page makes a paid invoice by itself, emails it to the buyer and marks the lead Won. Set prices in **Products list → product → Buy online**.
+> - **Coupons** (Money → Coupons): codes like DIWALI20 that lower the Buy now price. Buyers type the code under the button, or open the product link with `?coupon=DIWALI20`.
 
 ## Expenses and profit
 

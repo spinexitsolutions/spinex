@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Clock, FileText, Loader2, ShoppingBag } from "lucide-react";
+import { CheckCircle2, Clock, FileText, Loader2, ShoppingBag, TicketPercent, X } from "lucide-react";
 import Modal from "@/components/admin/Modal";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { inr } from "@/lib/billing";
@@ -13,9 +13,84 @@ import type { BuyOption } from "@/lib/content";
 const OPEN = "spinex:buy";
 const BUSY = "spinex:buy-busy";
 
-// Any "Buy now" button on the page. One price: Razorpay opens at once. Several plans: pick one first.
-export function BuyButton({ label, className }: { label: string; className: string }) {
+// The coupon applied on this page, shared by the buttons, the coupon box and the payment.
+type Applied = { product: string; code: string; prices: Record<string, number> } | null;
+let applied: Applied = null;
+const COUPON = "spinex:coupon";
+const setCoupon = (c: Applied) => {
+  applied = c;
+  window.dispatchEvent(new Event(COUPON));
+};
+function useCoupon() {
+  const [c, set] = useState<Applied>(null);
+  useEffect(() => {
+    const on = () => set(applied);
+    on();
+    window.addEventListener(COUPON, on);
+    return () => window.removeEventListener(COUPON, on);
+  }, []);
+  return c;
+}
+
+// "Have a coupon?" under the Buy now button. A link with ?coupon=CODE applies it by itself.
+export function CouponBox({ productId, options }: { productId: string; options: BuyOption[] }) {
+  const coupon = useCoupon();
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const apply = useCallback(async (value: string) => {
+    if (!value.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/buy/coupon", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: productId, code: value }) });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) setCoupon({ product: productId, code: d.code, prices: d.prices });
+      else setError(d.error || "Couldn't check the coupon. Please try again.");
+    } catch {
+      setError("Couldn't check the coupon. Please try again.");
+    }
+    setBusy(false);
+  }, [productId]);
+  useEffect(() => {
+    if (applied && applied.product !== productId) setCoupon(null); // came from another product's page
+    const fromLink = new URLSearchParams(window.location.search).get("coupon");
+    if (fromLink && !applied) {
+      setCode(fromLink.toUpperCase());
+      setOpen(true);
+      void apply(fromLink);
+    }
+  }, [productId, apply]);
+
+  if (coupon) {
+    const o = options.find((x) => coupon.prices[x.label] !== undefined);
+    const saved = o ? o.amount - coupon.prices[o.label] : 0;
+    return (
+      <p className="mt-4 inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-full bg-emerald-400/15 py-2 pl-4 pr-2 text-sm text-emerald-200" role="status">
+        <TicketPercent size={16} /> <span><b>{coupon.code}</b> applied{options.length === 1 && o ? <>: you save {inr(saved, 0)} <s className="ml-1 text-white/45">{inr(o.amount, 0)}</s></> : null}</span>
+        <button type="button" onClick={() => { setCoupon(null); setCode(""); setOpen(false); }} aria-label="Remove coupon" className="grid h-7 w-7 place-items-center rounded-full hover:bg-white/10"><X size={14} /></button>
+      </p>
+    );
+  }
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="mt-4 flex items-center gap-2 text-sm font-medium text-lav-200 hover:text-white"><TicketPercent size={16} /> Have a coupon?</button>;
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); void apply(code); }} className="mt-4 max-w-sm">
+      <div className="flex items-center rounded-full border border-white/20 bg-white/[0.06] p-1 pl-4 focus-within:border-lav-300">
+        <input autoFocus value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setError(""); }} placeholder="Coupon code" aria-label="Coupon code" aria-invalid={!!error} autoComplete="off" className="min-w-0 flex-1 bg-transparent text-sm uppercase tracking-wide text-white outline-none placeholder:normal-case placeholder:tracking-normal placeholder:text-white/45" />
+        <button disabled={busy || !code.trim()} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-ink transition hover:bg-lav-100 disabled:opacity-60">{busy && <Loader2 size={14} className="animate-spin" />} Apply</button>
+      </div>
+      {error && <p className="mt-2 pl-4 text-sm text-red-300" role="alert">{error}</p>}
+    </form>
+  );
+}
+
+// Any "Buy now" button on the page. One price: Razorpay opens at once. Several plans: pick one first.
+export function BuyButton({ options, className }: { options: BuyOption[]; className: string }) {
+  const [busy, setBusy] = useState(false);
+  const coupon = useCoupon();
+  const prices = options.map((o) => coupon?.prices[o.label] ?? o.amount);
+  const label = `Buy now · ${options.length > 1 ? "from " : ""}${inr(Math.min(...prices), 0)}`;
   useEffect(() => {
     const on = (e: Event) => setBusy(!!(e as CustomEvent<boolean>).detail);
     window.addEventListener(BUSY, on);
@@ -41,6 +116,7 @@ export default function BuyDialog({ productId, product, options, whatsapp }: { p
   const [saved, setSaved] = useState(false);
   const [formError, setFormError] = useState("");
   const starting = useRef(false);
+  const coupon = useCoupon();
 
   const setBusy = (on: boolean) => {
     starting.current = on;
@@ -74,10 +150,13 @@ export default function BuyDialog({ productId, product, options, whatsapp }: { p
     try {
       const [loaded, res] = await Promise.all([
         loadCheckout(),
-        fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: productId, option: option.label, track: attributionForLead() }) }),
+        fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: productId, option: option.label, coupon: applied?.product === productId && applied.prices[option.label] !== undefined ? applied.code : "", track: attributionForLead() }) }),
       ]);
       const o = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(o.error || "Couldn't start the payment.");
+      if (!res.ok) {
+        if (o.coupon) setCoupon(null); // expired or used up since it was applied
+        throw new Error(o.coupon ? `${o.error} The price is back to normal.` : o.error || "Couldn't start the payment.");
+      }
       if (!loaded || !window.Razorpay) throw new Error("The payment window couldn't load. Check your internet and try again.");
       track("begin_checkout", { value: o.amount / 100, currency: "INR", product });
       const rz = new window.Razorpay({
@@ -144,7 +223,8 @@ export default function BuyDialog({ productId, product, options, whatsapp }: { p
           {options.map((o) => (
             <button key={o.label} type="button" onClick={() => void pay(o)} className="flex items-center gap-4 rounded-2xl border border-line px-5 py-4 text-left transition hover:border-lav-500 hover:bg-lav-100/50">
               <span className="flex-1 font-medium">{o.label}</span>
-              <span className="font-display text-lg font-semibold">{inr(o.amount, 0)}</span>
+              {coupon?.prices[o.label] !== undefined && <s className="text-sm text-muted">{inr(o.amount, 0)}</s>}
+              <span className="font-display text-lg font-semibold">{inr(coupon?.prices[o.label] ?? o.amount, 0)}</span>
             </button>
           ))}
         </div>

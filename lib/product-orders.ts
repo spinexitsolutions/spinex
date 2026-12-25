@@ -6,6 +6,7 @@ import { logActivity } from "./activity";
 import { billingCol, getProfile, newToken, nextNumber, sellerNow } from "./billing-db";
 import { inr, todayIST, type BillClient, type BillDoc } from "./billing";
 import type { LeadTrack } from "./attribution";
+import { countCouponUse } from "./coupons-db";
 import { leadsCol } from "./lead-db";
 import { emailPerson } from "./notify";
 import { isEmail } from "./phone";
@@ -17,7 +18,9 @@ export type ProductOrder = {
   productId: string;
   product: string;
   option: string;
-  amount: number; // paise
+  amount: number; // paise, after the coupon
+  coupon: string;
+  off: number; // rupees taken off by the coupon
   client: BillClient;
   leadId: string;
   track: LeadTrack;
@@ -52,11 +55,11 @@ const blankClient: BillClient = { name: "", company: "", phone: "", email: "", a
 
 // Starts a purchase. The amount always comes from the saved product, never from the browser.
 // The buyer types only what Razorpay asks for; name and GST details are asked after the payment.
-export async function startProductOrder(p: { productId: string; product: string; option: string; amountRupees: number; nextSteps: string; track: LeadTrack }) {
+export async function startProductOrder(p: { productId: string; product: string; option: string; amountRupees: number; coupon: string; off: number; nextSteps: string; track: LeadTrack }) {
   const amount = Math.round(p.amountRupees * 100);
   const order = await createProductRzpOrder(amount, label(p));
   await (await ordersCol()).insertOne({
-    _id: order.id, productId: p.productId, product: p.product, option: p.option, amount, client: blankClient, leadId: "", status: "created", track: p.track,
+    _id: order.id, productId: p.productId, product: p.product, option: p.option, amount, coupon: p.coupon, off: p.off, client: blankClient, leadId: "", status: "created", track: p.track,
     paymentId: "", method: "", invoiceId: "", invoiceToken: "", emailedTo: "", detailsAt: null, nextSteps: p.nextSteps, createdAt: new Date(), paidAt: null, checkedAt: null,
   });
   return order;
@@ -100,10 +103,11 @@ export async function completeProductOrder(orderId: string, pay: Pick<RzpPayment
     const paid = o.amount / 100;
     // The price on the website includes GST, so the invoice shows the price before tax and the GST inside it.
     const gst = seller.gstin ? profile.defaultGst : 0;
+    const exGst = (n: number) => Math.round((n / (1 + gst / 100)) * 100) / 100;
     const doc: Omit<BillDoc, "id"> & { productOrderId: string } = {
       type: "invoice", number: await nextNumber("invoice", date, profile), date, dueDate: date, status: "unpaid", client,
-      items: [{ id: "p1", description: label(o), sac: profile.defaultSac, qty: 1, rate: Math.round((paid / (1 + gst / 100)) * 100) / 100, gst }],
-      discount: 0, notes: "Paid online on our website.", terms: "", paid: 0, leadId: o.leadId, fromQuote: "", fromQuoteNumber: "", invoiceId: "",
+      items: [{ id: "p1", description: label(o), sac: profile.defaultSac, qty: 1, rate: exGst(paid + (o.off || 0)), gst }],
+      discount: o.off ? Math.round((exGst(paid + o.off) - exGst(paid)) * 100) / 100 : 0, notes: `Paid online on our website.${o.coupon ? ` Coupon ${o.coupon} applied.` : ""}`, terms: "", paid: 0, leadId: o.leadId, fromQuote: "", fromQuoteNumber: "", invoiceId: "",
       shareToken: newToken(), signers: null, createdBy: "Website (Buy now)", createdAt: stamp, updatedAt: stamp, seller, productOrderId: orderId,
       noReminders: true,
     };
@@ -121,11 +125,12 @@ export async function completeProductOrder(orderId: string, pay: Pick<RzpPayment
   // Only the first caller sends the email and closes the order.
   const claimed = await col.findOneAndUpdate({ _id: orderId, status: "paid" }, { $set: { status: "done", client, invoiceId: billId, invoiceToken: String(bill.shareToken) } }, { returnDocument: "after" });
   if (!claimed) return (await col.findOne({ _id: orderId })) ?? o;
+  if (o.coupon) await countCouponUse(o.coupon, o.off).catch(() => undefined);
   const now = new Date().toISOString();
   // The buyer also shows in Leads, already marked won.
   const lead = await (await leadsCol()).insertOne({
     name: client.name, phone: client.phone, email: client.email, services: o.product, budget: "", source: "checkout", status: "won", plan: "",
-    message: `Bought ${label(o)} for ${inr(o.amount / 100, 0)} on the website. Paid by ${pay.method || "online payment"}. Invoice ${bill.number}.`,
+    message: `Bought ${label(o)} for ${inr(o.amount / 100, 0)} on the website. Paid by ${pay.method || "online payment"}.${o.coupon ? ` Coupon ${o.coupon} (${inr(o.off, 0)} off).` : ""} Invoice ${bill.number}.`,
     value: String(Math.round(o.amount / 100)), followUp: "", followUpNote: "", assignedTo: "", assignedName: "", notes: "", track: o.track ?? {}, createdAt: now, updatedAt: now,
   }).catch(() => null);
   if (lead) {

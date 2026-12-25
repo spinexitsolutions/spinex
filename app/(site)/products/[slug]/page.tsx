@@ -8,9 +8,9 @@ import { buyLinkOut, buyOptions, productBuyLink, productSlug, type Product } fro
 import { renderMarkdown } from "@/lib/posts";
 import { SITE_URL } from "@/lib/site";
 import ContactForm from "@/components/ContactForm";
-import BuyDialog, { BuyButton } from "@/components/BuyNow";
+import BuyDialog, { BuyButton, CouponBox } from "@/components/BuyNow";
 import { razorpayKeys } from "@/lib/razorpay";
-import { inr } from "@/lib/billing";
+import { hasCoupon } from "@/lib/coupons-db";
 import DemoLogin from "@/components/DemoLogin";
 import PostCard from "@/components/blog/PostCard";
 import { getPublishedPosts } from "@/lib/post-db";
@@ -64,7 +64,7 @@ export default async function ProductPage(props: Props) {
   const plans = !plansUrl && (await razorpayKeys().then((k) => k.enabled, () => false)) ? buyOptions(p) : [];
   const buyLink = plansUrl || plans.length ? "" : productBuyLink(p, content.contact.whatsapp);
   const canBuy = !!(plansUrl || plans.length || buyLink);
-  const buyLabel = plans.length > 1 ? `Buy now · from ${inr(Math.min(...plans.map((x) => x.amount)), 0)}` : plans.length ? `Buy now · ${inr(plans[0].amount, 0)}` : "";
+  const couponBox = plans.length > 0 && (await hasCoupon(p.id).catch(() => false));
   const shots = p.gallery.filter(Boolean);
   const others = content.products.filter((x) => x.id !== p.id);
   const wa = `https://wa.me/${content.contact.whatsapp}?text=${encodeURIComponent(`Hi Spinex, I want a demo of ${p.name}.`)}`;
@@ -136,11 +136,12 @@ export default async function ProductPage(props: Props) {
             {p.description && <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/70">{p.description}</p>}
             <div className="mt-8 flex flex-wrap gap-3">
               {plansUrl && <a href={plansUrl} target="_blank" rel="noreferrer" className="btn-light" data-buy-now="plans"><ShoppingBag size={17} /> Buy now</a>}
-              {plans.length > 0 && <BuyButton label={buyLabel} className="btn-light" />}
+              {plans.length > 0 && <BuyButton options={plans} className="btn-light" />}
               {buyLink && <a href={buyLink} target="_blank" rel="noreferrer" className="btn-light" data-buy-now><WhatsAppIcon size={17} /> Buy now{p.price ? ` · ${p.price}` : ""}</a>}
               <a href="#demo" className={canBuy ? "btn-ghost-dark" : "btn-light"}>Book a free demo <ArrowUpRight size={17} /></a>
               {p.demoUrl && <a href={p.demoUrl} target="_blank" rel="noreferrer" className="btn-ghost-dark">Try live demo <ExternalLink size={16} /></a>}
             </div>
+            {couponBox && <CouponBox productId={p.id} options={plans} />}
             {plans.length > 0 && <p className="mt-4 text-[13px] text-white/55">UPI, cards and netbanking, secured by Razorpay. By paying you agree to our <Link href="/terms" className="underline hover:text-white">Terms</Link> and <Link href="/refund" className="underline hover:text-white">Refund Policy</Link>.</p>}
             <DemoLogin user={p.demoUser} pass={p.demoPass} note={p.demoNote} />
             <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4 text-sm">
@@ -178,7 +179,7 @@ export default async function ProductPage(props: Props) {
             <div className="rounded-[24px] bg-night p-6 text-white">
               <p className="font-display text-xl font-semibold">See {p.name} in action</p>
               <p className="mt-2 text-sm text-white/65">A free walkthrough on call or WhatsApp, set up for your business.</p>
-              {plans.length > 0 && <BuyButton label={buyLabel} className="btn-light mt-5 w-full py-3 text-sm" />}
+              {plans.length > 0 && <BuyButton options={plans} className="btn-light mt-5 w-full py-3 text-sm" />}
               {plansUrl && <a href={plansUrl} target="_blank" rel="noreferrer" className="btn-light mt-5 w-full py-3 text-sm"><ShoppingBag size={15} /> Buy now</a>}
               <a href="#demo" className={plans.length || plansUrl ? "btn-ghost-dark mt-3 w-full py-3 text-sm" : "btn-light mt-5 w-full py-3 text-sm"}>Book a demo <ArrowUpRight size={15} /></a>
               <a href={wa} target="_blank" rel="noreferrer" className="mt-3 block text-center text-sm text-white/70 hover:text-white">or ask on WhatsApp</a>
