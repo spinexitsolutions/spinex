@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, Clock, FileText, Loader2, Lock, ShoppingBag } from "lucide-react";
 import Modal from "@/components/admin/Modal";
 import HumanCheck from "@/components/HumanCheck";
+import { useContent } from "@/components/ContentProvider";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { INDIAN_STATES, inr } from "@/lib/billing";
 import { attributionForLead } from "@/lib/attribution";
@@ -35,7 +36,8 @@ export default function BuyDialog({ productId, product, options, whatsapp }: { p
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [done, setDone] = useState<{ ok: boolean; text: string; invoice?: string } | null>(null);
-  const [cfToken, setCfToken] = useState("");
+  const { turnstileKey } = useContent();
+  const cfToken = useRef("");
   const [hcKey, setHcKey] = useState(0);
   const startedAt = useRef(0);
   const option = options[pick] ?? options[0];
@@ -99,13 +101,15 @@ export default function BuyDialog({ productId, product, options, whatsapp }: { p
     setError("");
     try {
       if (!(await loadCheckout()) || !window.Razorpay) throw new Error("The payment window couldn't load. Check your internet and try again.");
+      // The spam check runs quietly in the background. Give it a few seconds if the buyer was faster.
+      for (let i = 0; turnstileKey && !cfToken.current && i < 32; i++) await new Promise((r) => setTimeout(r, 250));
       const res = await fetch("/api/buy", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...form, ...(gst ? {} : { company: "", gstin: "" }), product: productId, option: option.label, website, cfToken, elapsed: Date.now() - startedAt.current, track: attributionForLead() }),
+        body: JSON.stringify({ ...form, ...(gst ? {} : { company: "", gstin: "" }), product: productId, option: option.label, website, cfToken: cfToken.current, elapsed: Date.now() - startedAt.current, track: attributionForLead() }),
       });
       const o = await res.json().catch(() => ({}));
-      setCfToken("");
+      cfToken.current = "";
       setHcKey((k) => k + 1);
       if (!res.ok) {
         if (o.errors) setErrors(o.errors);
@@ -169,8 +173,8 @@ export default function BuyDialog({ productId, product, options, whatsapp }: { p
             {gst && <F label="GSTIN" error={errors.gstin}><input className="input uppercase" value={form.gstin} onChange={set("gstin")} maxLength={15} aria-invalid={!!errors.gstin} /></F>}
           </div>
           <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-          <HumanCheck key={hcKey} onToken={setCfToken} />
-          {error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>}
+          <HumanCheck key={hcKey} onToken={(t) => { cfToken.current = t; }} />
+          {error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}{whatsapp && <> <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hi, I want to buy ${product} but the online payment isn't working for me.`)}`} target="_blank" rel="noreferrer" className="font-semibold underline">Buy on WhatsApp instead</a></>}</p>}
           <button disabled={!!busy} className="btn-dark mt-5 w-full py-3.5 disabled:opacity-60">{busy ? <Loader2 size={17} className="animate-spin" /> : <Lock size={16} />} Pay {inr(option.amount, 0)}</button>
           <p className="mt-3 text-center text-xs leading-relaxed text-muted">UPI, cards, netbanking and wallets, secured by Razorpay. By paying you agree to our <Link href="/terms" target="_blank" className="underline">Terms</Link> and <Link href="/refund" target="_blank" className="underline">Refund Policy</Link>.</p>
         </form>
