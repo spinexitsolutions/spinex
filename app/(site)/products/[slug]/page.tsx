@@ -141,6 +141,7 @@ export default async function ProductPage(props: Props) {
               <a href="#demo" className={canBuy ? "btn-ghost-dark" : "btn-light"}>Book a free demo <ArrowUpRight size={17} /></a>
               {p.demoUrl && <a href={p.demoUrl} target="_blank" rel="noreferrer" className="btn-ghost-dark">Try live demo <ExternalLink size={16} /></a>}
             </div>
+            {plans.length > 0 && <p className="mt-4 text-[13px] text-white/55">UPI, cards and netbanking, secured by Razorpay. By paying you agree to our <Link href="/terms" className="underline hover:text-white">Terms</Link> and <Link href="/refund" className="underline hover:text-white">Refund Policy</Link>.</p>}
             <DemoLogin user={p.demoUser} pass={p.demoPass} note={p.demoNote} />
             <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4 text-sm">
               <div><dt className="text-white/50">Price</dt><dd className="mt-1 font-semibold">{p.price || "Price on request"}</dd></div>
