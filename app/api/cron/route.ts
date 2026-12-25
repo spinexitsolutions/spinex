@@ -65,6 +65,8 @@ export async function GET(req: Request) {
   done.demos = await import("@/lib/demos-db").then((m) => m.cleanupDemos(true)).catch((e) => ({ error: String(e) }));
   // Call reminders are checked on every run (the scheduler should run every hour).
   done.calls = await runBookingReminders().catch((e) => ({ error: String(e) }));
+  // Paid "Buy now" orders the browser never reported.
+  done.orders = await import("@/lib/product-orders").then((m) => m.checkProductOrders()).catch((e) => ({ error: String(e) }));
   done.reviews = await runReviewRequests().catch((e) => ({ error: String(e) }));
   done.feedback = await runFeedbackRequests().catch((e) => ({ error: String(e) }));
   done.followups = await runLeadFollowups().catch((e) => ({ error: String(e) }));

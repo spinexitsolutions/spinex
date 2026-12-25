@@ -2,22 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, CreditCard, Loader2 } from "lucide-react";
-
-type RazorpayHandlerResponse = { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string };
-type RazorpayInstance = { open: () => void; on: (event: string, cb: (r: { error?: { description?: string } }) => void) => void };
-declare global {
-  interface Window { Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance }
-}
-
-const loadCheckout = () =>
-  new Promise<boolean>((resolve) => {
-    if (window.Razorpay) return resolve(true);
-    const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
-    s.onload = () => resolve(true);
-    s.onerror = () => resolve(false);
-    document.body.appendChild(s);
-  });
+import { loadCheckout, type RazorpayHandlerResponse } from "@/lib/razorpay-checkout";
 
 // "Pay now" on the client's invoice link (UPI, cards, netbanking and wallets through Razorpay).
 export default function PayOnline({ token, due }: { token: string; due: string }) {

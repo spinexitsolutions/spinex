@@ -370,7 +370,10 @@ export type Product = {
   demoUser?: string; // demo account login ID, shown on the product page (demo accounts only: it is public)
   demoPass?: string; // demo account password, shown on the product page
   demoNote?: string; // short line under the demo login, e.g. "Demo data resets every night"
-  buy?: string; // "whatsapp" shows a "Buy now" button that opens WhatsApp with a ready message
+  buy?: string; // Buy now button: "" or "whatsapp" = online payment when there is a price ("whatsapp" opens WhatsApp when there isn't), "none" = no button
+  buyPlans?: string[]; // what can be bought online, one per line: "Lifetime licence | 9999". Empty = the price, when it is a single one-time amount
+  buyUrl?: string; // the product sells its own plans: Buy now opens this link instead
+  buyNote?: string; // what happens after paying (in the buyer's email)
   home?: string; // home page "Our products": "featured" = big card, "" = small card, "hide" = not shown
   homePoints?: string[]; // short points for the home page cards (falls back to the first features)
   section?: string; // Products page part: "main" = Our products (top), "crm" = CRM and management software (below), "" = automatic
@@ -405,6 +408,25 @@ const CRM_SLUGS = new Set([
   "real-estate-crm", "coaching-management-software", "retail-pos-billing-software", "hr-payroll-software", "society-management-app", "fleet-management-software",
 ]);
 export const isCrmProduct = (p: Product) => (p.section ? p.section === "crm" : CRM_SLUGS.has(productSlug(p)));
+
+// What a visitor can pay for on the product page. A monthly or "from" price is never charged by itself: add it under "Buy online".
+export type BuyOption = { label: string; amount: number };
+export function buyOptions(p: Pick<Product, "price" | "buy" | "buyPlans" | "buyUrl" | "name">): BuyOption[] {
+  if (p.buy === "none" || p.buyUrl?.trim()) return [];
+  const money = (t: string) => Number(t.replace(/[₹,\s]|rs\.?/gi, ""));
+  const ok = (n: number) => Number.isFinite(n) && n >= 1 && n <= 500000;
+  const plans = (p.buyPlans ?? []).map((line) => {
+    const i = line.lastIndexOf("|");
+    return i < 0 ? { label: p.name, amount: money(line) } : { label: line.slice(0, i).trim() || p.name, amount: money(line.slice(i + 1)) };
+  }).filter((o) => ok(o.amount));
+  if (plans.length) return plans.filter((o, i) => plans.findIndex((x) => x.label === o.label) === i).slice(0, 8);
+  const m = (p.price || "").trim().match(/^(?:₹|rs\.?)\s*([\d,]+(?:\.\d+)?)\s*(?:\/-)?\s*(one[\s-]?time|lifetime|once)?$/i);
+  return m && ok(money(m[1])) ? [{ label: m[2] ? "One-time payment" : p.name, amount: money(m[1]) }] : [];
+}
+export const buyNextSteps = (p: Pick<Product, "name" | "buyNote">) => p.buyNote?.trim() || `Our team will contact you within one working day to set up ${p.name} for you.`;
+// Our own SaaS products sell their plans inside the product, which switches the plan on by itself.
+const BUY_URLS: Record<string, string> = { "meesho-shipping-checker": "https://seller.spinexitsolutions.com/pricing", agencyvault: "https://agencyvault.tech/#pricing" };
+export const buyLinkOut = (p: Product) => (p.buy === "none" || p.buyPlans?.length ? p.buyUrl?.trim() || "" : p.buyUrl?.trim() || BUY_URLS[productSlug(p)] || "");
 
 // "Buy now" link: opens WhatsApp with a ready message (Admin → Products → Buy now button).
 export function productBuyLink(p: Pick<Product, "name" | "price" | "buy">, whatsapp: string) {

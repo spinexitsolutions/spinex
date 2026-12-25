@@ -36,7 +36,7 @@ export const KEY_GROUPS: KeyGroup[] = [
   {
     id: "razorpay",
     title: "Online payments (Razorpay)",
-    note: "Adds a “Pay now” button (UPI, cards, netbanking, wallets) on invoice links. Paid invoices are marked paid on their own. In Razorpay → Account & Settings → API keys, generate keys (test keys start with rzp_test_). Then in Webhooks add the URL https://YOUR-DOMAIN/api/razorpay/webhook with the event payment.captured, choose a webhook secret and paste it here too.",
+    note: "Adds “Buy now” on products with a price and “Pay now” on invoice links (UPI, cards, netbanking, wallets). Paid invoices are marked paid on their own. In Razorpay → Account & Settings → API keys, generate keys (test keys start with rzp_test_). Then in Webhooks add the URL https://YOUR-DOMAIN/api/razorpay/webhook with the event payment.captured, choose a webhook secret and paste it here too.",
     keys: [
       { name: "RAZORPAY_KEY_ID", label: "Key ID", placeholder: "rzp_live_… or rzp_test_…" },
       { name: "RAZORPAY_KEY_SECRET", label: "Key secret", secret: true },

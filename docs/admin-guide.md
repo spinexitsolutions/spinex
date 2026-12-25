@@ -271,6 +271,7 @@ Enter your **Business name (as on GST)**, **Address**, **GSTIN**, **PAN**, bank 
 > - An accepted quotation is locked. Make a new one to change it.
 > - If an invoice was already sent, mark it **Cancelled** instead of deleting it.
 > - Online (Razorpay) payments are added automatically.
+> - **Buy now** on a product page makes a paid invoice by itself, emails it to the buyer and marks the lead Won. Set prices in **Products list → product → Buy online**.
 
 ## Expenses and profit
 

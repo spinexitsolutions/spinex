@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowUpRight, Check, ChevronRight, ExternalLink, Play, Plus, Users } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, ExternalLink, Play, Plus, ShoppingBag, Users } from "lucide-react";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { getContent } from "@/lib/content-server";
-import { productBuyLink, productSlug, type Product } from "@/lib/content";
+import { buyLinkOut, buyOptions, productBuyLink, productSlug, type Product } from "@/lib/content";
 import { renderMarkdown } from "@/lib/posts";
 import { SITE_URL } from "@/lib/site";
 import ContactForm from "@/components/ContactForm";
+import BuyDialog, { BuyButton } from "@/components/BuyNow";
+import { razorpayKeys } from "@/lib/razorpay";
+import { inr } from "@/lib/billing";
 import DemoLogin from "@/components/DemoLogin";
 import PostCard from "@/components/blog/PostCard";
 import { getPublishedPosts } from "@/lib/post-db";
@@ -56,8 +59,12 @@ export default async function ProductPage(props: Props) {
   const { html } = renderMarkdown(p.body || p.description || "");
   const faqs = parseFaqs(p.faqs || "");
   const video = p.videoUrl ? youtubeEmbed(p.videoUrl) : "";
-  // "Buy now" opens WhatsApp with a ready message (Admin → Products → Buy now button).
-  const buyLink = productBuyLink(p, content.contact.whatsapp);
+  // Buy now: the product's own plans page, else online payment (Razorpay), else a ready WhatsApp message (Admin → Products → Buy online).
+  const plansUrl = buyLinkOut(p);
+  const plans = !plansUrl && (await razorpayKeys().then((k) => k.enabled, () => false)) ? buyOptions(p) : [];
+  const buyLink = plansUrl || plans.length ? "" : productBuyLink(p, content.contact.whatsapp);
+  const canBuy = !!(plansUrl || plans.length || buyLink);
+  const buyLabel = plans.length > 1 ? `Buy now · from ${inr(Math.min(...plans.map((x) => x.amount)), 0)}` : plans.length ? `Buy now · ${inr(plans[0].amount, 0)}` : "";
   const shots = p.gallery.filter(Boolean);
   const others = content.products.filter((x) => x.id !== p.id);
   const wa = `https://wa.me/${content.contact.whatsapp}?text=${encodeURIComponent(`Hi Spinex, I want a demo of ${p.name}.`)}`;
@@ -128,8 +135,10 @@ export default async function ProductPage(props: Props) {
             {p.tagline && <p className="mt-4 font-display text-xl text-lav-200 sm:text-2xl">{p.tagline}</p>}
             {p.description && <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/70">{p.description}</p>}
             <div className="mt-8 flex flex-wrap gap-3">
+              {plansUrl && <a href={plansUrl} target="_blank" rel="noreferrer" className="btn-light" data-buy-now="plans"><ShoppingBag size={17} /> Buy now</a>}
+              {plans.length > 0 && <BuyButton label={buyLabel} className="btn-light" />}
               {buyLink && <a href={buyLink} target="_blank" rel="noreferrer" className="btn-light" data-buy-now><WhatsAppIcon size={17} /> Buy now{p.price ? ` · ${p.price}` : ""}</a>}
-              <a href="#demo" className={buyLink ? "btn-ghost-dark" : "btn-light"}>Book a free demo <ArrowUpRight size={17} /></a>
+              <a href="#demo" className={canBuy ? "btn-ghost-dark" : "btn-light"}>Book a free demo <ArrowUpRight size={17} /></a>
               {p.demoUrl && <a href={p.demoUrl} target="_blank" rel="noreferrer" className="btn-ghost-dark">Try live demo <ExternalLink size={16} /></a>}
             </div>
             <DemoLogin user={p.demoUser} pass={p.demoPass} note={p.demoNote} />
@@ -168,7 +177,9 @@ export default async function ProductPage(props: Props) {
             <div className="rounded-[24px] bg-night p-6 text-white">
               <p className="font-display text-xl font-semibold">See {p.name} in action</p>
               <p className="mt-2 text-sm text-white/65">A free walkthrough on call or WhatsApp, set up for your business.</p>
-              <a href="#demo" className="btn-light mt-5 w-full py-3 text-sm">Book a demo <ArrowUpRight size={15} /></a>
+              {plans.length > 0 && <BuyButton label={buyLabel} className="btn-light mt-5 w-full py-3 text-sm" />}
+              {plansUrl && <a href={plansUrl} target="_blank" rel="noreferrer" className="btn-light mt-5 w-full py-3 text-sm"><ShoppingBag size={15} /> Buy now</a>}
+              <a href="#demo" className={plans.length || plansUrl ? "btn-ghost-dark mt-3 w-full py-3 text-sm" : "btn-light mt-5 w-full py-3 text-sm"}>Book a demo <ArrowUpRight size={15} /></a>
               <a href={wa} target="_blank" rel="noreferrer" className="mt-3 block text-center text-sm text-white/70 hover:text-white">or ask on WhatsApp</a>
             </div>
           </aside>
@@ -260,6 +271,8 @@ export default async function ProductPage(props: Props) {
           <ContactForm defaultService={p.name} source="product" />
         </div>
       </section>
+
+      {plans.length > 0 && <BuyDialog productId={p.id} product={p.name} options={plans} whatsapp={String(content.contact.whatsapp || "").replace(/\D/g, "")} />}
     </>
   );
 }

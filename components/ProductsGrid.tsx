@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ArrowUpRight, Check, MonitorPlay, PlayCircle } from "lucide-react";
-import { productSlug, type Product } from "@/lib/content";
+import { ArrowUpRight, Check, MonitorPlay, PlayCircle, ShoppingBag } from "lucide-react";
+import { buyLinkOut, buyOptions, productSlug, type Product } from "@/lib/content";
 import { sized } from "@/lib/img";
 
 const TONES: Record<string, string> = {
@@ -96,6 +96,8 @@ function Info({ p, whatsapp, big, small }: { p: Product; whatsapp: string; big?:
   const [main, ...more] = (p.price || "Price on request").split(/,\s+(?=[A-Za-z])/);
   // The product's own live demo link, or else its YouTube video (both set in Admin → Products).
   const demo = p.demoUrl?.trim() ? { href: p.demoUrl.trim(), label: "Live demo", Icon: MonitorPlay } : p.videoUrl?.trim() ? { href: p.videoUrl.trim(), label: "Watch video", Icon: PlayCircle } : null;
+  const plansUrl = buyLinkOut(p);
+  const buy = plansUrl || (buyOptions(p).length ? `${href}#buy` : "");
   return (
     <div className={`flex flex-1 flex-col ${big ? "p-7 sm:p-10" : small ? "p-5 sm:p-6" : "p-7 sm:p-8"}`}>
       {(p.category || p.audience) && <p className={`${small ? "text-[11px]" : "text-[12.5px]"} font-bold uppercase tracking-[0.12em] text-lav-700`}>{p.category || p.audience}</p>}
@@ -122,6 +124,11 @@ function Info({ p, whatsapp, big, small }: { p: Product; whatsapp: string; big?:
           {demo && (
             <a href={demo.href} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-2 rounded-full border border-line font-semibold transition hover:border-ink ${small ? "min-h-10 px-3.5 text-[13px]" : "min-h-11 px-4 text-sm"}`}>
               <demo.Icon size={16} /> {demo.label}
+            </a>
+          )}
+          {buy && (
+            <a href={buy} {...(plansUrl ? { target: "_blank", rel: "noreferrer" } : {})} className={`inline-flex items-center gap-1.5 rounded-full bg-lav-600 font-semibold text-white transition hover:bg-lav-700 ${small ? "min-h-10 px-3.5 text-[13px]" : "min-h-11 px-4 text-sm"}`}>
+              <ShoppingBag size={15} /> Buy now
             </a>
           )}
           <Link href={href} className={`inline-flex items-center gap-1.5 rounded-full bg-ink font-semibold text-white transition hover:bg-lav-700 ${small ? "min-h-10 px-3.5 text-[13px]" : "min-h-11 px-4 text-sm"}`}>

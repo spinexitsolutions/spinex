@@ -62,6 +62,11 @@ export async function createOrderForBill(billId: string, number: string, amountR
   return order;
 }
 
+// Order for "Buy now" on a product page (see lib/product-orders.ts).
+export const createProductRzpOrder = (amount: number, product: string) =>
+  rzp<RzpOrder>("/orders", { method: "POST", body: JSON.stringify({ amount, currency: "INR", receipt: `web-${Date.now()}`, notes: { product: product.slice(0, 200) } }) });
+export const fetchOrderPayments = async (orderId: string) => (await rzp<{ items?: RzpPayment[] }>(`/orders/${encodeURIComponent(orderId)}/payments`)).items ?? [];
+
 export async function orderBill(orderId: string) {
   return (await (await ordersCol()).findOne({ _id: orderId }))?.billId ?? "";
 }
@@ -86,7 +91,7 @@ export const fetchPayment = (id: string) => rzp<RzpPayment>(`/payments/${encodeU
 export const capturePayment = (id: string, amount: number) => rzp<RzpPayment>(`/payments/${encodeURIComponent(id)}/capture`, { method: "POST", body: JSON.stringify({ amount, currency: "INR" }) });
 
 // Adds a captured payment to its invoice once (safe to call again for the same payment: from the browser and the webhook).
-export async function recordPayment(p: { billId: string; orderId: string; paymentId: string; amountPaise: number; method: string; source: "checkout" | "webhook"; req?: Request }) {
+export async function recordPayment(p: { billId: string; orderId: string; paymentId: string; amountPaise: number; method: string; source: "checkout" | "webhook"; req?: Request; what?: string }) {
   const _id = ObjectId.isValid(p.billId) ? new ObjectId(p.billId) : null;
   if (!_id || !p.paymentId || p.amountPaise <= 0) return { recorded: false };
   const amount = Math.round(p.amountPaise) / 100;
@@ -117,8 +122,8 @@ export async function recordPayment(p: { billId: string; orderId: string; paymen
   const over = Math.round((doc.paid - t.total) * 100) / 100;
   const content = await getContent().catch(() => null);
   await Promise.all([
-    notifyAdmin(`Payment received: ${inr(amount, 0)} for ${doc.number} (${who})`, [["Invoice", doc.number], ["Client", who], ["Amount", inr(amount)], ["Method", p.method || "online"], ["Razorpay payment", p.paymentId], ["Still due", inr(left)], ...(over > 0.5 ? [["Paid extra", `${inr(over)}: the client paid more than the invoice. Refund it from Razorpay or adjust it in the next bill.`] as [string, string]] : [])], adminUrl).catch(() => undefined),
-    content?.leadReplies?.whatsappAlert ? sendWhatsAppAlert(`💰 Payment received\n${who} paid ${inr(amount, 0)} for ${doc.number} by ${p.method || "online payment"}.${left > 0 ? `\nStill due: ${inr(left, 0)}` : "\nFully paid."}${over > 0.5 ? `\n⚠️ Paid ${inr(over, 0)} more than the invoice.` : ""}\n${adminUrl}`).catch(() => undefined) : Promise.resolve(),
+    notifyAdmin(`Payment received: ${inr(amount, 0)} for ${doc.number} (${who})`, [...(p.what ? [["Bought", p.what] as [string, string]] : []), ["Invoice", doc.number], ["Client", who], ["Phone", doc.client.phone], ["Email", doc.client.email], ["Amount", inr(amount)], ["Method", p.method || "online"], ["Razorpay payment", p.paymentId], ["Still due", inr(left)], ...(over > 0.5 ? [["Paid extra", `${inr(over)}: the client paid more than the invoice. Refund it from Razorpay or adjust it in the next bill.`] as [string, string]] : [])], adminUrl).catch(() => undefined),
+    content?.leadReplies?.whatsappAlert ? sendWhatsAppAlert(`💰 Payment received\n${who} paid ${inr(amount, 0)} for ${p.what ? `${p.what}, ` : ""}${doc.number} by ${p.method || "online payment"}.${left > 0 ? `\nStill due: ${inr(left, 0)}` : "\nFully paid."}${over > 0.5 ? `\n⚠️ Paid ${inr(over, 0)} more than the invoice.` : ""}\n${adminUrl}`).catch(() => undefined) : Promise.resolve(),
   ]);
   await logActivity({ name: "Razorpay", uid: "", role: "" }, "Invoices", `Online payment ${inr(amount, 0)} received for invoice ${doc.number} (${p.paymentId})`, who, p.req);
   return { recorded: true, paid: doc.paid, total: t.total };

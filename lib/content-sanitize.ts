@@ -71,7 +71,7 @@ export function sanitizeUrls(c: SiteContent): SiteContent {
   return {
     ...c,
     projects: c.projects.map((p) => ({ ...p, url: safeUrl(p.url), ...(p.video !== undefined ? { video: safeUrl(p.video) } : {}) })),
-    products: c.products.map((p) => ({ ...p, demoUrl: safeUrl(p.demoUrl), videoUrl: safeUrl(p.videoUrl) })),
+    products: c.products.map((p) => ({ ...p, demoUrl: safeUrl(p.demoUrl), videoUrl: safeUrl(p.videoUrl), ...(p.buyUrl !== undefined ? { buyUrl: safeUrl(p.buyUrl) } : {}) })),
     showreel: { ...c.showreel, video: safeUrl(c.showreel.video) },
     testimonials: c.testimonials.map((t) => ({ ...t, photo: safeUrl(t.photo) })),
     profile: { ...c.profile, cover: safeUrl(c.profile.cover) },
