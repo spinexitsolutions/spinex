@@ -544,7 +544,7 @@ export const voiceSettings = (c: SiteContent): VoiceSettings => ({ ...defaultVoi
 const img = (id: string, _w = 1400) => `/images/stock/${id}.jpg`;
 
 // Saved data with a lower (or no) contentVersion gets the one-time upgrades in mergeContent.
-export const CONTENT_VERSION = 2;
+export const CONTENT_VERSION = 3;
 
 // Website timeline in the default FAQs. Saved copies of the old text ("1 to 2 weeks") are upgraded.
 const WEB_TIME_NEW = "A business website usually takes 2 to 4 weeks, depending on pages and content.";
@@ -962,8 +962,8 @@ const baseContent: SiteContent = {
   },
   contact: {
     email: "spinexitsolutions@gmail.com",
-    phone: "9509211852",
-    whatsapp: "919509211852",
+    phone: "9950394696",
+    whatsapp: "919950394696",
     location: "Jaipur, Rajasthan, India",
     instagram: "https://www.instagram.com/spinex_it_solutions/",
     linkedin: "https://in.linkedin.com/company/spinex-it-solutions",
@@ -1136,7 +1136,9 @@ export function mergeContent(base: SiteContent, saved: Partial<SiteContent>): Si
   const out = { ...base } as Record<string, unknown>;
   // Upgrades of old built-in values run only for data saved before contentVersion 2, so a value
   // the admin later sets on purpose (even one equal to an old default) is never overwritten again.
-  const legacy = !(Number(saved?.contentVersion) >= CONTENT_VERSION);
+  const legacy = !(Number(saved?.contentVersion) >= 2);
+  // Version 3: the company number changed (Dec 2026). Every place it was saved in moves to the new one, once.
+  if (saved && !(Number(saved.contentVersion) >= 3)) saved = JSON.parse(JSON.stringify(saved).replace(/95092([ -]?)11852/g, "99503$194696")) as Partial<SiteContent>;
   for (const key of Object.keys(base) as (keyof SiteContent)[]) {
     const value = saved?.[key];
     if (value === undefined || value === null) continue;

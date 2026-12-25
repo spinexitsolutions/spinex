@@ -13,6 +13,8 @@ export const getProfile = async () => {
   const p = await readSetting<BillingProfile>("billing", defaultProfile);
   // Old built-in website address → the one to print now (only when it was never changed by hand).
   if (p.website === "spinexwebsolutions.in") p.website = defaultProfile.website;
+  // Same for the old company number.
+  p.phone = p.phone.replace(/95092([ -]?)11852/g, "99503$194696");
   return p;
 };
 

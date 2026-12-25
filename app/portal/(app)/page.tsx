@@ -1,19 +1,21 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowUpRight, CheckCircle2, Circle, CircleDot, ExternalLink, FileText, LifeBuoy, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Circle, CircleDot, Download, ExternalLink, FileText, LifeBuoy, ShieldCheck } from "lucide-react";
 import { getClientSession } from "@/lib/client-auth";
 import { clientBills } from "@/lib/portal-billing";
 import { listPortalFiles, ticketsCol } from "@/lib/portal-db";
 import { amcDaysLeft, amcState, amcStateLabel, currentStage, mainAmc, projectProgress, projectStatusLabel, shortDate, type AmcPlan, type PortalProject } from "@/lib/portal";
 import { inr } from "@/lib/billing";
+import { ordersOf } from "@/lib/product-orders";
 
 export default async function PortalHome() {
   const client = await getClientSession();
   if (!client) redirect("/portal/login");
-  const [bills, files, openTickets] = await Promise.all([
+  const [bills, files, openTickets, bought] = await Promise.all([
     clientBills(client),
     listPortalFiles(client.id),
     (await ticketsCol()).countDocuments({ clientId: client.id, status: { $ne: "closed" } }),
+    ordersOf(client.email).catch(() => []),
   ]);
   const due = bills.reduce((s, b) => s + b.balance, 0);
   const order = { active: 0, "on-hold": 1, completed: 2 } as const;
@@ -26,14 +28,32 @@ export default async function PortalHome() {
       <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{client.company || client.name}</h1>
 
       <div className="mt-7 grid gap-4 sm:grid-cols-3">
-        <Card label="Active projects" value={String(active)} sub={projects.length ? `${projects.length} in total` : "No projects yet"} />
+        {bought.length > 0 && !projects.length ? <Card label="My products" value={String(bought.length)} sub="Downloads are below" /> : <Card label="Active projects" value={String(active)} sub={projects.length ? `${projects.length} in total` : "No projects yet"} />}
         <Card label="Amount due" value={inr(due, 0)} sub={due > 0 ? "See invoices to pay" : "Nothing due"} href="/portal/invoices" accent={due > 0} />
         <Card label="Open support requests" value={String(openTickets)} sub="Ask us anything" href="/portal/support" />
       </div>
 
       {(() => { const a = mainAmc(client.amcs); return a ? <AmcCard a={a} /> : null; })()}
 
-      {projects.length === 0 ? (
+      {bought.length > 0 && (
+        <section className="mt-8 rounded-[24px] border border-line bg-white p-6 sm:p-8">
+          <h2 className="font-display text-xl font-semibold tracking-tight">My products</h2>
+          <ul className="mt-4 divide-y divide-line">
+            {bought.map((o) => (
+              <li key={o.id} className="py-5 first:pt-1 last:pb-0">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div><p className="text-[17px] font-semibold">{o.product}</p><p className="text-sm text-muted">{[o.option, o.paidAt && `bought ${shortDate(new Date(o.paidAt).toISOString())}`, inr(o.amount, 0)].filter(Boolean).join(" · ")}</p></div>
+                  <a href={o.invoice} target="_blank" rel="noreferrer" className="btn-ghost px-4 py-2 text-sm"><FileText size={15} /> Invoice</a>
+                </div>
+                {o.items.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{o.items.map((f) => <a key={f.url} href={f.url} className="inline-flex min-h-11 items-center gap-2.5 rounded-2xl bg-lav-100/60 px-4 py-2 text-sm font-semibold text-lav-700 hover:bg-lav-100"><Download size={15} /> <span className="break-all">{f.name}</span> <span className="shrink-0 font-normal text-muted">{f.note}</span></a>)}</div>}
+                {o.login && <div className="mt-4 rounded-2xl bg-mist p-4 text-sm"><p className="font-semibold">Login details</p><p className="mt-1 whitespace-pre-line break-words leading-relaxed">{o.login}</p></div>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {projects.length === 0 ? bought.length > 0 ? null : (
         <div className="mt-8 rounded-[24px] border border-dashed border-line bg-white p-10 text-center text-muted">Your projects will show here once our team adds them.</div>
       ) : (
         <div className="mt-8 space-y-6">

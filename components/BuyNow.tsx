@@ -299,7 +299,7 @@ export default function BuyDialog({ productId, product, tagline, options, coupon
                 {gst && <Field icon={<Building2 size={17} />} label="Company name" name="company" value={form.company} onChange={set("company")} autoComplete="organization" />}
                 {gst && <Field icon={<FileText size={17} />} label="GSTIN" name="gstin" value={form.gstin} onChange={(e) => { e.target.value = e.target.value.toUpperCase(); set("gstin")(e); }} error={errors.gstin} maxLength={15} />}
               </div>
-              {error && <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-[14px] text-red-700" role="alert">{error}{whatsapp && <> <a href={wa(`Hi, I want to buy ${product} but the online payment isn't working for me.`)} target="_blank" rel="noreferrer" className="font-semibold underline">Buy on WhatsApp instead</a></>}</p>}
+              {error && <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-[14px] text-red-700" role="alert">{error}{whatsapp && <> <a href={wa(`Hi, ${form.name ? `I'm ${form.name}. ` : ""}I want to buy ${product} but the online payment isn't working for me.${form.phone ? `\nMy number: ${form.phone}` : ""}`)} target="_blank" rel="noreferrer" className="font-semibold underline">Buy on WhatsApp instead</a></>}</p>}
               <div className="mt-auto pt-7">
                 <button disabled={busy} className="flex h-[54px] w-full items-center justify-center gap-2.5 rounded-full bg-lav-600 text-[16px] font-semibold text-white shadow-[0_18px_34px_-16px_rgb(var(--c-lav-600))] transition hover:bg-lav-700 active:scale-[0.99] disabled:opacity-70">{busy ? <Loader2 size={18} className="animate-spin" /> : <Lock size={16} />} Pay {inr(price, 0)}</button>
                 <p className="mt-3.5 text-center text-[12.5px] leading-relaxed text-muted">UPI, cards, netbanking and wallets. By paying you agree to our <a href="/terms" target="_blank" className="underline hover:text-ink">Terms</a> and <a href="/refund" target="_blank" className="underline hover:text-ink">Refund Policy</a>.</p>
@@ -323,7 +323,7 @@ export default function BuyDialog({ productId, product, tagline, options, coupon
                 <div className="mt-6 grid gap-2.5">
                   {download && <a href={download} className="btn-dark justify-center"><Download size={17} /> Download now</a>}
                   {invoice && <a href={invoice} target="_blank" rel="noreferrer" className={`${download ? "btn-ghost" : "btn-dark"} justify-center`}><FileText size={17} /> View invoice</a>}
-                  {whatsapp && <a href={wa(`Hi, I just bought ${product} on your website. Payment ID: ${paymentId}`)} target="_blank" rel="noreferrer" className="btn-ghost justify-center"><WhatsAppIcon size={17} /> Message us on WhatsApp</a>}
+                  {whatsapp && <a href={wa(`Hi, I'm ${form.name}. I just bought ${product} on your website.\nMy number: ${form.phone}\nMy email: ${form.email}\nPayment ID: ${paymentId}`)} target="_blank" rel="noreferrer" className="btn-ghost justify-center"><WhatsAppIcon size={17} /> Message us on WhatsApp</a>}
                   <button type="button" onClick={close} className="py-2 text-sm font-medium text-muted hover:text-ink">Close</button>
                 </div>
               </>

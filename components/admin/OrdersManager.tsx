@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Check, Copy, Download, ExternalLink, FileArchive, Loader2, Mail, RefreshCw, RotateCcw, Save, Search, Send, ShoppingBag, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, Check, Copy, Download, ExternalLink, FileArchive, FileText, Loader2, Mail, RefreshCw, RotateCcw, Save, Search, Send, ShoppingBag, Trash2, Upload } from "lucide-react";
 import WhatsAppIcon from "../WhatsAppIcon";
 import { inr } from "@/lib/billing";
-import { DEFAULT_ORDER_EMAIL, MAX_ORDER_FILE, ORDER_VARS, SAMPLE_VARS, fileSize, renderOrderEmail, type OrderEmailDoc, type OrderEmailText } from "@/lib/order-email";
+import { DEFAULT_ORDER_EMAIL, MAX_ORDER_FILE, ORDER_VARS, SAMPLE_LOGIN, SAMPLE_VARS, fileSize, renderOrderEmail, type OrderEmailDoc, type OrderEmailText } from "@/lib/order-email";
 import type { OrderRow } from "@/lib/product-orders";
 import Modal from "./Modal";
 import { ask, notify, notifyError } from "./toast";
@@ -167,6 +167,7 @@ function OrderDetail({ o, readOnly, reload }: { o: Row; readOnly: boolean; reloa
       {o.status === "paid" && (
         <Block title="Email and download">
           <R k="Email" v={o.emailError ? `Not sent: ${o.emailError}` : o.emailedAt ? `Sent to ${o.emailedTo}, ${when(o.emailedAt)}` : "Not sent yet"} bad={!!o.emailError} />
+          <R k="Login given" v={o.key} />
           <R k="Downloads" v={o.downloads ? `${o.downloads}, last ${when(o.lastDownloadAt)}` : "None yet"} />
           {!readOnly && (
             <>
@@ -176,7 +177,10 @@ function OrderDetail({ o, readOnly, reload }: { o: Row; readOnly: boolean; reloa
           )}
         </Block>
       )}
-      {o.invoiceId && <a href={`/admin/billing/${o.invoiceId}`} className="btn-dark w-full justify-center">Open invoice {o.invoiceNumber}</a>}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {o.invoiceId && <a href={`/admin/billing/${o.invoiceId}`} className="btn-dark justify-center">Open invoice</a>}
+        {o.clientId && <a href={`/admin/clients/${o.clientId}`} className="btn-ghost justify-center">Buyer&apos;s account</a>}
+      </div>
     </div>
   );
 }
@@ -197,21 +201,29 @@ function EmailEditor({ readOnly }: { readOnly: boolean }) {
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState("");
   const [pct, setPct] = useState(-1);
+  const [keysText, setKeysText] = useState("");
+  const [keysEdited, setKeysEdited] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const body = useRef<HTMLTextAreaElement>(null);
 
-  const docOf = useCallback((x: Emails, pid: string): OrderEmailDoc => x.emails[pid] ?? { ...x.emails.default, id: pid, custom: false, link: "", file: null }, []);
-  const show = useCallback((x: Emails, pid: string) => { const doc = docOf(x, pid); setId(pid); setD(doc); setSaved(JSON.stringify(doc)); }, [docOf]);
+  const docOf = useCallback((x: Emails, pid: string): OrderEmailDoc => x.emails[pid] ?? { ...x.emails.default, id: pid, custom: false, link: "", files: [], access: "", keysOn: false, keys: [], attachPdf: true }, []);
+  const show = useCallback((x: Emails, pid: string) => { const doc = docOf(x, pid); setId(pid); setD(doc); setSaved(JSON.stringify(doc)); setKeysText(doc.keys.join("\n")); setKeysEdited(false); }, [docOf]);
   useEffect(() => { api<Emails>("/api/admin/order-emails").then((x) => { setData(x); show(x, "default"); }).catch((e) => notifyError("Couldn't load the email", errText(e))); }, [show]);
 
   const common = data?.emails.default;
   const isDefault = id === "default";
   const text: OrderEmailText | undefined = d && common ? (isDefault || d.custom ? d : common) : undefined;
   const name = data?.products.find((p) => p.id === id)?.name;
-  const hasDownload = isDefault || !!(d?.link || d?.file);
-  const preview = useMemo(() => (text ? renderOrderEmail(text, { ...SAMPLE_VARS, ...(name ? { product: name } : {}) }, { invoiceUrl: "#", hasDownload }) : null), [text, name, hasDownload]);
+  const extras = useMemo(() => {
+    const files = d && !isDefault ? [...d.files.map((f) => ({ name: f.name, note: fileSize(f.size), url: "#" })), ...(d.link ? [{ name: d.files.length ? "More files" : "Source code", note: "opens a link", url: "#" }] : [])]
+      : [{ name: "source-code.zip", note: "48 MB", url: "#" }, { name: "Setup guide.pdf", note: "2.1 MB", url: "#" }];
+    const login = !d || isDefault ? "" : [d.access, d.keysOn ? keysText.split("\n").map((x) => x.trim()).find(Boolean) || SAMPLE_LOGIN : ""].filter(Boolean).join("\n\n");
+    return { invoiceUrl: "#", items: files, login, accountUrl: "#" };
+  }, [d, isDefault, keysText]);
+  const hasDownload = extras.items.length > 0;
+  const preview = useMemo(() => (text ? renderOrderEmail(text, { ...SAMPLE_VARS, ...(name ? { product: name } : {}) }, extras) : null), [text, name, extras]);
   if (!data || !d || !text || !preview) return <div className="grid place-items-center py-16 text-muted"><Loader2 className="animate-spin" /></div>;
-  const dirty = JSON.stringify(d) !== saved;
+  const dirty = JSON.stringify(d) !== saved || keysEdited;
   const set = (p: Partial<OrderEmailDoc>) => setD((x) => (x ? { ...x, ...p } : x));
 
   const put = (doc: OrderEmailDoc) => { const next = { ...data, emails: { ...data.emails, [doc.id]: doc } }; setData(next); return next; };
@@ -223,7 +235,7 @@ function EmailEditor({ readOnly }: { readOnly: boolean }) {
   const save = async () => {
     setBusy("save");
     try {
-      const doc = await api<OrderEmailDoc>(`/api/admin/order-emails/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(d) });
+      const doc = await api<OrderEmailDoc>(`/api/admin/order-emails/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ ...d, keys: keysEdited ? keysText.split("\n") : undefined }) });
       show(put(doc), id);
       notify({ kind: "success", title: "Saved" });
     } catch (e) {
@@ -256,19 +268,20 @@ function EmailEditor({ readOnly }: { readOnly: boolean }) {
       if (xhr.status !== 200) return notifyError("The upload failed", r.error || "Please try again.");
       put(r);
       // Keep text typed since the last save; only the file changed.
-      set({ file: r.file });
-      setSaved((s) => JSON.stringify({ ...JSON.parse(s), file: r.file }));
+      set({ files: r.files });
+      setSaved((s) => JSON.stringify({ ...JSON.parse(s), files: r.files }));
       notify({ kind: "success", title: "File uploaded", text: f.name });
     };
     xhr.onerror = () => { setPct(-1); notifyError("The upload stopped", "Check your internet and try again."); };
     xhr.send(f);
   };
-  const removeFile = async () => {
-    if (!(await ask("Remove this file? Buyers' download links stop working until you add another one.", { ok: "Remove", danger: true }))) return;
+  const removeFile = async (fileId: string, fileName: string) => {
+    if (!(await ask(`Remove ${fileName}? People who already bought won't be able to download it either.`, { ok: "Remove", danger: true }))) return;
     try {
-      put(await api<OrderEmailDoc>(`/api/admin/order-emails/${encodeURIComponent(id)}/file`, { method: "DELETE" }));
-      set({ file: null });
-      setSaved((s) => JSON.stringify({ ...JSON.parse(s), file: null }));
+      const r = await api<OrderEmailDoc>(`/api/admin/order-emails/${encodeURIComponent(id)}/file?f=${fileId}`, { method: "DELETE" });
+      put(r);
+      set({ files: r.files });
+      setSaved((s) => JSON.stringify({ ...JSON.parse(s), files: r.files }));
     } catch (e) {
       notifyError("Couldn't remove it", errText(e));
     }
@@ -289,8 +302,8 @@ function EmailEditor({ readOnly }: { readOnly: boolean }) {
         <div className="max-h-[52vh] overflow-y-auto">
           {data.products.map((p) => {
             const e = data.emails[p.id];
-            const ready = !!(e?.file || e?.link);
-            return <Pick key={p.id} on={id === p.id} onClick={() => void pick(p.id)} title={p.name} sub={ready ? "Download ready" : p.sold ? "No download yet" : "Not sold online"} warn={p.sold && !ready} icon={<FileArchive size={15} />} />;
+            const ready = !!(e?.files.length || e?.link);
+            return <Pick key={p.id} on={id === p.id} onClick={() => void pick(p.id)} title={p.name} sub={ready ? `${e!.files.length + (e!.link ? 1 : 0)} file${e!.files.length + (e!.link ? 1 : 0) === 1 ? "" : "s"} ready` : p.sold ? "No download yet" : "Not sold online"} warn={p.sold && !ready} icon={<FileArchive size={15} />} />;
           })}
         </div>
       </nav>
@@ -298,21 +311,35 @@ function EmailEditor({ readOnly }: { readOnly: boolean }) {
       <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)]">
         <div className="space-y-5" data-admin-panel>
           {!isDefault && (
-            <Panel title="Source code or file" note={`What people who buy ${name} can download. It is private: only a paid order opens it.`}>
+            <>
+            <Panel title="Files buyers get" note={`Source code, PDF guides, anything. Everyone who buys ${name} gets these by email right after paying.`}>
               <input ref={file} type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(f); }} />
+              {d.files.length > 0 && (
+                <ul className="mb-3 space-y-2">
+                  {d.files.map((f) => {
+                    const pdf = /\.pdf$/i.test(f.name);
+                    return <li key={f.id} className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.09)]"><span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${pdf ? "bg-red-50 text-red-600" : "bg-lav-100 text-lav-700"}`}>{pdf ? <FileText size={17} /> : <FileArchive size={17} />}</span><span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-semibold">{f.name}</span><span className="block text-[12px] text-muted">{fileSize(f.size)}</span></span>{!readOnly && <button type="button" onClick={() => void removeFile(f.id, f.name)} className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-red-50 hover:text-red-600" aria-label={`Remove ${f.name}`}><Trash2 size={15} /></button>}</li>;
+                  })}
+                </ul>
+              )}
               {pct >= 0 ? (
                 <div role="status"><p className="flex justify-between text-[13px] font-medium"><span>Uploading. Keep this page open.</span><span className="tabular-nums">{pct}%</span></p><div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/[0.07]"><div className="h-full rounded-full bg-lav-600 transition-[width]" style={{ width: `${pct}%` }} /></div></div>
-              ) : d.file ? (
-                <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-emerald-50/70 px-4 py-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-emerald-700"><FileArchive size={18} /></span><span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-semibold">{d.file.name}</span><span className="block text-[12px] text-muted">{fileSize(d.file.size)}</span></span>{!readOnly && <><button type="button" onClick={() => file.current?.click()} className={softBtn}><Upload size={13} /> Replace</button><button type="button" onClick={() => void removeFile()} className="grid h-9 w-9 place-items-center rounded-full text-red-600 hover:bg-red-50" aria-label="Remove file"><Trash2 size={15} /></button></>}</div>
               ) : (
-                <button type="button" disabled={readOnly} onClick={() => file.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && !readOnly) upload(f); }} className="grid w-full place-items-center gap-1 rounded-2xl border border-dashed border-lav-300 bg-lav-100/25 px-4 py-8 text-center transition hover:bg-lav-100/50"><Upload size={20} className="text-lav-700" /><span className="mt-1 text-[13.5px] font-semibold">Upload a ZIP</span><span className="text-[12px] text-muted">Click or drop it here, up to 1 GB</span></button>
+                <button type="button" disabled={readOnly} onClick={() => file.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && !readOnly) upload(f); }} className={`flex w-full items-center justify-center gap-3 rounded-2xl border border-dashed border-lav-300 bg-lav-100/25 px-4 text-center transition hover:bg-lav-100/50 ${d.files.length ? "py-3.5" : "flex-col py-8"}`}><Upload size={18} className="text-lav-700" /><span className="text-[13.5px] font-semibold">{d.files.length ? "Add another file" : "Upload the source code ZIP or a PDF guide"}</span>{!d.files.length && <span className="text-[12px] text-muted">Click or drop it here, up to 1 GB each</span>}</button>
               )}
-              <label className="mt-4 block"><span className="block text-[13px] font-semibold">Or a link</span><span className="block text-[12px] text-muted">Google Drive, GitHub or Dropbox. On Drive, set it to “Anyone with the link”. The uploaded file is used first when both are there.</span><input className="input mt-1.5" type="url" disabled={readOnly} value={d.link} onChange={(e) => set({ link: e.target.value })} placeholder="https://drive.google.com/…" /></label>
+              <div className="-mx-2 mt-3"><ToggleRow on={d.attachPdf} disabled={readOnly} onChange={(v) => set({ attachPdf: v })} title="Attach PDFs to the email" note="Up to 10 MB in all. ZIP files always go as a private download link, because Gmail blocks code inside attachments." /></div>
+              <label className="mt-3 block"><span className="block text-[13px] font-semibold">Or a link</span><span className="block text-[12px] text-muted">Google Drive, GitHub or Dropbox. On Drive, set it to “Anyone with the link”.</span><input className="input mt-1.5" type="url" disabled={readOnly} value={d.link} onChange={(e) => set({ link: e.target.value })} placeholder="https://drive.google.com/…" /></label>
             </Panel>
+            <Panel title="Login details" note="Sent in the email and shown in the buyer's account. Leave empty when the product has no login.">
+              <label className="block"><span className="block text-[13px] font-semibold">Same for every buyer</span><span className="block text-[12px] text-muted">For example the first admin login after installing.</span><textarea className="input mt-1.5 min-h-[84px]" disabled={readOnly} value={d.access} onChange={(e) => set({ access: e.target.value })} placeholder={"Admin panel: yourdomain.com/admin\nLogin: admin@example.com\nPassword: change it after the first login"} /></label>
+              <div className="-mx-2 mt-3"><ToggleRow on={d.keysOn} disabled={readOnly} onChange={(v) => set({ keysOn: v })} title="Give each buyer a different login or licence key" note="Add ready accounts below. Each buyer gets the next one, and nobody gets the same one twice." /></div>
+              {d.keysOn && <label className="mt-2 block"><span className="flex justify-between gap-3 text-[13px] font-semibold"><span>One per line</span><span className={keysText.split("\n").filter((x) => x.trim()).length < 3 ? "text-red-600" : "text-muted"}>{keysText.split("\n").filter((x) => x.trim()).length} left</span></span><textarea className="input mt-1.5 min-h-[120px] font-mono text-[13px]" disabled={readOnly} value={keysText} onChange={(e) => { setKeysText(e.target.value); setKeysEdited(true); }} placeholder={"user1@panel.com / password1\nuser2@panel.com / password2"} /><span className="mt-1 block text-[12px] text-muted">We email you when fewer than 3 are left.</span></label>}
+            </Panel>
+            </>
           )}
 
           <Panel title={isDefault ? "Email after payment" : "Email text"} note={isDefault ? "Every buyer gets this right after paying." : "Use the common email, or write a special one for this product."} bodyClass="p-5 sm:p-6 space-y-5">
-            {!isDefault && <div className="-mx-2"><ToggleRow on={d.custom} disabled={readOnly} onChange={(v) => set(v && common ? { custom: true, ...(data.emails[id]?.custom ? {} : { subject: common.subject, heading: common.heading, body: common.body, downloadLabel: common.downloadLabel, showSummary: common.showSummary, showInvoice: common.showInvoice, footer: common.footer }) } : { custom: v })} title="Write a special email for this product" note={d.custom ? undefined : "Off: the common email is sent."} /></div>}
+            {!isDefault && <div className="-mx-2"><ToggleRow on={d.custom} disabled={readOnly} onChange={(v) => set(v && common ? { custom: true, ...(data.emails[id]?.custom ? {} : { subject: common.subject, heading: common.heading, body: common.body, downloadLabel: common.downloadLabel, showSummary: common.showSummary, showInvoice: common.showInvoice, showAccount: common.showAccount, footer: common.footer }) } : { custom: v })} title="Write a special email for this product" note={d.custom ? undefined : "Off: the common email is sent."} /></div>}
             {editable && (
               <fieldset disabled={readOnly} className="space-y-4">
                 <label className="block"><span className="mb-1.5 block text-[13px] font-semibold">Subject</span><input className="input" value={text.subject} onChange={(e) => set({ subject: e.target.value })} /></label>
@@ -327,7 +354,7 @@ function EmailEditor({ readOnly }: { readOnly: boolean }) {
                   <label className="block"><span className="mb-1.5 block text-[13px] font-semibold">Download button</span><input className="input" value={text.downloadLabel} onChange={(e) => set({ downloadLabel: e.target.value })} /></label>
                   <label className="block"><span className="mb-1.5 block text-[13px] font-semibold">Small text at the bottom</span><textarea className="input min-h-[46px]" rows={2} value={text.footer} onChange={(e) => set({ footer: e.target.value })} /></label>
                 </div>
-                <div className="-mx-2"><ToggleRow on={text.showInvoice} onChange={(v) => set({ showInvoice: v })} title="Show the View invoice button" /><ToggleRow on={text.showSummary} onChange={(v) => set({ showSummary: v })} title="Show the order details table" note="Product, amount, coupon, invoice and payment ID" /></div>
+                <div className="-mx-2"><ToggleRow on={text.showInvoice} onChange={(v) => set({ showInvoice: v })} title="Show the View invoice button" /><ToggleRow on={text.showAccount} onChange={(v) => set({ showAccount: v })} title="Show the account box" note="Every buyer gets an account on our website by itself" /><ToggleRow on={text.showSummary} onChange={(v) => set({ showSummary: v })} title="Show the order details table" note="Product, amount, coupon, invoice and payment ID" /></div>
               </fieldset>
             )}
           </Panel>

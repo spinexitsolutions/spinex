@@ -20,6 +20,7 @@ export async function POST(req: Request, props: Props) {
   const { id } = await props.params;
   const product = (await getContent()).products.find((p) => p.id === id);
   if (!product) return NextResponse.json({ error: "Save the product first." }, { status: 404 });
+  if ((await getOrderEmail(id)).files.length >= 20) return NextResponse.json({ error: "A product can have up to 20 files. Put them in one ZIP." }, { status: 400 });
   if (!req.body) return NextResponse.json({ error: "No file was sent." }, { status: 400 });
   const declared = Number(req.headers.get("content-length") || 0);
   const tooBig = NextResponse.json({ error: "The file is bigger than 1 GB. Put it on Google Drive and paste the link instead." }, { status: 413 });
@@ -43,9 +44,8 @@ export async function POST(req: Request, props: Props) {
   const stored = `${Date.now()}-${randomBytes(8).toString("hex")}`;
   await fs.copyFile(saved.file, path.join(await orderFileDir(), stored));
   await fs.rm(saved.file, { force: true });
-  await removeOrderFile(id);
-  const { showSummary, showInvoice, ...text } = DEFAULT_ORDER_EMAIL;
-  await (await orderEmailsCol()).updateOne({ _id: id }, { $set: { file: { name, size: saved.size, at: new Date().toISOString() }, stored }, $setOnInsert: { ...text, showSummary, showInvoice, custom: false, link: "" } }, { upsert: true });
+  const file = { id: randomBytes(6).toString("hex"), name, size: saved.size, at: new Date().toISOString(), stored };
+  await (await orderEmailsCol()).updateOne({ _id: id }, { $push: { files: file }, $setOnInsert: { ...DEFAULT_ORDER_EMAIL, custom: false, link: "", attachPdf: true, access: "", keysOn: false, keys: [] } }, { upsert: true });
   await logActivity(await getSession(), "Online orders", `Uploaded ${name} for buyers of ${product.name}`, "", req);
   return NextResponse.json(await getOrderEmail(id));
 }
@@ -54,7 +54,7 @@ export async function DELETE(req: Request, props: Props) {
   const deny = await guard("billing");
   if (deny) return deny;
   const { id } = await props.params;
-  await removeOrderFile(id);
+  await removeOrderFile(id, new URL(req.url).searchParams.get("f") || "");
   await logActivity(await getSession(), "Online orders", "Removed a product's download file", "", req);
   return NextResponse.json(await getOrderEmail(id));
 }

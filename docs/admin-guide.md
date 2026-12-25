@@ -811,3 +811,11 @@ Saves or loads the **website content only** (text, images and settings) as `cont
 - **I'm locked out.** Use **Forgot password?** on the login page. The link goes to the **Recovery email** set in **My account** (or the login email if none is set). For two-step login, use a backup code, or ask the owner to turn it off for you.
 
 > **Need help?** Contact Spinex IT Solutions at **spinexitsolutions@gmail.com**.
+
+### What a buyer gets by itself after paying
+
+Money → Online orders → Email and downloads → pick the product:
+
+- **Files buyers get**: upload the source code ZIP and the PDF guides (up to 20 files, 1 GB each) or paste a link. PDFs also go inside the email (10 MB in all); ZIP files go as a private download link.
+- **Login details**: text that is the same for every buyer, and a list of ready logins or licence keys (one per line). Each buyer gets the next one. You get an email when fewer than 3 are left.
+- **Account**: every buyer gets a client portal account with their email. Their products, downloads, login details and invoice are in it. They log in with a code sent to their email.

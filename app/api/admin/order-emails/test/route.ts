@@ -16,6 +16,6 @@ export async function POST(req: Request) {
   const product = (await getContent()).products.find((p) => p.id === id);
   const { download: _d, ...vars } = { ...SAMPLE_VARS, ...(product ? { product: product.name } : {}) };
   void _d;
-  const r = await sendOrderEmail(to, id, vars, { invoiceUrl: SITE_URL, downloadToken: "test-link-works-only-in-real-orders" }, true);
+  const r = await sendOrderEmail(to, id, vars, { invoiceUrl: SITE_URL, downloadToken: "test-link-works-only-in-real-orders", key: "", accountUrl: `${SITE_URL}/portal/login` }, true);
   return r.ok ? NextResponse.json({ to }) : NextResponse.json({ error: r.error }, { status: 502 });
 }
