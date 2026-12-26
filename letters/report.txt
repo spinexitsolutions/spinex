@@ -1,0 +1,44 @@
+OK   internship_offer pages=1
+OK   job_offer pages=1
+FAIL appointment TimeoutError: page.goto: Timeout 30000ms exceeded.
+Call log:
+  - navigating to "http://localhost:3100/letter-samples?type=appointment", waiting until "networkidle"
+
+OK   confirmation pages=1
+FAIL increment TimeoutError: page.goto: Timeout 30000ms exceeded.
+Call log:
+  - navigating to "http://localhost:3100/letter-samples?type=increment", waiting until "networkidle"
+
+OK   promotion pages=1
+FAIL experience TimeoutError: page.goto: Timeout 30000ms exceeded.
+Call log:
+  - navigating to "http://localhost:3100/letter-samples?type=experience", waiting until "networkidle"
+
+OK   relieving pages=1
+FAIL internship_completion TimeoutError: page.goto: Timeout 30000ms exceeded.
+Call log:
+  - navigating to "http://localhost:3100/letter-samples?type=internship_completion", waiting until "networkidle"
+
+OK   salary_certificate pages=1
+FAIL employment_verification TimeoutError: page.goto: Timeout 30000ms exceeded.
+Call log:
+  - navigating to "http://localhost:3100/letter-samples?type=employment_verification", waiting until "networkidle"
+
+OK   recommendation pages=1
+FAIL noc TimeoutError: page.goto: Timeout 30000ms exceeded.
+Call log:
+  - navigating to "http://localhost:3100/letter-samples?type=noc", waiting until "networkidle"
+
+OK   warning pages=1
+FAIL termination TimeoutError: page.goto: Timeout 30000ms exceeded.
+Call log:
+  - navigating to "http://localhost:3100/letter-samples?type=termination", waiting until "networkidle"
+
+guide pages=5
+profile pages=5 sheets=5
+types=15 not_one_page=7
+/website-development-jaipur 200 
+/locations/jaipur 308 http://localhost:3100/website-development-jaipur
+/website-development-nowhere 200 
+<title>Website Development Company in Jaipur | Spinex IT Solutions</title>
+website-development-jaipur

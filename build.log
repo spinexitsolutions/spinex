@@ -1,0 +1,251 @@
+
+> spinex-website@1.0.0 build
+> next build
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+<w> [webpack.cache.PackFileCacheStrategy] Skipped not serializable cache item 'Compilation/modules|/home/runner/work/spinex/spinex/node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[10].use[2]!/home/runner/work/spinex/spinex/node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[10].use[3]!/home/runner/work/spinex/spinex/app/button-fx.css': No serializer registered for Warning
+<w> while serializing webpack/lib/cache/PackFileCacheStrategy.PackContentItems -> webpack/lib/NormalModule -> Array { 1 items } -> webpack/lib/ModuleWarning -> Warning
+ ⚠ Compiled with warnings in 12.0s
+
+./app/button-fx.css.webpack[javascript/auto]!=!./node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[10].use[2]!./node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[10].use[3]!./app/button-fx.css
+Warning
+
+(123:3) autoprefixer: Gradient has outdated direction syntax. New syntax is like `closest-side at 0 0` instead of `0 0, closest-side`.
+
+Import trace for requested module:
+./app/button-fx.css.webpack[javascript/auto]!=!./node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[10].use[2]!./node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[10].use[3]!./app/button-fx.css
+./app/button-fx.css
+
+ ✓ Compiled successfully in 33.9s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/108) ...
+   Generating static pages (27/108) 
+   Generating static pages (54/108) 
+   Generating static pages (81/108) 
+ ✓ Generating static pages (108/108)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                      Size  First Load JS  Revalidate  Expire
+┌ ○ /                                         21.9 kB         268 kB          5m      1y
+├ ○ /_not-found                                 507 B         103 kB          5m      1y
+├ ○ /about                                     5.9 kB         198 kB          5m      1y
+├ ○ /admin                                     196 kB         459 kB          5m      1y
+├ ○ /admin-app.webmanifest                      507 B         103 kB
+├ ƒ /admin/billing/[id]                       14.6 kB         121 kB
+├ ƒ /admin/certificate/[id]                   1.07 kB         110 kB
+├ ƒ /admin/clients/[id]                       15.8 kB         122 kB
+├ ○ /admin/forgot                             2.56 kB         149 kB          5m      1y
+├ ƒ /admin/letters/[id]                       11.6 kB         140 kB
+├ ○ /admin/login                              2.75 kB         149 kB          5m      1y
+├ ƒ /admin/payslips/[id]                      9.52 kB         135 kB
+├ ○ /admin/reset                              2.56 kB         149 kB          5m      1y
+├ ƒ /api/admin/account                          507 B         103 kB
+├ ƒ /api/admin/accounts/gst                     507 B         103 kB
+├ ƒ /api/admin/accounts/report                  507 B         103 kB
+├ ƒ /api/admin/activity                         507 B         103 kB
+├ ƒ /api/admin/ad-leads                         507 B         103 kB
+├ ƒ /api/admin/attendance                       507 B         103 kB
+├ ƒ /api/admin/attendance/mark                  507 B         103 kB
+├ ƒ /api/admin/attendance/settings              507 B         103 kB
+├ ƒ /api/admin/automation                       507 B         103 kB
+├ ƒ /api/admin/automation/run                   507 B         103 kB
+├ ƒ /api/admin/backup                           507 B         103 kB
+├ ƒ /api/admin/backup/restore                   507 B         103 kB
+├ ƒ /api/admin/backup/safety                    507 B         103 kB
+├ ƒ /api/admin/badges                           507 B         103 kB
+├ ƒ /api/admin/billing                          507 B         103 kB
+├ ƒ /api/admin/billing/[id]                     507 B         103 kB
+├ ƒ /api/admin/billing/[id]/remind              507 B         103 kB
+├ ƒ /api/admin/billing/[id]/send                507 B         103 kB
+├ ƒ /api/admin/billing/reminders                507 B         103 kB
+├ ƒ /api/admin/billing/settings                 507 B         103 kB
+├ ƒ /api/admin/bookings                         507 B         103 kB
+├ ƒ /api/admin/bookings/[id]                    507 B         103 kB
+├ ƒ /api/admin/bookings/settings                507 B         103 kB
+├ ƒ /api/admin/clients                          507 B         103 kB
+├ ƒ /api/admin/clients/[id]                     507 B         103 kB
+├ ƒ /api/admin/clients/[id]/access              507 B         103 kB
+├ ƒ /api/admin/clients/[id]/amc                 507 B         103 kB
+├ ƒ /api/admin/clients/[id]/files               507 B         103 kB
+├ ƒ /api/admin/clients/export                   507 B         103 kB
+├ ƒ /api/admin/clients/tickets                  507 B         103 kB
+├ ƒ /api/admin/clients/tickets/[tid]            507 B         103 kB
+├ ƒ /api/admin/content                          507 B         103 kB
+├ ƒ /api/admin/content/certificate              507 B         103 kB
+├ ƒ /api/admin/content/versions                 507 B         103 kB
+├ ƒ /api/admin/content/versions/[id]            507 B         103 kB
+├ ƒ /api/admin/coupons                          507 B         103 kB
+├ ƒ /api/admin/coupons/[code]                   507 B         103 kB
+├ ƒ /api/admin/customers                        507 B         103 kB
+├ ƒ /api/admin/demos                            507 B         103 kB
+├ ƒ /api/admin/demos/links                      507 B         103 kB
+├ ƒ /api/admin/demos/links/[id]                 507 B         103 kB
+├ ƒ /api/admin/demos/upload                     507 B         103 kB
+├ ƒ /api/admin/demos/videos/[id]                507 B         103 kB
+├ ƒ /api/admin/demos/videos/[id]/stream         507 B         103 kB
+├ ƒ /api/admin/expenses                         507 B         103 kB
+├ ƒ /api/admin/expenses/[id]                    507 B         103 kB
+├ ƒ /api/admin/feedback                         507 B         103 kB
+├ ƒ /api/admin/feedback/[id]                    507 B         103 kB
+├ ƒ /api/admin/feedback/requests                507 B         103 kB
+├ ƒ /api/admin/google/callback                  507 B         103 kB
+├ ƒ /api/admin/google/connect                   507 B         103 kB
+├ ƒ /api/admin/google/disconnect                507 B         103 kB
+├ ƒ /api/admin/guide                            507 B         103 kB
+├ ƒ /api/admin/interns                          507 B         103 kB
+├ ƒ /api/admin/interns/[id]                     507 B         103 kB
+├ ƒ /api/admin/interns/[id]/certificate         507 B         103 kB
+├ ƒ /api/admin/interns/[id]/resume              507 B         103 kB
+├ ƒ /api/admin/interns/export                   507 B         103 kB
+├ ƒ /api/admin/lead-followups                   507 B         103 kB
+├ ƒ /api/admin/leads                            507 B         103 kB
+├ ƒ /api/admin/leads/[id]                       507 B         103 kB
+├ ƒ /api/admin/leads/bulk                       507 B         103 kB
+├ ƒ /api/admin/leads/export                     507 B         103 kB
+├ ƒ /api/admin/leaves                           507 B         103 kB
+├ ƒ /api/admin/leaves/[id]                      507 B         103 kB
+├ ƒ /api/admin/letters                          507 B         103 kB
+├ ƒ /api/admin/letters/[id]                     507 B         103 kB
+├ ƒ /api/admin/letters/[id]/send                507 B         103 kB
+├ ƒ /api/admin/letters/settings                 507 B         103 kB
+├ ƒ /api/admin/order-emails                     507 B         103 kB
+├ ƒ /api/admin/order-emails/[id]                507 B         103 kB
+├ ƒ /api/admin/order-emails/[id]/file           507 B         103 kB
+├ ƒ /api/admin/order-emails/test                507 B         103 kB
+├ ƒ /api/admin/orders                           507 B         103 kB
+├ ƒ /api/admin/orders/[id]                      507 B         103 kB
+├ ƒ /api/admin/payments                         507 B         103 kB
+├ ƒ /api/admin/payroll/employees                507 B         103 kB
+├ ƒ /api/admin/payroll/employees/[id]           507 B         103 kB
+├ ƒ /api/admin/payroll/employees/[id]/invite    507 B         103 kB
+├ ƒ /api/admin/payroll/payslips                 507 B         103 kB
+├ ƒ /api/admin/payroll/payslips/[id]            507 B         103 kB
+├ ƒ /api/admin/payroll/payslips/[id]/send       507 B         103 kB
+├ ƒ /api/admin/payroll/payslips/bulk            507 B         103 kB
+├ ƒ /api/admin/posts                            507 B         103 kB
+├ ƒ /api/admin/posts/[id]                       507 B         103 kB
+├ ƒ /api/admin/posts/preview                    507 B         103 kB
+├ ƒ /api/admin/preview                          507 B         103 kB
+├ ƒ /api/admin/recurring                        507 B         103 kB
+├ ƒ /api/admin/recurring/[id]                   507 B         103 kB
+├ ƒ /api/admin/reviews                          507 B         103 kB
+├ ƒ /api/admin/reviews/requests                 507 B         103 kB
+├ ƒ /api/admin/reviews/requests/[id]            507 B         103 kB
+├ ƒ /api/admin/search                           507 B         103 kB
+├ ƒ /api/admin/secrets                          507 B         103 kB
+├ ƒ /api/admin/secrets/reveal                   507 B         103 kB
+├ ƒ /api/admin/secrets/test                     507 B         103 kB
+├ ƒ /api/admin/server                           507 B         103 kB
+├ ƒ /api/admin/stats                            507 B         103 kB
+├ ƒ /api/admin/team                             507 B         103 kB
+├ ƒ /api/admin/uploads                          507 B         103 kB
+├ ƒ /api/admin/uploads/[id]                     507 B         103 kB
+├ ƒ /api/admin/uploads/optimize                 507 B         103 kB
+├ ƒ /api/admin/users                            507 B         103 kB
+├ ƒ /api/admin/users/[id]                       507 B         103 kB
+├ ƒ /api/ads/google                             507 B         103 kB
+├ ƒ /api/ads/meta                               507 B         103 kB
+├ ƒ /api/applications                           507 B         103 kB
+├ ƒ /api/auth/2fa                               507 B         103 kB
+├ ƒ /api/auth/forgot                            507 B         103 kB
+├ ƒ /api/auth/login                             507 B         103 kB
+├ ƒ /api/auth/logout                            507 B         103 kB
+├ ƒ /api/auth/me                                507 B         103 kB
+├ ƒ /api/auth/reset                             507 B         103 kB
+├ ƒ /api/booking                                507 B         103 kB
+├ ƒ /api/booking/[token]                        507 B         103 kB
+├ ƒ /api/booking/slots                          507 B         103 kB
+├ ƒ /api/brand-icon                             507 B         103 kB
+├ ƒ /api/buy                                    507 B         103 kB
+├ ƒ /api/buy/coupon                             507 B         103 kB
+├ ƒ /api/buy/download/[token]                   507 B         103 kB
+├ ƒ /api/buy/verify                             507 B         103 kB
+├ ƒ /api/chat                                   507 B         103 kB
+├ ƒ /api/chat/speak                             507 B         103 kB
+├ ƒ /api/cron                                   507 B         103 kB
+├ ƒ /api/d/[token]                              507 B         103 kB
+├ ƒ /api/demo/[token]/start                     507 B         103 kB
+├ ƒ /api/demo/[token]/video                     507 B         103 kB
+├ ƒ /api/feedback/[token]                       507 B         103 kB
+├ ƒ /api/files/[id]                             507 B         103 kB
+├ ƒ /api/health                                 507 B         103 kB
+├ ƒ /api/img                                    507 B         103 kB
+├ ƒ /api/leads                                  507 B         103 kB
+├ ƒ /api/leads/stop                             507 B         103 kB
+├ ƒ /api/pay/[token]                            507 B         103 kB
+├ ƒ /api/pay/[token]/verify                     507 B         103 kB
+├ ƒ /api/portal/files                           507 B         103 kB
+├ ƒ /api/portal/files/[id]                      507 B         103 kB
+├ ƒ /api/portal/login/request                   507 B         103 kB
+├ ƒ /api/portal/login/verify                    507 B         103 kB
+├ ƒ /api/portal/logout                          507 B         103 kB
+├ ƒ /api/portal/magic                           507 B         103 kB
+├ ƒ /api/portal/tickets                         507 B         103 kB
+├ ƒ /api/portal/tickets/[id]                    507 B         103 kB
+├ ƒ /api/preview/exit                           507 B         103 kB
+├ ƒ /api/razorpay/webhook                       507 B         103 kB
+├ ƒ /api/staff/checkin                          507 B         103 kB
+├ ƒ /api/staff/leave                            507 B         103 kB
+├ ƒ /api/staff/leave/[id]                       507 B         103 kB
+├ ƒ /api/staff/login/request                    507 B         103 kB
+├ ƒ /api/staff/login/verify                     507 B         103 kB
+├ ƒ /api/staff/logout                           507 B         103 kB
+├ ƒ /api/verify                                 507 B         103 kB
+├ ƒ /b/[token]                                2.48 kB         110 kB
+├ ○ /blog                                     6.59 kB         190 kB          5m      1y
+├ ƒ /blog/[slug]                              1.87 kB         159 kB
+├ ƒ /blog/preview                             1.87 kB         159 kB
+├ ƒ /book                                     2.77 kB         191 kB
+├ ○ /careers                                  9.99 kB         193 kB          5m      1y
+├ ƒ /company-profile                          1.87 kB         108 kB
+├ ƒ /contact                                  5.82 kB         201 kB
+├ ƒ /d/[token]                                4.74 kB         107 kB
+├ ƒ /f/[token]                                3.06 kB         106 kB
+├ ƒ /indexnow.txt                               507 B         103 kB
+├ ○ /internship                               11.2 kB         194 kB          5m      1y
+├ ƒ /l/[token]                                2.02 kB         111 kB
+├ ƒ /letter-guide                             1.87 kB         108 kB
+├ ƒ /letter-samples                           2.03 kB         111 kB
+├ ƒ /llms-full.txt                              507 B         103 kB
+├ ƒ /llms.txt                                   507 B         103 kB
+├ ƒ /locations/[slug]                         5.32 kB         167 kB
+├ ○ /manifest.webmanifest                       507 B         103 kB          5m      1y
+├ ƒ /p/[token]                                1.85 kB         104 kB
+├ ƒ /portal                                     170 B         106 kB
+├ ƒ /portal/files                             1.99 kB         104 kB
+├ ƒ /portal/invoices                            507 B         103 kB
+├ ƒ /portal/login                                3 kB         109 kB
+├ ƒ /portal/magic                             1.25 kB         104 kB
+├ ƒ /portal/support                           2.97 kB         109 kB
+├ ○ /privacy                                    137 B         164 kB          5m      1y
+├ ○ /products                                 3.35 kB         191 kB          5m      1y
+├ ƒ /products/[slug]                          12.1 kB         175 kB
+├ ƒ /r/[token]                                  507 B         103 kB
+├ ○ /refund                                     136 B         164 kB          5m      1y
+├ ○ /robots.txt                                 507 B         103 kB
+├ ○ /services                                 4.68 kB         199 kB          5m      1y
+├ ƒ /services/[slug]                          1.12 kB         164 kB
+├ ○ /sitemap.xml                                507 B         103 kB          5m      1y
+├ ƒ /staff                                    4.21 kB         112 kB
+├ ƒ /staff/login                                 3 kB         109 kB
+├ ƒ /stop-emails/[token]                       1.7 kB         104 kB
+├ ○ /terms                                      137 B         164 kB          5m      1y
+├ ƒ /v/[token]                                6.63 kB         109 kB
+├ ○ /verify                                   5.59 kB         157 kB          5m      1y
+├ ○ /work                                       297 B         193 kB          5m      1y
+└ ƒ /work/[slug]                              8.73 kB         171 kB
++ First Load JS shared by all                  102 kB
+  ├ chunks/3636-b95cf498fb5fa887.js           46.3 kB
+  ├ chunks/4bd1b696-100b9d70ed4e49c1.js       54.2 kB
+  └ other shared chunks (total)               1.97 kB
+
+
+ƒ Middleware                                  39.7 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
