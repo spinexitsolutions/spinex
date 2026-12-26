@@ -4,7 +4,7 @@ import { ObjectId, type Document, type WithId } from "mongodb";
 import { getDb } from "./db";
 import { readSetting } from "./settings-db";
 import {
-  GST_RATES, INVOICE_STATUSES, QUOTE_STATUSES, defaultProfile, financialYear,
+  COMPANY_GSTIN, validGstin, GST_RATES, INVOICE_STATUSES, QUOTE_STATUSES, defaultProfile, financialYear,
   type BillClient, type BillDoc, type BillItem, type BillingProfile, type DocStatus, type DocType,
 } from "./billing";
 
@@ -15,8 +15,16 @@ export const getProfile = async () => {
   if (p.website === "spinexwebsolutions.in") p.website = defaultProfile.website;
   // Same for the old company number.
   p.phone = p.phone.replace(/95092([ -]?)11852/g, "99503$194696");
+  if (!p.gstinSet && !validGstin(p.gstin)) await startGst(p).catch((e) => console.error("GSTIN not saved yet:", e));
   return p;
 };
+// Runs once: puts in our new GSTIN. Quotes and invoices from before it are marked as made without GST, so their totals never change.
+async function startGst(p: BillingProfile) {
+  await (await billingCol()).updateMany({ seller: { $exists: false } }, { $set: { seller: { gstin: "", state: p.state } } });
+  const patch = { gstin: COMPANY_GSTIN, gstinSet: true };
+  await (await getDb()).collection<{ _id: string }>("settings").updateOne({ _id: "billing" }, { $set: { "value.gstin": patch.gstin, "value.gstinSet": true } }, { upsert: true });
+  Object.assign(p, patch);
+}
 
 // Stored on each new quotation or invoice (see BillDoc.seller).
 export const sellerNow = async () => {

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession, guard, jsonBody } from "@/lib/admin-guard";
 import { getProfile } from "@/lib/billing-db";
 import { writeSetting } from "@/lib/settings-db";
-import { defaultProfile } from "@/lib/billing";
+import { defaultProfile, gstinCheckOk } from "@/lib/billing";
 import { safeUrl } from "@/lib/content-sanitize";
 import { logActivity } from "@/lib/activity";
 
@@ -19,6 +19,7 @@ export async function PUT(req: Request) {
   const s = await getSession();
   const b = await jsonBody(req);
   if (typeof b.gstin === "string") b.gstin = b.gstin.trim().toUpperCase();
+  if (b.gstin && !gstinCheckOk(String(b.gstin))) return NextResponse.json({ error: "Check the GSTIN: it has 15 letters and numbers, and one of them doesn't match." }, { status: 400 });
   if (typeof b.pan === "string") b.pan = b.pan.trim().toUpperCase();
   if ("signers" in b) {
     const list = Array.isArray(b.signers) ? b.signers : [];

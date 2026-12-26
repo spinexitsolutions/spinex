@@ -92,7 +92,7 @@ export function CustomersManager() {
                 {open.payments.map((p) => (
                   <li key={p.id} className="py-3 first:pt-1 last:pb-0">
                     <p className="flex items-start justify-between gap-4"><span className="font-semibold">{p.what}</span><span className="shrink-0 font-semibold tabular-nums">{inr(p.amount, 0)}</span></p>
-                    <p className="mt-0.5 text-[12.5px] text-muted">{[paidWhen(p), how(p), p.coupon && `coupon ${p.coupon}`].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-0.5 text-[12.5px] text-muted">{[paidWhen(p), how(p), p.gst > 0 && `GST ${inr(p.gst, 0)}`, p.coupon && `coupon ${p.coupon}`].filter(Boolean).join(" · ")}</p>
                     {p.refunded > 0 && <p className="mt-0.5 text-[12.5px] font-medium text-red-600">{inr(p.refunded)} refunded</p>}
                     {p.invoiceId && <a href={`/admin/billing/${p.invoiceId}`} className="mt-1 inline-block text-[12.5px] font-semibold text-lav-700 hover:underline">Invoice {p.invoiceNumber}</a>}
                   </li>
@@ -147,7 +147,7 @@ export function PaymentsManager({ readOnly }: { readOnly: boolean }) {
             {months.map((m) => <option key={m} value={m}>{new Date(`${m}-15`).toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</option>)}
           </select>
           <label className={searchBox}><Search size={14} className="text-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, mobile, payment ID, invoice" aria-label="Search payments" className="w-full bg-transparent text-[13px] outline-none" /></label>
-          <button type="button" disabled={!rows.length} className={`${softBtn} disabled:opacity-50`} onClick={() => saveCsv("payments.csv", [["Date", "Status", "Amount", "Refunded", "Razorpay fee", "Method", "Came from", "For", "Name", "Company", "Mobile", "Email", "Coupon", "Invoice", "Payment ID", "Order ID", "Why it failed"], ...rows.map((p) => [p.from === "By hand" ? day(p.at) : when(p.at), TONE[p.status][0], p.amount, p.refunded || "", p.fee || "", how(p), p.from, p.what, p.name, p.company, p.phone, p.email, p.coupon, p.invoiceNumber, p.paymentId, p.orderId, p.error])])}><Download size={13} /> Excel</button>
+          <button type="button" disabled={!rows.length} className={`${softBtn} disabled:opacity-50`} onClick={() => saveCsv("payments.csv", [["Date", "Status", "Amount", "GST inside", "Refunded", "Razorpay fee", "Method", "Came from", "For", "Name", "Company", "Mobile", "Email", "Coupon", "Invoice", "Payment ID", "Order ID", "Why it failed"], ...rows.map((p) => [p.from === "By hand" ? day(p.at) : when(p.at), TONE[p.status][0], p.amount, p.gst || "", p.refunded || "", p.fee || "", how(p), p.from, p.what, p.name, p.company, p.phone, p.email, p.coupon, p.invoiceNumber, p.paymentId, p.orderId, p.error])])}><Download size={13} /> Excel</button>
           <button type="button" onClick={() => void load()} className={iconBtn} aria-label="Refresh" title="Refresh"><RefreshCw size={15} /></button>
         </div>
         <div className={`${listHead} grid-cols-[1.4fr_1.5fr_0.8fr_0.9fr_1.2fr_0.8fr] gap-4 px-5 py-2.5 lg:grid`}><span>From</span><span>For</span><span>Amount</span><span>Method</span><span>Date</span><span>Status</span></div>
@@ -155,7 +155,7 @@ export function PaymentsManager({ readOnly }: { readOnly: boolean }) {
           <button key={p.id} type="button" onClick={() => setOpenId(p.id)} className={`${listRow} grid w-full grid-cols-2 items-center gap-x-4 gap-y-2 px-5 py-3.5 text-left lg:grid-cols-[1.4fr_1.5fr_0.8fr_0.9fr_1.2fr_0.8fr]`}>
             <span className="flex min-w-0 items-center gap-3"><Avatar name={p.name || p.company} /><span className="min-w-0"><span className="block truncate text-[13.5px] font-semibold">{p.name || p.company || "No name"}</span><span className="block truncate text-[12px] text-muted">{p.phone || p.email}</span></span></span>
             <span className="min-w-0 text-[13px]"><span className="block truncate">{p.what}</span><span className="block truncate text-[12px] text-muted">{p.invoiceNumber || p.from}</span></span>
-            <span className="text-[14px] font-semibold tabular-nums">{inr(p.amount, 0)}</span>
+            <span className="text-[14px] font-semibold tabular-nums">{inr(p.amount, 0)}{p.gst > 0 && <span className="block text-[12px] font-normal text-muted">GST {inr(p.gst, 0)}</span>}</span>
             <span className="text-[13px]">{p.status === "open" ? <span className="text-muted">None</span> : how(p)}</span>
             <span className="text-[13px] text-muted">{paidWhen(p)}</span>
             <span><Pill p={p} /></span>
@@ -170,7 +170,7 @@ export function PaymentsManager({ readOnly }: { readOnly: boolean }) {
               <Pill p={open} />
             </div>
             <Block title="Payment" action={open.paymentId ? <a href={`https://dashboard.razorpay.com/app/payments/${open.paymentId}`} target="_blank" rel="noreferrer" className={softBtn}><ExternalLink size={13} /> Razorpay</a> : undefined}>
-              <R k="Method" v={how(open)} /><R k="Came from" v={open.from === "By hand" ? "Added to the invoice by hand" : open.from} /><R k="Payment ID" v={open.paymentId} copy={copy} /><R k="Order ID" v={open.orderId} copy={copy} />
+              <R k="Method" v={how(open)} /><R k="GST inside" v={open.gst ? inr(open.gst) : ""} /><R k="Came from" v={open.from === "By hand" ? "Added to the invoice by hand" : open.from} /><R k="Payment ID" v={open.paymentId} copy={copy} /><R k="Order ID" v={open.orderId} copy={copy} />
               <R k="Razorpay fee" v={open.fee ? inr(open.fee) : ""} /><R k="Refunded" v={open.refunded ? inr(open.refunded) : ""} bad /><R k="Why it failed" v={open.error} bad />
             </Block>
             <Block title="Customer" action={open.phone ? <a href={wa(open.phone, `Hi ${open.name.split(" ")[0] || "there"}, `)} target="_blank" rel="noreferrer" className={softBtn}><WhatsAppIcon size={13} /> WhatsApp</a> : undefined}>

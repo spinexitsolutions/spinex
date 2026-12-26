@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Building2, Check, Clock, Download, FileText, Headset, Loader2, Lock, Mail, Phone, ShieldCheck, ShoppingBag, TicketPercent, User, X } from "lucide-react";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
-import { inr, validGstin } from "@/lib/billing";
+import { INDIAN_STATES, inr, validGstin, withGst, type BuyGst } from "@/lib/billing";
 import { checkPhone, isEmail, PHONE_HELP } from "@/lib/phone";
 import { attributionForLead } from "@/lib/attribution";
 import { loadCheckout, type RazorpayHandlerResponse } from "@/lib/razorpay-checkout";
@@ -87,11 +87,11 @@ export function CouponBox({ productId, options }: { productId: string; options: 
 }
 
 // Any "Buy now" button on the page: opens the purchase window below.
-export function BuyButton({ options, className }: { options: BuyOption[]; className: string }) {
+export function BuyButton({ options, className, gst = null }: { gst?: BuyGst; options: BuyOption[]; className: string }) {
   const [busy, setBusy] = useState(false);
   const coupon = useCoupon();
   const prices = options.map((o) => coupon?.prices[o.label] ?? o.amount);
-  const label = `Buy now · ${options.length > 1 ? "from " : ""}${inr(Math.min(...prices), 0)}`;
+  const label = `Buy now · ${options.length > 1 ? "from " : ""}${inr(Math.min(...prices), 0)}${gst?.extra ? " + GST" : ""}`;
   useEffect(() => {
     const on = (e: Event) => setBusy(!!(e as CustomEvent<boolean>).detail);
     window.addEventListener(BUSY, on);
@@ -105,15 +105,15 @@ export function BuyButton({ options, className }: { options: BuyOption[]; classN
 }
 
 type Step = "" | "form" | "check" | "done" | "pending";
-type Form = { name: string; phone: string; email: string; company: string; gstin: string };
+type Form = { name: string; phone: string; email: string; company: string; gstin: string; state: string };
 
 // The purchase window: order summary on the left, buyer's details on the right, then Razorpay.
-export default function BuyDialog({ productId, product, tagline, options, coupons, whatsapp }: { productId: string; product: string; tagline: string; options: BuyOption[]; coupons: boolean; whatsapp: string }) {
+export default function BuyDialog({ productId, product, tagline, options, coupons, whatsapp, gst: gstRule = null }: { gst?: BuyGst; productId: string; product: string; tagline: string; options: BuyOption[]; coupons: boolean; whatsapp: string }) {
   const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState<Step>("");
   const [pick, setPick] = useState(0);
-  const [form, setForm] = useState<Form>({ name: "", phone: "", email: "", company: "", gstin: "" });
-  const [gst, setGst] = useState(false);
+  const [form, setForm] = useState<Form>({ name: "", phone: "", email: "", company: "", gstin: "", state: "" });
+  const [forCompany, setForCompany] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
   const [error, setError] = useState("");
   const [busy, setBusyState] = useState(false);
@@ -125,6 +125,7 @@ export default function BuyDialog({ productId, product, tagline, options, coupon
   const coupon = useCoupon();
   const option = options[pick] ?? options[0];
   const price = coupon?.prices[option.label] ?? option.amount;
+  const { tax, total } = withGst(price, gstRule);
 
   const setBusy = (on: boolean) => {
     setBusyState(on);
@@ -160,7 +161,7 @@ export default function BuyDialog({ productId, product, tagline, options, coupon
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !document.querySelector('.razorpay-container[style*="display: block"]')) close();
       if (e.key !== "Tab" || !box.current) return;
-      const f = Array.from(box.current.querySelectorAll<HTMLElement>("a[href],button:not([disabled]),input:not([disabled])")).filter((x) => x.offsetParent);
+      const f = Array.from(box.current.querySelectorAll<HTMLElement>("a[href],button:not([disabled]),input:not([disabled]),select:not([disabled])")).filter((x) => x.offsetParent);
       if (!f.length) return;
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
@@ -201,17 +202,18 @@ export default function BuyDialog({ productId, product, tagline, options, coupon
     if (!form.name.trim()) errs.name = "Enter your name.";
     if (!checkPhone(form.phone).ok) errs.phone = PHONE_HELP;
     if (!isEmail(form.email)) errs.email = "Enter a correct email address. Your order is sent there.";
-    if (gst && !validGstin(form.gstin)) errs.gstin = "Check the GSTIN. It has 15 letters and numbers.";
+    if (forCompany && !validGstin(form.gstin)) errs.gstin = "Check the GSTIN. It has 15 letters and numbers.";
+    if (gstRule && !forCompany && !form.state) errs.state = "Choose your state.";
     setErrors(errs);
     setError("");
-    const first = (["name", "phone", "email", "gstin"] as const).find((k) => errs[k]);
-    if (first) { box.current?.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus(); return; }
+    const first = (["name", "phone", "email", "gstin", "state"] as const).find((k) => errs[k]);
+    if (first) { box.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus(); return; }
     setBusy(true);
     try {
       const code = applied?.product === productId && applied.prices[option.label] !== undefined ? applied.code : "";
       const [loaded, res] = await Promise.all([
         loadCheckout(),
-        fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...form, ...(gst ? {} : { company: "", gstin: "" }), product: productId, option: option.label, coupon: code, track: attributionForLead() }) }),
+        fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...form, ...(forCompany ? {} : { company: "", gstin: "" }), product: productId, option: option.label, coupon: code, track: attributionForLead() }) }),
       ]);
       const o = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -234,7 +236,7 @@ export default function BuyDialog({ productId, product, tagline, options, coupon
     }
   };
 
-  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => {
+  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const v = e.target.value;
     setForm((f) => ({ ...f, [k]: v }));
     if (errors[k]) setErrors((x) => ({ ...x, [k]: undefined }));
@@ -276,7 +278,8 @@ export default function BuyDialog({ productId, product, tagline, options, coupon
                 <dl className="mt-6 space-y-2.5 border-t border-white/10 pt-5 text-[14.5px]">
                   <div className="flex justify-between gap-4"><dt className="text-white/60">{option.label}</dt><dd className="tabular-nums">{inr(option.amount, 0)}</dd></div>
                   {price < option.amount && <div className="flex justify-between gap-4 text-emerald-300"><dt>Coupon {coupon?.code}</dt><dd className="tabular-nums">− {inr(option.amount - price, 0)}</dd></div>}
-                  <div className="flex items-baseline justify-between gap-4 border-t border-white/10 pt-4"><dt className="font-medium">Total <span className="block text-[12px] font-normal text-white/50">Taxes included</span></dt><dd className="font-display text-[32px] font-semibold leading-none tracking-tight tabular-nums">{inr(price, 0)}</dd></div>
+                  {tax > 0 && gstRule && <div className="flex justify-between gap-4"><dt className="text-white/60">GST {gstRule.rate}%</dt><dd className="tabular-nums">{inr(tax, tax % 1 ? 2 : 0)}</dd></div>}
+                  <div className="flex items-baseline justify-between gap-4 border-t border-white/10 pt-4"><dt className="font-medium">Total <span className="block text-[12px] font-normal text-white/50">{gstRule ? "GST included" : "No extra charges"}</span></dt><dd className="font-display text-[32px] font-semibold leading-none tracking-tight tabular-nums">{inr(total, 0)}</dd></div>
                 </dl>
                 {coupons && <CouponBox productId={productId} options={options} />}
               </div>
@@ -295,13 +298,23 @@ export default function BuyDialog({ productId, product, tagline, options, coupon
                 <Field icon={<User size={17} />} label="Full name" name="name" value={form.name} onChange={set("name")} error={errors.name} autoComplete="name" autoFocus />
                 <Field icon={<Phone size={17} />} label="Mobile number" name="phone" type="tel" inputMode="tel" value={form.phone} onChange={set("phone")} error={errors.phone} autoComplete="tel" />
                 <Field icon={<Mail size={17} />} label="Email" name="email" type="email" value={form.email} onChange={set("email")} error={errors.email} autoComplete="email" />
-                <label className="flex w-fit cursor-pointer items-center gap-2.5 text-[14px] text-ink/80"><input type="checkbox" checked={gst} onChange={(e) => setGst(e.target.checked)} className="h-[18px] w-[18px] rounded accent-lav-600" /> I need a GST invoice for my company</label>
-                {gst && <Field icon={<Building2 size={17} />} label="Company name" name="company" value={form.company} onChange={set("company")} autoComplete="organization" />}
-                {gst && <Field icon={<FileText size={17} />} label="GSTIN" name="gstin" value={form.gstin} onChange={(e) => { e.target.value = e.target.value.toUpperCase(); set("gstin")(e); }} error={errors.gstin} maxLength={15} />}
+                {gstRule && !forCompany && (
+                  <label className="block">
+                    <span className="mb-1.5 block text-[13.5px] font-medium">State</span>
+                    <select name="state" value={form.state} onChange={set("state")} aria-invalid={!!errors.state} autoComplete="address-level1" className={`h-[50px] w-full rounded-2xl border bg-white px-4 text-[15.5px] outline-none transition focus:ring-4 ${errors.state ? "border-red-400 focus:ring-red-50" : "border-line focus:border-lav-500 focus:ring-lav-100"}`}>
+                      <option value="">Choose your state</option>
+                      {INDIAN_STATES.filter((x) => x !== "Outside India").map((x) => <option key={x} value={x}>{x}</option>)}
+                    </select>
+                    {errors.state && <span className="mt-1.5 block text-[13px] text-red-600">{errors.state}</span>}
+                  </label>
+                )}
+                <label className="flex w-fit cursor-pointer items-center gap-2.5 text-[14px] text-ink/80"><input type="checkbox" checked={forCompany} onChange={(e) => setForCompany(e.target.checked)} className="h-[18px] w-[18px] rounded accent-lav-600" /> I need a GST invoice for my company</label>
+                {forCompany && <Field icon={<Building2 size={17} />} label="Company name" name="company" value={form.company} onChange={set("company")} autoComplete="organization" />}
+                {forCompany && <Field icon={<FileText size={17} />} label="GSTIN" name="gstin" value={form.gstin} onChange={(e) => { e.target.value = e.target.value.toUpperCase(); set("gstin")(e); }} error={errors.gstin} maxLength={15} />}
               </div>
               {error && <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-[14px] text-red-700" role="alert">{error}{whatsapp && <> <a href={wa(`Hi, ${form.name ? `I'm ${form.name}. ` : ""}I want to buy ${product} but the online payment isn't working for me.${form.phone ? `\nMy number: ${form.phone}` : ""}`)} target="_blank" rel="noreferrer" className="font-semibold underline">Buy on WhatsApp instead</a></>}</p>}
               <div className="mt-auto pt-7">
-                <button disabled={busy} className="flex h-[54px] w-full items-center justify-center gap-2.5 rounded-full bg-lav-600 text-[16px] font-semibold text-white shadow-[0_18px_34px_-16px_rgb(var(--c-lav-600))] transition hover:bg-lav-700 active:scale-[0.99] disabled:opacity-70">{busy ? <Loader2 size={18} className="animate-spin" /> : <Lock size={16} />} Pay {inr(price, 0)}</button>
+                <button disabled={busy} className="flex h-[54px] w-full items-center justify-center gap-2.5 rounded-full bg-lav-600 text-[16px] font-semibold text-white shadow-[0_18px_34px_-16px_rgb(var(--c-lav-600))] transition hover:bg-lav-700 active:scale-[0.99] disabled:opacity-70">{busy ? <Loader2 size={18} className="animate-spin" /> : <Lock size={16} />} Pay {inr(total, 0)}</button>
                 <p className="mt-3.5 text-center text-[12.5px] leading-relaxed text-muted">UPI, cards, netbanking and wallets. By paying you agree to our <a href="/terms" target="_blank" className="underline hover:text-ink">Terms</a> and <a href="/refund" target="_blank" className="underline hover:text-ink">Refund Policy</a>.</p>
               </div>
             </form>
@@ -342,7 +355,7 @@ function Field({ icon, label, error, ...input }: { icon: React.ReactNode; label:
       <span className="mb-1.5 block text-[13.5px] font-medium">{label}</span>
       <span className={`flex h-[50px] items-center gap-3 rounded-2xl border bg-white px-4 transition focus-within:ring-4 ${error ? "border-red-400 focus-within:ring-red-50" : "border-line focus-within:border-lav-500 focus-within:ring-lav-100"}`}>
         <span className="text-muted">{icon}</span>
-        <input {...input} aria-invalid={!!error} className="h-full min-w-0 flex-1 bg-transparent text-[15.5px] outline-none" />
+        <input {...input} aria-invalid={!!error} className="h-full min-w-0 flex-1 bg-transparent text-[15.5px] !outline-none" />
       </span>
       {error && <span className="mt-1.5 block text-[13px] text-red-600" role="alert">{error}</span>}
     </label>

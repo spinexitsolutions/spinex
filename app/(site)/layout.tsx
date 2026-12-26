@@ -14,12 +14,14 @@ import Analytics from "@/components/Analytics";
 import CookieBanner from "@/components/CookieBanner";
 import AttributionTracker from "@/components/AttributionTracker";
 import CustomCode from "@/components/CustomCode";
+import { validGstin } from "@/lib/billing";
+import { getProfile } from "@/lib/billing-db";
 import { getHeadCode } from "@/lib/secrets";
 import { getContent, isPreviewing } from "@/lib/content-server";
 import PreviewBar, { ClearStalePreview } from "@/components/PreviewBar";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [customCode, previewing, content] = await Promise.all([getHeadCode(), isPreviewing(), getContent()]);
+  const [customCode, previewing, content, gstin] = await Promise.all([getHeadCode(), isPreviewing(), getContent(), getProfile().then((p) => (validGstin(p.gstin) ? p.gstin.trim() : ""), () => "")]);
   // Button look and hover chosen in Admin → Site settings → Buttons (styles in app/button-fx.css).
   const pick = <T extends string>(list: readonly T[], v: unknown): T => ((list as readonly unknown[]).includes(v) ? (v as T) : list[0]);
   const btnStyle = pick(BUTTON_STYLES, content.cursor?.btnStyle);
@@ -33,7 +35,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <ScrollProgress />
         <Navbar />
         <main>{children}</main>
-        <Footer />
+        <Footer gstin={gstin} />
         <Chatbot />
         <FloatingWhatsApp />
         <MobileBar />

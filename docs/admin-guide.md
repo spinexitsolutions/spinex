@@ -275,6 +275,7 @@ Enter your **Business name (as on GST)**, **Address**, **GSTIN**, **PAN**, bank 
 > - **Customers** (own entry in the sidebar): everyone who paid, from Buy now or an invoice. Same email or same mobile number = one customer. Open one for contact details, everything they bought, invoices and their account.
 > - **Payments** (own entry in the sidebar): every payment, received, failed, not finished or refunded, with method, payment ID and invoice. Money you typed into an invoice by hand is included.
 > - **Online orders** (Money → Online orders): every Buy now payment with the buyer, coupon, payment details and downloads. The **Email and downloads** tab sets the email buyers get and the source code file or link of each product.
+> - **GST**: once the GSTIN is in **Quotes and invoices → Billing details**, 18% is added to Buy now prices after any coupon, the buyer picks a state (Rajasthan = CGST + SGST, others = IGST), and the GSTIN shows in the website footer. To treat prices as already including GST, change **GST on Buy now prices** there. Older invoices keep their totals.
 > - **Coupons** (Money → Coupons): codes like DIWALI20 that lower the Buy now price. Buyers type the code under the button, or open the product link with `?coupon=DIWALI20`.
 
 ## Expenses and profit

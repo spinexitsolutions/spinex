@@ -20,7 +20,8 @@ export type ProductOrder = {
   productId: string;
   product: string;
   option: string;
-  amount: number; // paise, after the coupon
+  amount: number; // paise, after the coupon, with GST
+  gst?: { base: number; rate: number; tax: number } | null; // GST added on top: price before it (rupees), rate and tax
   coupon: string;
   off: number; // rupees taken off by the coupon
   client: BillClient;
@@ -63,7 +64,7 @@ const label = (o: Pick<ProductOrder, "product" | "option">) => (o.option ? `${o.
 
 // Starts a purchase. The amount always comes from the saved product, never from the browser.
 // Someone who fills the form but doesn't finish paying is kept as a lead worth calling.
-export async function startProductOrder(p: { productId: string; product: string; option: string; amountRupees: number; coupon: string; off: number; client: BillClient; track: LeadTrack }) {
+export async function startProductOrder(p: { productId: string; product: string; option: string; amountRupees: number; gst: ProductOrder["gst"]; coupon: string; off: number; client: BillClient; track: LeadTrack }) {
   const amount = Math.round(p.amountRupees * 100);
   const order = await createProductRzpOrder(amount, label(p));
   const stamp = new Date().toISOString();
@@ -77,7 +78,7 @@ export async function startProductOrder(p: { productId: string; product: string;
     leadId = String(insertedId);
   }
   await (await ordersCol()).insertOne({
-    _id: order.id, productId: p.productId, product: p.product, option: p.option, amount, coupon: p.coupon, off: p.off, client: p.client, leadId, status: "created", track: p.track,
+    _id: order.id, productId: p.productId, product: p.product, option: p.option, amount, gst: p.gst, coupon: p.coupon, off: p.off, client: p.client, leadId, status: "created", track: p.track,
     paymentId: "", method: "", invoiceId: "", invoiceToken: "", downloadToken: newToken() + newToken(), createdAt: new Date(), paidAt: null, checkedAt: null,
   });
   return order;
@@ -135,7 +136,7 @@ export const setDownloadOff = async (id: string, off: boolean) => (await ordersC
 export async function listOrders() {
   const docs = await (await ordersCol()).find({}).sort({ createdAt: -1 }).limit(2000).toArray();
   return docs.map((o) => ({
-    id: o._id, product: o.product, option: o.option, amount: o.amount / 100, coupon: o.coupon || "", off: o.off || 0, status: o.status === "done" ? "paid" as const : o.status === "paid" ? "processing" as const : "unpaid" as const,
+    id: o._id, product: o.product, option: o.option, amount: o.amount / 100, gst: o.gst?.tax ?? 0, gstRate: o.gst?.rate ?? 0, coupon: o.coupon || "", off: o.off || 0, status: o.status === "done" ? "paid" as const : o.status === "paid" ? "processing" as const : "unpaid" as const,
     name: o.client?.name || "", phone: o.client?.phone || "", email: o.client?.email || "", company: o.client?.company || "", gstin: o.client?.gstin || "",
     paymentId: o.paymentId, method: o.method, invoiceId: o.invoiceId, invoiceNumber: o.invoiceNumber || "", createdAt: o.createdAt, paidAt: o.paidAt,
     emailedTo: o.emailedTo || "", emailedAt: o.emailedAt ?? null, emailError: o.emailError || "", key: o.key || "", clientId: o.clientId || "", downloads: o.downloads || 0, lastDownloadAt: o.lastDownloadAt ?? null, downloadOff: !!o.downloadOff,
@@ -164,13 +165,15 @@ export async function completeProductOrder(orderId: string, pay: Pick<RzpPayment
     const date = todayIST();
     const stamp = new Date().toISOString();
     const paid = o.amount / 100;
-    // The price on the website includes GST, so the invoice shows the price before tax and the GST inside it.
-    const gst = seller.gstin ? profile.defaultGst : 0;
+    // GST added on top: the invoice starts from the price before it. Otherwise GST is inside the price, so the invoice shows the price before tax and the GST inside it.
+    const gst = o.gst ? o.gst.rate : seller.gstin ? profile.defaultGst : 0;
     const exGst = (n: number) => Math.round((n / (1 + gst / 100)) * 100) / 100;
+    const net = o.gst ? o.gst.base : exGst(paid);
+    const full = o.gst ? o.gst.base + (o.off || 0) : exGst(paid + (o.off || 0));
     const doc: Omit<BillDoc, "id"> & { productOrderId: string } = {
       type: "invoice", number: await nextNumber("invoice", date, profile), date, dueDate: date, status: "unpaid", client,
-      items: [{ id: "p1", description: label(o), sac: profile.defaultSac, qty: 1, rate: exGst(paid + (o.off || 0)), gst }],
-      discount: o.off ? Math.round((exGst(paid + o.off) - exGst(paid)) * 100) / 100 : 0, notes: `Paid online on our website.${o.coupon ? ` Coupon ${o.coupon} applied.` : ""}`, terms: "", paid: 0, leadId: o.leadId, fromQuote: "", fromQuoteNumber: "", invoiceId: "",
+      items: [{ id: "p1", description: label(o), sac: profile.defaultSac, qty: 1, rate: full, gst }],
+      discount: o.off ? Math.round((full - net) * 100) / 100 : 0, notes: `Paid online on our website.${o.coupon ? ` Coupon ${o.coupon} applied.` : ""}`, terms: "", paid: 0, leadId: o.leadId, fromQuote: "", fromQuoteNumber: "", invoiceId: "",
       shareToken: newToken(), signers: null, createdBy: "Website (Buy now)", createdAt: stamp, updatedAt: stamp, seller, productOrderId: orderId,
       noReminders: true,
     };

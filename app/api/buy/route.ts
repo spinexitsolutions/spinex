@@ -5,7 +5,7 @@ import { cleanTrack } from "@/lib/attribution";
 import { getProfile } from "@/lib/billing-db";
 import { buyOptions } from "@/lib/content";
 import { getContent } from "@/lib/content-server";
-import { stateFromGstin, todayIST, validGstin } from "@/lib/billing";
+import { INDIAN_STATES, buyGstOf, stateFromGstin, todayIST, validGstin, withGst } from "@/lib/billing";
 import { checkPhone, isEmail, PHONE_HELP } from "@/lib/phone";
 import { applyCoupon } from "@/lib/coupons";
 import { findCoupon } from "@/lib/coupons-db";
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   if (!isEmail(email)) errors.email = "Enter a correct email address. Your order is sent there.";
   if (gstin && !validGstin(gstin)) errors.gstin = "Check the GSTIN. It has 15 letters and numbers.";
   if (Object.keys(errors).length) return NextResponse.json({ error: "Please check the marked fields.", errors }, { status: 400 });
-  const client = { name, email, phone: phone.tel, company, gstin, state: stateFromGstin(gstin), address: "" };
+  const client = { name, email, phone: phone.tel, company, gstin, state: stateFromGstin(gstin) || (INDIAN_STATES.includes(f("state", 60)) && f("state", 60) !== "Outside India" ? f("state", 60) : ""), address: "" };
   const [content, keys, profile] = await Promise.all([getContent(), razorpayKeys(), getProfile()]);
   const product = content.products.find((p) => p.id === String(b.product ?? ""));
   const option = product && buyOptions(product).find((o) => o.label === String(b.option ?? ""));
@@ -43,8 +43,12 @@ export async function POST(req: Request) {
     ({ amount, off } = r);
     code = coupon.code;
   }
+  // GST is added after the coupon. The buyer's state decides CGST + SGST or IGST on the invoice.
+  const rule = buyGstOf(profile);
+  if (rule && !client.state) return NextResponse.json({ error: "Please check the marked fields.", errors: { state: "Choose your state." } }, { status: 400 });
+  const { tax, total } = withGst(amount, rule);
   try {
-    const order = await startProductOrder({ productId: product.id, product: product.name, option: option.label, amountRupees: amount, coupon: code, off, client, track: cleanTrack(b.track) });
+    const order = await startProductOrder({ productId: product.id, product: product.name, option: option.label, amountRupees: total, gst: rule?.extra ? { base: amount, rate: rule.rate, tax } : null, coupon: code, off, client, track: cleanTrack(b.track) });
     return NextResponse.json({
       keyId: keys.keyId, orderId: order.id, amount: order.amount, currency: order.currency,
       name: profile.legalName, description: [product.name, option.label].filter(Boolean).join(" - ").slice(0, 200),

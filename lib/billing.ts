@@ -86,12 +86,17 @@ export type BillingProfile = {
   quoteValidDays: number;
   invoiceDueDays: number;
   defaultGst: number;
+  gstinSet: boolean; // our GSTIN was put in once (see getProfile), so clearing it later keeps it cleared
+  buyGst: string; // Buy now prices: "extra" = GST is added on top, "included" = it is already inside the price
   defaultSac: string;
   signature: string; // old single signature image (kept for documents made before signers existed)
   signers: BillSigner[];
   quotePrefix: string;
   invoicePrefix: string;
 };
+
+// Registered December 2026. Public: it is printed on invoices and shown in the footer.
+export const COMPANY_GSTIN = "08HYNPP6199H1ZD";
 
 export const defaultProfile: BillingProfile = {
   legalName: "Spinex IT Solutions",
@@ -112,6 +117,8 @@ export const defaultProfile: BillingProfile = {
   quoteValidDays: 15,
   invoiceDueDays: 7,
   defaultGst: 18,
+  gstinSet: false,
+  buyGst: "extra",
   defaultSac: "998314",
   signature: "",
   signers: [
@@ -147,6 +154,19 @@ export const stateFromGstin = (gstin: string) => {
 };
 
 export const validGstin = (g: string) => /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(String(g || "").trim().toUpperCase());
+
+// The last character of a GSTIN is worked out from the other 14, so a typing mistake shows.
+export function gstinCheckOk(g: string) {
+  const A = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const v = String(g || "").trim().toUpperCase();
+  if (!validGstin(v)) return false;
+  let t = 0;
+  for (let i = 0; i < 14; i++) {
+    const n = A.indexOf(v[i]) * (i % 2 ? 2 : 1);
+    t += Math.floor(n / 36) + (n % 36);
+  }
+  return A[(36 - (t % 36)) % 36] === v[14];
+}
 
 const r2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 const num = (n: unknown) => (Number.isFinite(Number(n)) ? Number(n) : 0);
@@ -209,6 +229,16 @@ export function computeTotals(doc: Pick<BillDoc, "items" | "discount" | "client"
     lines: lines.map(({ id, amount }) => ({ id, amount })),
     balance: r2(Math.max(0, total - paid)),
   };
+}
+
+// GST on "Buy now". Off until our GSTIN is saved in Billing details.
+export type BuyGst = { rate: number; extra: boolean } | null;
+export const buyGstOf = (p: Pick<BillingProfile, "gstin" | "defaultGst" | "buyGst">): BuyGst => (validGstin(p.gstin) && p.defaultGst > 0 ? { rate: p.defaultGst, extra: p.buyGst !== "included" } : null);
+// What the buyer pays for a price: the same maths as the invoice, so both always match.
+export function withGst(price: number, gst: BuyGst) {
+  if (!gst?.extra) return { tax: 0, total: price };
+  const t = computeTotals({ items: [{ id: "p", description: "", sac: "", qty: 1, rate: price, gst: gst.rate }], discount: 0, paid: 0, client: { name: "", company: "", phone: "", email: "", address: "", state: "", gstin: "" } }, { gstin: "yes", state: "" });
+  return { tax: t.tax, total: Math.max(1, t.total) };
 }
 
 export const inr = (n: number, decimals = 2) =>

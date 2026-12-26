@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, FilePlus2, FileText, Loader2, Plus, ReceiptIndianRupee, RefreshCw, Save, Search, Trash2 } from "lucide-react";
-import { INDIAN_STATES, computeTotals, defaultProfile, docTitle, inr, statusLabel, validGstin, type BillDoc, type BillSigner, type BillingProfile } from "@/lib/billing";
+import { INDIAN_STATES, computeTotals, defaultProfile, docTitle, inr, statusLabel, gstinCheckOk, withGst, type BillDoc, type BillSigner, type BillingProfile } from "@/lib/billing";
 import ImageField from "./ImageField";
 import { MonthlyBills, PaymentRemindersCard } from "./RecurringBills";
 import { useLive } from "./live";
@@ -201,7 +201,7 @@ function ProfileForm({ initial, canEdit, onSaved }: { initial: BillingProfile; c
   return (
     <section className="rounded-3xl border border-line bg-white p-6">
       <h3 className="font-display text-lg font-semibold">Billing details</h3>
-      <p className="mt-1 text-sm text-muted">Printed on every quotation and invoice. These stay private: they are not part of the public website.{!canEdit && " Only the owner or an admin can change them."}</p>
+      <p className="mt-1 text-sm text-muted">Printed on every quotation and invoice. Only the GSTIN is shown on the website (in the footer). The rest stays private.{!canEdit && " Only the owner or an admin can change them."}</p>
       <fieldset disabled={!canEdit} className="mt-5 grid gap-5 disabled:opacity-70 md:grid-cols-2">
         {text("legalName", "Business name (as on GST)")}
         <label className="block">
@@ -212,7 +212,7 @@ function ProfileForm({ initial, canEdit, onSaved }: { initial: BillingProfile; c
           <span className="mt-1 block text-xs text-muted">Clients in this state get CGST + SGST, others get IGST.</span>
         </label>
         {area("address", "Address", "One line per row")}
-        {text("gstin", "GSTIN", p.gstin && !validGstin(p.gstin) ? "This doesn't look like a valid GSTIN" : "Leave empty if you are not registered: then no GST is charged.")}
+        {text("gstin", "GSTIN", p.gstin && !gstinCheckOk(p.gstin) ? "This GSTIN isn't right. It has 15 letters and numbers." : "Leave empty if you are not registered: then no GST is charged.")}
         {text("pan", "PAN (optional)")}
         {text("phone", "Phone")}
         {text("email", "Email")}
@@ -227,6 +227,11 @@ function ProfileForm({ initial, canEdit, onSaved }: { initial: BillingProfile; c
         <label className="block">
           <span className="mb-1.5 block text-[13px] font-semibold">Default GST rate</span>
           <select className="input" value={p.defaultGst} onChange={(e) => set({ defaultGst: Number(e.target.value) })}>{[0, 5, 12, 18, 28].map((r) => <option key={r} value={r}>{r}%</option>)}</select>
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-[13px] font-semibold">GST on Buy now prices</span>
+          <select className="input" value={p.buyGst} onChange={(e) => set({ buyGst: e.target.value })}><option value="extra">Add GST on top of the price</option><option value="included">The price already includes GST</option></select>
+          <span className="mt-1 block text-xs text-muted">Works once your GSTIN is saved. On top: a ₹9,999 product costs {inr(withGst(9999, { rate: p.defaultGst, extra: true }).total, 0)} at {p.defaultGst}%.</span>
         </label>
         {text("defaultSac", "Default SAC code", "998314 is commonly used for IT design and development services. Check with your CA.")}
         {number("quoteValidDays", "Quotation valid for (days)")}

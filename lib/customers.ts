@@ -6,6 +6,7 @@ import { listOrders, type OrderRow } from "./product-orders";
 import { fetchRecentPayments, invoiceOrderIds, paymentsCol, razorpayKeys } from "./razorpay";
 
 export type PaymentRow = {
+  gst: number; // GST inside this payment
   id: string; status: "received" | "refunded" | "failed" | "open"; amount: number; refunded: number; fee: number; at: string;
   method: string; from: "Buy now" | "Invoice link" | "By hand"; what: string; paymentId: string; orderId: string; error: string;
   name: string; company: string; phone: string; email: string; gstin: string; invoiceId: string; invoiceNumber: string; coupon: string;
@@ -35,6 +36,8 @@ export async function listPayments(orders?: OrderRow[]) {
     name: o?.name || d?.client.name || "", company: o?.company || d?.client.company || "", phone: o?.phone || d?.client.phone || "", email: o?.email || d?.client.email || "", gstin: o?.gstin || d?.client.gstin || "",
     invoiceId: d?.id || o?.invoiceId || "", invoiceNumber: d?.number || o?.invoiceNumber || "", coupon: o?.coupon || "",
   });
+  // A payment carries GST in the same share as its invoice.
+  const gstIn = (d: BillDoc | undefined, amount: number) => { if (!d) return 0; const t = computeTotals(d, profile); return t.total > 0 ? r2((amount * t.tax) / t.total) : 0; };
   const rows: PaymentRow[] = [];
   const paidOnline = new Map<string, number>();
   const updates = [];
@@ -46,7 +49,7 @@ export async function listPayments(orders?: OrderRow[]) {
     const fee = now ? (now.fee ?? 0) / 100 : p.fee ?? 0;
     if (now && (refunded !== (p.refunded ?? 0) || fee !== (p.fee ?? 0))) updates.push({ updateOne: { filter: { _id: p._id }, update: { $set: { refunded, fee } } } });
     paidOnline.set(p.billId, (paidOnline.get(p.billId) ?? 0) + p.amount);
-    rows.push({ id: p._id, status: refunded >= p.amount - 0.01 ? "refunded" : "received", amount: p.amount, refunded, fee, at: iso(p.at), method: p.method, from: o ? "Buy now" : "Invoice link", what: o?.product || (d ? billWhat(d) : "Deleted invoice"), paymentId: p._id, orderId: p.orderId, error: "", ...person(o, d) });
+    rows.push({ id: p._id, status: refunded >= p.amount - 0.01 ? "refunded" : "received", gst: gstIn(d, p.amount), amount: p.amount, refunded, fee, at: iso(p.at), method: p.method, from: o ? "Buy now" : "Invoice link", what: o?.product || (d ? billWhat(d) : "Deleted invoice"), paymentId: p._id, orderId: p.orderId, error: "", ...person(o, d) });
   }
   if (updates.length) await (await paymentsCol()).bulkWrite(updates, { ordered: false }).catch(() => undefined);
   const seen = new Set(rows.map((r) => r.id));
@@ -54,7 +57,7 @@ export async function listPayments(orders?: OrderRow[]) {
   // Paid a moment ago, invoice still being made.
   for (const o of sales) if (o.status !== "unpaid" && o.paymentId && !seen.has(o.paymentId)) {
     seen.add(o.paymentId);
-    rows.push({ id: o.paymentId, status: "received", amount: o.amount, refunded: 0, fee: 0, at: iso(o.paidAt ?? o.createdAt), method: o.method, from: "Buy now", what: o.product, paymentId: o.paymentId, orderId: o.id, error: "", ...person(o, billOf.get(o.invoiceId)) });
+    rows.push({ id: o.paymentId, status: "received", gst: o.gst, amount: o.amount, refunded: 0, fee: 0, at: iso(o.paidAt ?? o.createdAt), method: o.method, from: "Buy now", what: o.product, paymentId: o.paymentId, orderId: o.id, error: "", ...person(o, billOf.get(o.invoiceId)) });
   }
 
   // Failed tries on our own orders. The same Razorpay account may take money for other software: those are left out.
@@ -65,9 +68,9 @@ export async function listPayments(orders?: OrderRow[]) {
     const o = saleOf.get(p.order_id), d = billOf.get(linkOrders.get(p.order_id) ?? "");
     if (!o && !d) continue;
     triedOrders.add(p.order_id);
-    rows.push({ id: p.id, status: "failed", amount: p.amount / 100, refunded: 0, fee: 0, at: p.created_at ? iso(p.created_at * 1000) : "", method: p.method, from: o ? "Buy now" : "Invoice link", what: o?.product || billWhat(d!), paymentId: p.id, orderId: p.order_id, error: p.error_description || "", ...person(o, d) });
+    rows.push({ id: p.id, status: "failed", gst: 0, amount: p.amount / 100, refunded: 0, fee: 0, at: p.created_at ? iso(p.created_at * 1000) : "", method: p.method, from: o ? "Buy now" : "Invoice link", what: o?.product || billWhat(d!), paymentId: p.id, orderId: p.order_id, error: p.error_description || "", ...person(o, d) });
   }
-  for (const o of sales) if (o.status === "unpaid" && !triedOrders.has(o.id)) rows.push({ id: o.id, status: "open", amount: o.amount, refunded: 0, fee: 0, at: iso(o.createdAt), method: "", from: "Buy now", what: o.product, paymentId: "", orderId: o.id, error: "", ...person(o) });
+  for (const o of sales) if (o.status === "unpaid" && !triedOrders.has(o.id)) rows.push({ id: o.id, status: "open", gst: 0, amount: o.amount, refunded: 0, fee: 0, at: iso(o.createdAt), method: "", from: "Buy now", what: o.product, paymentId: "", orderId: o.id, error: "", ...person(o) });
 
   // Cash, bank transfer or UPI typed into an invoice: only the total is kept there, so it is one line per invoice.
   for (const d of bills) {
@@ -75,7 +78,7 @@ export async function listPayments(orders?: OrderRow[]) {
     const got = d.status === "paid" ? Math.max(computeTotals(d, profile).total, d.paid) : d.paid;
     const byHand = r2(got - (paidOnline.get(d.id) ?? 0));
     // Under ₹1 is rounding.
-    if (byHand >= 1) rows.push({ id: `hand-${d.id}`, status: "received", amount: byHand, refunded: 0, fee: 0, at: iso(`${d.date}T12:00:00+05:30`), method: "", from: "By hand", what: billWhat(d), paymentId: "", orderId: "", error: "", ...person(undefined, d) });
+    if (byHand >= 1) rows.push({ id: `hand-${d.id}`, status: "received", gst: gstIn(d, byHand), amount: byHand, refunded: 0, fee: 0, at: iso(`${d.date}T12:00:00+05:30`), method: "", from: "By hand", what: billWhat(d), paymentId: "", orderId: "", error: "", ...person(undefined, d) });
   }
   rows.sort((a, b) => b.at.localeCompare(a.at));
   return { rows, live: live !== null };

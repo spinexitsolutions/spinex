@@ -74,8 +74,8 @@ function Orders({ readOnly }: { readOnly: boolean }) {
   const open = list.find((o) => o.id === openId);
 
   const csv = () => {
-    const head = ["Date", "Status", "Product", "Plan", "Amount", "Coupon", "Discount", "Name", "Mobile", "Email", "Company", "GSTIN", "Method", "Payment ID", "Order ID", "Invoice"];
-    const body = rows.map((o) => [when(o.paidAt ?? o.createdAt), TONE[o.status][0], o.product, o.option, o.amount, o.coupon, o.off || "", o.name, o.phone, o.email, o.company, o.gstin, METHOD[o.method] ?? o.method, o.paymentId, o.id, o.invoiceNumber]);
+    const head = ["Date", "Status", "Product", "Plan", "Amount", "GST inside", "Coupon", "Discount", "Name", "Mobile", "Email", "Company", "GSTIN", "Method", "Payment ID", "Order ID", "Invoice"];
+    const body = rows.map((o) => [when(o.paidAt ?? o.createdAt), TONE[o.status][0], o.product, o.option, o.amount, o.gst || "", o.coupon, o.off || "", o.name, o.phone, o.email, o.company, o.gstin, METHOD[o.method] ?? o.method, o.paymentId, o.id, o.invoiceNumber]);
     saveCsv("online-orders.csv", [head, ...body]);
   };
 
@@ -157,6 +157,7 @@ export function OrderDetail({ o, readOnly, reload }: { o: Row; readOnly: boolean
       </Block>
 
       <Block title="Payment" action={<a href={o.paymentId ? `https://dashboard.razorpay.com/app/payments/${o.paymentId}` : `https://dashboard.razorpay.com/app/orders/${o.id}`} target="_blank" rel="noreferrer" className={softBtn}><ExternalLink size={13} /> Razorpay</a>}>
+        {o.gst > 0 && <><R k="Price before GST" v={inr(o.amount - o.gst)} /><R k={`GST ${o.gstRate}%`} v={inr(o.gst)} /></>}
         <R k="Started" v={when(o.createdAt)} /><R k="Paid" v={when(o.paidAt)} /><R k="Payment ID" v={o.paymentId} copy={copy} /><R k="Order ID" v={o.id} copy={copy} />
         {pays === null ? <p className="flex items-center gap-2 py-2 text-muted"><Loader2 size={14} className="animate-spin" /> Getting details from Razorpay</p> : payError ? <p className="py-2 text-red-600">{payError}</p> : pays.length === 0 ? <p className="py-2 text-muted">The buyer opened the payment window but didn&apos;t try to pay.</p> : pays.map((p) => (
           <div key={p.id} className="mt-2.5 rounded-xl bg-ink/[0.025] px-3.5 py-3">

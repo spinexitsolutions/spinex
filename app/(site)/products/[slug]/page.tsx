@@ -8,6 +8,8 @@ import { buyLinkOut, buyOptions, productBuyLink, productSlug, type Product } fro
 import { renderMarkdown } from "@/lib/posts";
 import { SITE_URL } from "@/lib/site";
 import ContactForm from "@/components/ContactForm";
+import { buyGstOf } from "@/lib/billing";
+import { getProfile } from "@/lib/billing-db";
 import BuyDialog, { BuyButton, CouponBox } from "@/components/BuyNow";
 import { razorpayKeys } from "@/lib/razorpay";
 import { hasCoupon } from "@/lib/coupons-db";
@@ -62,6 +64,7 @@ export default async function ProductPage(props: Props) {
   // Buy now: the product's own plans page, else online payment (Razorpay), else a ready WhatsApp message (Admin → Products → Buy online).
   const plansUrl = buyLinkOut(p);
   const plans = !plansUrl && (await razorpayKeys().then((k) => k.enabled, () => false)) ? buyOptions(p) : [];
+  const gst = plans.length ? await getProfile().then(buyGstOf, () => null) : null;
   const buyLink = plansUrl || plans.length ? "" : productBuyLink(p, content.contact.whatsapp);
   const canBuy = !!(plansUrl || plans.length || buyLink);
   const couponBox = plans.length > 0 && (await hasCoupon(p.id).catch(() => false));
@@ -136,7 +139,7 @@ export default async function ProductPage(props: Props) {
             {p.description && <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/70">{p.description}</p>}
             <div className="mt-8 flex flex-wrap gap-3">
               {plansUrl && <a href={plansUrl} target="_blank" rel="noreferrer" className="btn-light" data-buy-now="plans"><ShoppingBag size={17} /> Buy now</a>}
-              {plans.length > 0 && <BuyButton options={plans} className="btn-light" />}
+              {plans.length > 0 && <BuyButton gst={gst} options={plans} className="btn-light" />}
               {buyLink && <a href={buyLink} target="_blank" rel="noreferrer" className="btn-light" data-buy-now><WhatsAppIcon size={17} /> Buy now{p.price ? ` · ${p.price}` : ""}</a>}
               <a href="#demo" className={canBuy ? "btn-ghost-dark" : "btn-light"}>Book a free demo <ArrowUpRight size={17} /></a>
               {p.demoUrl && <a href={p.demoUrl} target="_blank" rel="noreferrer" className="btn-ghost-dark">Try live demo <ExternalLink size={16} /></a>}
@@ -179,7 +182,7 @@ export default async function ProductPage(props: Props) {
             <div className="rounded-[24px] bg-night p-6 text-white">
               <p className="font-display text-xl font-semibold">See {p.name} in action</p>
               <p className="mt-2 text-sm text-white/65">A free walkthrough on call or WhatsApp, set up for your business.</p>
-              {plans.length > 0 && <BuyButton options={plans} className="btn-light mt-5 w-full py-3 text-sm" />}
+              {plans.length > 0 && <BuyButton gst={gst} options={plans} className="btn-light mt-5 w-full py-3 text-sm" />}
               {plansUrl && <a href={plansUrl} target="_blank" rel="noreferrer" className="btn-light mt-5 w-full py-3 text-sm"><ShoppingBag size={15} /> Buy now</a>}
               <a href="#demo" className={plans.length || plansUrl ? "btn-ghost-dark mt-3 w-full py-3 text-sm" : "btn-light mt-5 w-full py-3 text-sm"}>Book a demo <ArrowUpRight size={15} /></a>
               <a href={wa} target="_blank" rel="noreferrer" className="mt-3 block text-center text-sm text-white/70 hover:text-white">or ask on WhatsApp</a>
@@ -274,7 +277,7 @@ export default async function ProductPage(props: Props) {
         </div>
       </section>
 
-      {plans.length > 0 && <BuyDialog productId={p.id} product={p.name} tagline={p.tagline} options={plans} coupons={couponBox} whatsapp={String(content.contact.whatsapp || "").replace(/\D/g, "")} />}
+      {plans.length > 0 && <BuyDialog gst={gst} productId={p.id} product={p.name} tagline={p.tagline} options={plans} coupons={couponBox} whatsapp={String(content.contact.whatsapp || "").replace(/\D/g, "")} />}
     </>
   );
 }
