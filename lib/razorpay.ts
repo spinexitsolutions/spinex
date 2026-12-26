@@ -35,7 +35,7 @@ export type RzpPayment = { id: string; order_id: string; amount: number; currenc
 const ordersCol = async () => (await getDb()).collection<{ _id: string; billId: string; amount: number; createdAt: Date }>("online_orders");
 let paymentsReady = false;
 export async function paymentsCol() {
-  const col = (await getDb()).collection<{ _id: string; billId: string; orderId: string; amount: number; method: string; source: string; at: Date }>("online_payments");
+  const col = (await getDb()).collection<{ _id: string; billId: string; orderId: string; amount: number; method: string; source: string; at: Date; refunded?: number; fee?: number }>("online_payments");
   if (!paymentsReady) {
     await col.createIndex({ billId: 1, at: -1 }).catch(() => undefined);
     paymentsReady = true;
@@ -66,6 +66,11 @@ export async function createOrderForBill(billId: string, number: string, amountR
 export const createProductRzpOrder = (amount: number, product: string) =>
   rzp<RzpOrder>("/orders", { method: "POST", body: JSON.stringify({ amount, currency: "INR", receipt: `web-${Date.now()}`, notes: { product: product.slice(0, 200) } }) });
 export const fetchOrderPayments = async (orderId: string) => (await rzp<{ items?: RzpPayment[] }>(`/orders/${encodeURIComponent(orderId)}/payments`)).items ?? [];
+
+// The latest 100 payments of the account, whatever their state.
+export const fetchRecentPayments = async () => (await rzp<{ items?: RzpPayment[] }>("/payments?count=100")).items ?? [];
+// Which invoice each invoice-link order belongs to.
+export const invoiceOrderIds = async (ids: string[]) => new Map((ids.length ? await (await ordersCol()).find({ _id: { $in: ids } }).toArray() : []).map((o) => [o._id, o.billId]));
 
 export async function orderBill(orderId: string) {
   return (await (await ordersCol()).findOne({ _id: orderId }))?.billId ?? "";

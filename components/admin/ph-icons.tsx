@@ -90,6 +90,8 @@ export const AREA_ICON: Record<string, PhName> = {
   dashboard: "squares-four",
   leads: "tray",
   clients: "handshake",
+  customers: "user",
+  payments: "currency-inr",
   money: "receipt",
   people: "users-three",
   pages: "browsers",

@@ -10,11 +10,11 @@ import Modal from "./Modal";
 import { ask, notify, notifyError } from "./toast";
 import { Avatar, FilterChips, Panel, StatCards, ToggleRow, iconBtn, listCard, listHead, listRow, searchBox, softBtn } from "./ui";
 
-type Row = Omit<OrderRow, "createdAt" | "paidAt" | "emailedAt" | "lastDownloadAt"> & { createdAt: string; paidAt: string | null; emailedAt: string | null; lastDownloadAt: string | null };
+export type Row = Omit<OrderRow, "createdAt" | "paidAt" | "emailedAt" | "lastDownloadAt"> & { createdAt: string; paidAt: string | null; emailedAt: string | null; lastDownloadAt: string | null };
 type Pay = { id: string; status: string; amount: number; method: string; email: string; contact: string; at: string; via: string; reference: string; fee: number; tax: number; refunded: number; error: string };
 type Emails = { emails: Record<string, OrderEmailDoc>; products: { id: string; name: string; sold: boolean }[] };
 
-async function api<T>(url: string, init?: RequestInit): Promise<T> {
+export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json" } });
   if (res.status === 401) {
     window.location.href = "/admin/login";
@@ -24,11 +24,21 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
   if (!res.ok) throw new Error(data.error || "Something went wrong. Try again.");
   return data as T;
 }
-const errText = (e: unknown) => (e instanceof Error ? e.message : "Please try again.");
-const when = (d: string | null) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "");
-const METHOD: Record<string, string> = { upi: "UPI", card: "Card", netbanking: "Netbanking", wallet: "Wallet", emi: "EMI", paylater: "Pay later" };
+export const errText = (e: unknown) => (e instanceof Error ? e.message : "Please try again.");
+export const when = (d: string | null) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "");
+export const METHOD: Record<string, string> = { upi: "UPI", card: "Card", netbanking: "Netbanking", wallet: "Wallet", emi: "EMI", paylater: "Pay later" };
 const TONE = { paid: ["Paid", "bg-emerald-50 text-emerald-700"], processing: ["Finishing", "bg-lav-100 text-lav-700"], unpaid: ["Not paid", "bg-amber-50 text-amber-800"] } as const;
-const wa = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, "").replace(/^(\d{10})$/, "91$1")}?text=${encodeURIComponent(text)}`;
+export const wa = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, "").replace(/^(\d{10})$/, "91$1")}?text=${encodeURIComponent(text)}`;
+
+export function saveCsv(name: string, rows: unknown[][]) {
+  const cell = (v: unknown) => { const t = String(v ?? ""); return `"${(/^[=+\-@]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`; };
+  const url = URL.createObjectURL(new Blob(["\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 // Money → Online orders: who bought with Buy now, every payment detail, and the email and file they get.
 export default function OrdersManager({ readOnly }: { readOnly: boolean }) {
@@ -64,15 +74,9 @@ function Orders({ readOnly }: { readOnly: boolean }) {
   const open = list.find((o) => o.id === openId);
 
   const csv = () => {
-    const cell = (v: unknown) => { const t = String(v ?? ""); return `"${(/^[=+\-@]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`; };
     const head = ["Date", "Status", "Product", "Plan", "Amount", "Coupon", "Discount", "Name", "Mobile", "Email", "Company", "GSTIN", "Method", "Payment ID", "Order ID", "Invoice"];
     const body = rows.map((o) => [when(o.paidAt ?? o.createdAt), TONE[o.status][0], o.product, o.option, o.amount, o.coupon, o.off || "", o.name, o.phone, o.email, o.company, o.gstin, METHOD[o.method] ?? o.method, o.paymentId, o.id, o.invoiceNumber]);
-    const url = URL.createObjectURL(new Blob(["\ufeff" + [head, ...body].map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "online-orders.csv";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveCsv("online-orders.csv", [head, ...body]);
   };
 
   return (
@@ -115,7 +119,7 @@ function Orders({ readOnly }: { readOnly: boolean }) {
   );
 }
 
-function OrderDetail({ o, readOnly, reload }: { o: Row; readOnly: boolean; reload: () => Promise<unknown> }) {
+export function OrderDetail({ o, readOnly, reload }: { o: Row; readOnly: boolean; reload: () => Promise<unknown> }) {
   const [pays, setPays] = useState<Pay[] | null>(null);
   const [payError, setPayError] = useState("");
   const [to, setTo] = useState(o.email);
@@ -185,10 +189,10 @@ function OrderDetail({ o, readOnly, reload }: { o: Row; readOnly: boolean; reloa
   );
 }
 
-function Block({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
+export function Block({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return <section className="rounded-2xl p-4 shadow-[inset_0_0_0_1px_rgba(20,16,40,0.08)]"><div className="mb-2 flex min-h-9 items-center justify-between gap-3"><h3 className="text-[14px] font-semibold">{title}</h3>{action}</div>{children}</section>;
 }
-function R({ k, v, copy, bad }: { k: string; v: string; copy?: (t: string) => void; bad?: boolean }) {
+export function R({ k, v, copy, bad }: { k: string; v: string; copy?: (t: string) => void; bad?: boolean }) {
   if (!v) return null;
   return <p className="flex items-start justify-between gap-5 py-1.5"><span className="shrink-0 text-muted">{k}</span><span className={`min-w-0 break-words text-right font-medium ${bad ? "text-red-600" : ""}`}>{v}{copy && <button type="button" onClick={() => copy(v)} aria-label={`Copy ${k}`} className="ml-1.5 inline-block align-[-2px] text-muted hover:text-ink"><Copy size={13} /></button>}</span></p>;
 }

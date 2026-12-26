@@ -272,6 +272,8 @@ Enter your **Business name (as on GST)**, **Address**, **GSTIN**, **PAN**, bank 
 > - If an invoice was already sent, mark it **Cancelled** instead of deleting it.
 > - Online (Razorpay) payments are added automatically.
 > - **Buy now** on a product page makes a paid invoice by itself, emails it to the buyer and marks the lead Won. Set prices in **Products list → product → Buy online**.
+> - **Customers** (own entry in the sidebar): everyone who paid, from Buy now or an invoice. Same email or same mobile number = one customer. Open one for contact details, everything they bought, invoices and their account.
+> - **Payments** (own entry in the sidebar): every payment, received, failed, not finished or refunded, with method, payment ID and invoice. Money you typed into an invoice by hand is included.
 > - **Online orders** (Money → Online orders): every Buy now payment with the buyer, coupon, payment details and downloads. The **Email and downloads** tab sets the email buyers get and the source code file or link of each product.
 > - **Coupons** (Money → Coupons): codes like DIWALI20 that lower the Buy now price. Buyers type the code under the button, or open the product link with `?coupon=DIWALI20`.
 

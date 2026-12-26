@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   PiggyBank, Sparkles, CaseSensitive, Handshake, Settings, ShieldCheck, ChevronRight, LayoutDashboard, RectangleHorizontal, PanelBottom, MessageCircle, ArrowLeftRight, MousePointer2, Type, Info, Layers, Briefcase, Building2, Quote, Film, Phone, Bot, DatabaseBackup,
-  LogOut, LifeBuoy, Bell, BellOff, PanelLeft, ChevronDown, ChevronUp, ExternalLink, Plug, UserCog, Image as ImageIcon, Images, Search, Newspaper, LayoutTemplate, PanelTop, ListOrdered, Target, CalendarClock, Package, KeyRound, Palette, History, GraduationCap, Check, BadgeCheck, MailCheck, ReceiptIndianRupee, FileSignature, MapPin, BookOpen, UsersRound, Timer, UserRound, ScrollText, Eye, Download, Upload, RotateCcw, Menu, X, Users, Award, Loader2, Inbox, Wallet, CalendarCheck, Video, Star, MessageSquareHeart, TicketPercent, ShoppingBag,
+  CreditCard, UserRoundCheck, LogOut, LifeBuoy, Bell, BellOff, PanelLeft, ChevronDown, ChevronUp, ExternalLink, Plug, UserCog, Image as ImageIcon, Images, Search, Newspaper, LayoutTemplate, PanelTop, ListOrdered, Target, CalendarClock, Package, KeyRound, Palette, History, GraduationCap, Check, BadgeCheck, MailCheck, ReceiptIndianRupee, FileSignature, MapPin, BookOpen, UsersRound, Timer, UserRound, ScrollText, Eye, Download, Upload, RotateCcw, Menu, X, Users, Award, Loader2, Inbox, Wallet, CalendarCheck, Video, Star, MessageSquareHeart, TicketPercent, ShoppingBag,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useContent } from "../ContentProvider";
@@ -44,6 +44,7 @@ import DemoVideosManager from "./DemoVideosManager";
 import AccountsManager from "./AccountsManager";
 import CouponsManager from "./CouponsManager";
 import OrdersManager from "./OrdersManager";
+import { CustomersManager, PaymentsManager } from "./CustomersManager";
 import IntroEditor from "./IntroEditor";
 import LivePreview from "./LivePreview";
 import FooterEditor from "./FooterEditor";
@@ -70,6 +71,8 @@ const sections = [
   { id: "replies", label: "Lead emails and alerts", Icon: MailCheck, group: "CRM" , perm: "content" },
   { id: "billing", label: "Quotes and invoices", Icon: ReceiptIndianRupee, group: "Sales and accounts" , perm: "billing" },
   { id: "recurring", label: "Monthly bills", Icon: CalendarClock, group: "Sales and accounts" , perm: "billing" },
+  { id: "customers", label: "Customers", Icon: UserRoundCheck, group: "Sales and accounts" , perm: "billing" },
+  { id: "payments", label: "Payments", Icon: CreditCard, group: "Sales and accounts" , perm: "billing" },
   { id: "orders", label: "Online orders", Icon: ShoppingBag, group: "Sales and accounts" , perm: "billing" },
   { id: "coupons", label: "Coupons", Icon: TicketPercent, group: "Sales and accounts" , perm: "billing" },
   { id: "accounts", label: "Expenses and profit", Icon: PiggyBank, group: "Sales and accounts" , perm: "accounts" },
@@ -137,6 +140,8 @@ const AREAS: Area[] = [
   { id: "dashboard", label: "Dashboard", Icon: LayoutDashboard, head: "", about: "", groups: [{ label: "", ids: ["overview"] }] },
   { id: "leads", label: "Leads", Icon: Inbox, head: "Business", about: "Everyone who asked about your work, and the calls they booked.", groups: [{ label: "", ids: ["leads", "followups", "bookings"] }] },
   { id: "clients", label: "Clients", Icon: UsersRound, head: "Business", about: "The people you work for, what they think of you and the videos you share with them.", groups: [{ label: "", ids: ["clients", "feedback", "reviews", "demos"] }] },
+  { id: "customers", label: "Customers", Icon: UserRoundCheck, head: "Business", about: "", groups: [{ label: "", ids: ["customers"] }] },
+  { id: "payments", label: "Payments", Icon: CreditCard, head: "Business", about: "", groups: [{ label: "", ids: ["payments"] }] },
   { id: "money", label: "Money", Icon: ReceiptIndianRupee, head: "Business", about: "Online orders, quotes, invoices, monthly bills, coupons, expenses and profit.", groups: [{ label: "", ids: ["orders", "coupons", "billing", "recurring", "accounts"] }] },
   { id: "people", label: "People", Icon: Users, head: "Team", about: "Applications, attendance, payslips, letters and certificates.", groups: [{ label: "", ids: ["interns", "attendance", "payslips", "letters", "certificates"] }] },
   { id: "pages", label: "Pages", Icon: LayoutTemplate, head: "Website", about: "Every page of the website. Open one to change what is on it.", groups: [
@@ -201,6 +206,7 @@ const ABOUT: Record<string, string> = {
   followups: "Leads you said you would call back, due today or late", recurring: "Invoices that go out by themselves every month", system: "Server health, backups, history and activity",
   leads: "Every enquiry from the website, WhatsApp and ads", bookings: "Calls people booked with you", replies: "Thank-you email, WhatsApp alert, ready messages",
   clients: "Client list and their portal logins", feedback: "Feedback clients sent you", reviews: "Rating and reviews pulled from Google", demos: "Sample videos clients can watch but not download",
+  customers: "Everyone who paid you, and what they bought", payments: "Every payment: received, failed and refunded",
   orders: "Buy now payments, buyers, downloads and the order email", coupons: "Discount codes for Buy now on product pages", billing: "Quotations, invoices and payments", accounts: "Money out, money in, profit",
   interns: "Applications and current interns", attendance: "Attendance and leave requests", payslips: "Monthly payslips", letters: "Offer, experience and other letters", certificates: "Certificate design and signatures",
   home: "Sections, hero, process, showreel, FAQ and more", hero: "Headline, buttons and the box on the right",
@@ -534,7 +540,7 @@ function AdminShell() {
     await fetch("/api/auth/logout", { method: "POST" });
     window.location.href = "/admin/login";
   };
-  const contentSection = !(["overview", "followups", "recurring", "coupons", "orders", "system", "interns", "leads", "certificates", "letters", "payslips", "attendance", "accounts", "bookings", "reviews", "feedback", "demos", "clients", "media", "blog", "history", "team", "apikeys", "billing", "automation", "account", "activity"] as string[]).includes(section) && (!me || can(me, "content")) && !readOnly;
+  const contentSection = !(["overview", "followups", "recurring", "coupons", "orders", "customers", "payments", "system", "interns", "leads", "certificates", "letters", "payslips", "attendance", "accounts", "bookings", "reviews", "feedback", "demos", "clients", "media", "blog", "history", "team", "apikeys", "billing", "automation", "account", "activity"] as string[]).includes(section) && (!me || can(me, "content")) && !readOnly;
   const set = <K extends keyof SiteContent>(k: K, v: SiteContent[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const current = sections.find((s) => s.id === section)!;
   const tabIds = PAGE_TABS.find((t) => t.includes(section)) ?? [];
@@ -827,6 +833,8 @@ function AdminShell() {
 
             {section === "feedback" && <FeedbackManager />}
             {section === "demos" && <DemoVideosManager />}
+            {section === "customers" && <CustomersManager />}
+            {section === "payments" && <PaymentsManager readOnly={readOnly || (!!me && !can(me, "billing", "edit"))} />}
             {section === "orders" && <OrdersManager readOnly={readOnly || (!!me && !can(me, "billing", "edit"))} />}
             {section === "coupons" && <CouponsManager readOnly={readOnly || (!!me && !can(me, "billing", "edit"))} />}
             {section === "accounts" && <AccountsManager readOnly={readOnly || (!!me && !can(me, "accounts", "edit"))} />}
